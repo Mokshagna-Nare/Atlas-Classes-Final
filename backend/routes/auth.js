@@ -24,6 +24,7 @@ router.get('/me', async (req, res) => {
   try {
     const result = await identify(req);
     if (!result.auth) return res.status(result.status).json({ message: result.message });
+
     const { data: p } = await supabaseAdmin
       .from('users')
       .select('id, name, email, role, institute_id, class_id, roll_no, logo_url')
@@ -32,6 +33,86 @@ router.get('/me', async (req, res) => {
     res.json({ aal: result.auth.aal, user: { ...p, class_id: p.class_id || null, roll_no: p.roll_no || null, logo_url: p.logo_url || null } });
   } catch (err) {
     res.status(500).json({ message: 'Could not load your profile.' });
+  }
+});
+
+// ---------------------------------------------------------
+// 0b. MY PROFILE (admins): display name and profile photo
+//     Photos are cropped to a square in the browser and sent as a data URL.
+// ---------------------------------------------------------
+const PROFILE_BUCKET = 'institute-logos';
+const PHOTO_PREFIX = 'admins/';
+const PHOTO_MAX_BYTES = 3 * 1024 * 1024;
+
+const profileOf = async (userId) => {
+  const { data, error } = await supabaseAdmin
+    .from('users')
+    .select('id, name, email, role, institute_id, class_id, roll_no, logo_url, created_at')
+    .eq('id', userId)
+    .single();
+  if (error) throw error;
+  return { ...data, class_id: data.class_id || null, roll_no: data.roll_no || null, logo_url: data.logo_url || null };
+};
+
+/** Storage path of a photo we stored ourselves (so we only ever delete our own files). */
+const ownPhotoPath = (url, userId) => {
+  const marker = `/object/public/${PROFILE_BUCKET}/`;
+  const at = String(url || '').indexOf(marker);
+  if (at < 0) return null;
+  const path = decodeURIComponent(String(url).slice(at + marker.length).split('?')[0]);
+  return path.startsWith(`${PHOTO_PREFIX}${userId}-`) ? path : null;
+};
+
+router.patch('/me/profile', requireAuth('admin'), async (req, res) => {
+  try {
+    const name = typeof req.body?.name === 'string' ? req.body.name.replace(/\s+/g, ' ').trim() : '';
+    if (name.length < 2 || name.length > 60) return res.status(400).json({ message: 'Your name should be 2–60 characters.' });
+    const { error } = await supabaseAdmin.from('users').update({ name }).eq('id', req.auth.userId);
+    if (error) throw error;
+    res.json({ user: await profileOf(req.auth.userId) });
+  } catch (err) {
+    console.error('Profile update failed:', err.message);
+    res.status(500).json({ message: "Couldn't save your profile. Please try again." });
+  }
+});
+
+router.post('/me/photo', requireAuth('admin'), async (req, res) => {
+  try {
+    const match = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(req.body?.image || ''));
+    if (!match) return res.status(400).json({ message: 'Please choose a JPG, PNG or WebP image.' });
+    const bytes = Buffer.from(match[2], 'base64');
+    if (!bytes.length || bytes.length > PHOTO_MAX_BYTES) return res.status(400).json({ message: 'The photo must be smaller than 3 MB.' });
+
+    const before = await profileOf(req.auth.userId);
+    const ext = match[1] === 'jpeg' ? 'jpg' : match[1];
+    const path = `${PHOTO_PREFIX}${req.auth.userId}-${Date.now()}.${ext}`;
+    const up = await supabaseAdmin.storage.from(PROFILE_BUCKET).upload(path, bytes, { contentType: `image/${match[1]}`, upsert: false });
+    if (up.error) throw up.error;
+    const url = supabaseAdmin.storage.from(PROFILE_BUCKET).getPublicUrl(path).data.publicUrl;
+
+    const { error } = await supabaseAdmin.from('users').update({ logo_url: url }).eq('id', req.auth.userId);
+    if (error) throw error;
+
+    const old = ownPhotoPath(before.logo_url, req.auth.userId);
+    if (old) await supabaseAdmin.storage.from(PROFILE_BUCKET).remove([old]).catch(() => undefined);
+    res.json({ user: await profileOf(req.auth.userId) });
+  } catch (err) {
+    console.error('Photo upload failed:', err.message);
+    res.status(500).json({ message: "Couldn't upload your photo. Please try again." });
+  }
+});
+
+router.delete('/me/photo', requireAuth('admin'), async (req, res) => {
+  try {
+    const before = await profileOf(req.auth.userId);
+    const { error } = await supabaseAdmin.from('users').update({ logo_url: null }).eq('id', req.auth.userId);
+    if (error) throw error;
+    const old = ownPhotoPath(before.logo_url, req.auth.userId);
+    if (old) await supabaseAdmin.storage.from(PROFILE_BUCKET).remove([old]).catch(() => undefined);
+    res.json({ user: await profileOf(req.auth.userId) });
+  } catch (err) {
+    console.error('Photo removal failed:', err.message);
+    res.status(500).json({ message: "Couldn't remove your photo. Please try again." });
   }
 });
 

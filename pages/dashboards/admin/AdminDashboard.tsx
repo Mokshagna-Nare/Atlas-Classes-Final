@@ -34,6 +34,7 @@ import { TasksProvider, useTasks } from "./components/tasks/TasksContext";
 import TasksPage from "./components/tasks/TasksPage";
 import QuickAdd from "./components/tasks/QuickAdd";
 import TaskDrawer from "./components/tasks/TaskDrawer";
+import ProfileSettings from "./components/profile/ProfileSettings";
 
 import { MCQ } from "../../../types";
 
@@ -106,10 +107,11 @@ const AdminConsole: React.FC = () => {
   /** Sections kept mounted (hidden) so their work carries on while another section is open. */
   const [background, setBackground] = useState<DashboardView[]>([]);
   const [prompt, setPrompt] = useState<Prompt | null>(null);
+  const [profileOpen, setProfileOpen] = useState(false);
 
   const { user, logout } = useAuth()!;
   const navigate = useNavigate();
-  const { counts: taskCounts } = useTasks();
+  const { counts: taskCounts, refresh: refreshTasks } = useTasks();
 
   // Sidebar with the open-task count on "Tasks" (red when something is overdue).
   const navGroups = useMemo(
@@ -291,6 +293,7 @@ const AdminConsole: React.FC = () => {
       user={{ name: user?.name || "Administrator", caption: "Administrator", avatarUrl: (user as any)?.logo_url || null, avatarFit: "cover" }}
       welcome={{ name: user?.name?.trim().split(/\s+/)[0] || "Admin", tagline: "everything across the network is ready for you." }}
       onLogout={handleLogout}
+      onOpenProfile={() => setProfileOpen(true)}
       keepMounted
       floating={<QuickAdd currentArea={activeView === "tasks" ? null : activeView} onOpenBoard={() => go("tasks")} />}
       statusBar={
@@ -310,6 +313,7 @@ const AdminConsole: React.FC = () => {
       ))}
 
       <TaskDrawer />
+      {profileOpen && <ProfileSettings onClose={() => { setProfileOpen(false); refreshTasks(); }} onLogout={handleLogout} />}
 
       {prompt?.kind === "leave" && leavingTask && (
         <AdminModal

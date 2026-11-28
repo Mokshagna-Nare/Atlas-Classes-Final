@@ -41,6 +41,8 @@ interface DashboardShellProps<V extends string> {
   statusBar?: React.ReactNode;
   /** Floats over the content area (e.g. a quick-add button), above the status bar. */
   floating?: React.ReactNode;
+  /** Opens the signed-in user's profile & settings (makes the profile card clickable). */
+  onOpenProfile?: () => void;
 }
 
 const IST_DATE = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
@@ -96,7 +98,7 @@ function useDesktop() {
 interface Tip { label: string; sub?: string; badge?: number | null; alert?: boolean; top: number; left: number }
 
 function DashboardShell<V extends string>({
-  portalLabel, brand, groups, activeView, onNavigate, user, welcome, onLogout, children, keepMounted, statusBar, floating,
+  portalLabel, brand, groups, activeView, onNavigate, user, welcome, onLogout, children, keepMounted, statusBar, floating, onOpenProfile,
 }: DashboardShellProps<V>) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [showWelcome, setShowWelcome] = useState(shouldShowWelcome);
@@ -139,6 +141,16 @@ function DashboardShell<V extends string>({
   }, [toggleRail]);
 
   useEffect(() => { if (!rail) setTip(null); }, [rail]);
+
+  // Settings can change the remembered state ("keep the sidebar collapsed").
+  useEffect(() => {
+    const onRail = (e: Event) => {
+      const detail = (e as CustomEvent).detail || {};
+      if (detail.portal === portalLabel) setCollapsed(!!detail.collapsed);
+    };
+    window.addEventListener('atlas-sidebar-rail', onRail);
+    return () => window.removeEventListener('atlas-sidebar-rail', onRail);
+  }, [portalLabel]);
 
   const showTip = (e: React.MouseEvent | React.FocusEvent, content: Omit<Tip, 'top' | 'left'>) => {
     if (!rail) return;
@@ -265,30 +277,45 @@ function DashboardShell<V extends string>({
         <div className={`relative shrink-0 bg-black/25 bg-gradient-to-t from-black/30 to-transparent light:bg-gray-950 light:from-gray-950 transition-[padding] ${ease} ${rail ? 'px-3 pb-4 pt-5' : 'px-4 pb-4 pt-5'}`}>
           <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-300/45 to-transparent light:via-brand-line" aria-hidden="true" />
           <div className={`flex items-center rounded-2xl border transition-all ${ease} ${rail ? 'flex-col gap-1.5 border-white/[0.08] bg-white/[0.04] px-1.5 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] light:border-gray-700 light:bg-paper light:shadow-[0_1px_2px_rgba(16,24,40,0.05)]' : 'gap-3 p-3 bg-white/[0.04] border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] light:bg-paper light:border-gray-700 light:shadow-[0_1px_2px_rgba(16,24,40,0.05)]'}`}>
-            <div
-              tabIndex={rail ? 0 : -1}
-              onMouseEnter={e => showTip(e, { label: user.name, sub: user.caption })}
+            <button
+              type="button"
+              onClick={onOpenProfile}
+              disabled={!onOpenProfile}
+              onMouseEnter={e => showTip(e, { label: user.name, sub: onOpenProfile ? 'Profile & settings' : user.caption })}
               onMouseLeave={hideTip}
-              onFocus={e => showTip(e, { label: user.name, sub: user.caption })}
+              onFocus={e => showTip(e, { label: user.name, sub: onOpenProfile ? 'Profile & settings' : user.caption })}
               onBlur={hideTip}
-              className="shrink-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+              aria-label={onOpenProfile ? `${user.name} — profile and settings` : user.name}
+              className={`group/me flex min-w-0 items-center gap-3 rounded-xl text-left outline-none transition focus-visible:ring-2 focus-visible:ring-emerald-400 disabled:cursor-default ${rail ? '' : '-m-1.5 flex-1 p-1.5 enabled:hover:bg-white/[0.05] light:enabled:hover:bg-gray-950'}`}
             >
-              {user.avatarUrl && user.avatarFit === 'cover' ? (
-                <img src={user.avatarUrl} alt={user.name} className="h-10 w-10 rounded-xl object-cover ring-2 ring-emerald-400/40 shadow-[0_6px_16px_-6px_rgba(16,185,129,0.6)] light:ring-brand-line" />
-              ) : user.avatarUrl ? (
-                <div className="h-10 w-10 rounded-xl bg-paper p-1 flex items-center justify-center">
-                  <img src={user.avatarUrl} alt="" className="h-full w-full object-contain" />
-                </div>
-              ) : (
-                <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-emerald-400 to-atlas-primary flex items-center justify-center font-black text-atlas-black">
-                  {user.name?.charAt(0).toUpperCase() || '?'}
-                </div>
-              )}
-            </div>
-            <div className={`min-w-0 flex-1 ${rail ? 'hidden' : 'animate-fade-in'}`}>
-              <p className="text-sm font-bold text-white truncate" title={user.name}>{user.name}</p>
-              {user.caption && <p className="text-[11px] text-gray-500 truncate" title={user.caption}>{user.caption}</p>}
-            </div>
+              <span className="relative shrink-0">
+                {user.avatarUrl && user.avatarFit === 'cover' ? (
+                  <img src={user.avatarUrl} alt="" className="keep-original-colors h-10 w-10 rounded-xl object-cover ring-2 ring-emerald-400/40 shadow-[0_6px_16px_-6px_rgba(16,185,129,0.6)] transition group-enabled/me:group-hover/me:ring-emerald-300 light:ring-brand-line" />
+                ) : user.avatarUrl ? (
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-paper p-1">
+                    <img src={user.avatarUrl} alt="" className="h-full w-full object-contain" />
+                  </span>
+                ) : (
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-atlas-primary font-black text-atlas-black">
+                    {user.name?.charAt(0).toUpperCase() || '?'}
+                  </span>
+                )}
+                {onOpenProfile && (
+                  <span className="absolute -bottom-1 -right-1 flex h-[18px] w-[18px] scale-75 items-center justify-center rounded-full bg-atlas-raised text-gray-300 opacity-0 ring-2 ring-atlas-soft transition-all duration-200 group-hover/me:scale-100 group-hover/me:opacity-100 group-focus-visible/me:scale-100 group-focus-visible/me:opacity-100 light:bg-paper light:text-gray-300 light:ring-paper" aria-hidden="true">
+                    <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 010 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 010-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28z" /><path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                  </span>
+                )}
+              </span>
+              <span className={`min-w-0 flex-1 ${rail ? 'hidden' : 'animate-fade-in'}`}>
+                <span className="block truncate text-sm font-bold text-white" title={user.name}>{user.name}</span>
+                {user.caption && (
+                  <span className="relative block h-4 overflow-hidden text-[11px] text-gray-500">
+                    <span className={`block truncate transition-transform duration-200 ${onOpenProfile ? 'group-hover/me:-translate-y-4' : ''}`}>{user.caption}</span>
+                    {onOpenProfile && <span className="block truncate text-emerald-300 transition-transform duration-200 group-hover/me:-translate-y-4 light:text-brand-deep">Profile &amp; settings</span>}
+                  </span>
+                )}
+              </span>
+            </button>
             <button
               onClick={onLogout}
               onMouseEnter={e => showTip(e, { label: 'Log out' })}
