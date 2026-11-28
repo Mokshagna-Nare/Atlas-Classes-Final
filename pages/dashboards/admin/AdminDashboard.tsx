@@ -288,7 +288,7 @@ const AdminConsole: React.FC = () => {
       groups={navGroups}
       activeView={activeView}
       onNavigate={view => go(view)}
-      user={{ name: user?.name || "Administrator", caption: "Administrator" }}
+      user={{ name: user?.name || "Administrator", caption: "Administrator", avatarUrl: (user as any)?.logo_url || null, avatarFit: "cover" }}
       welcome={{ name: user?.name?.trim().split(/\s+/)[0] || "Admin", tagline: "everything across the network is ready for you." }}
       onLogout={handleLogout}
       keepMounted

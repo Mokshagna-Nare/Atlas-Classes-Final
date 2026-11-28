@@ -27,7 +27,8 @@ interface DashboardShellProps<V extends string> {
   groups: ShellNavGroup<V>[];
   activeView: V;
   onNavigate: (view: V) => void;
-  user: { name: string; caption?: string; avatarUrl?: string | null };
+  /** avatarFit 'cover' = a personal photo filling the circle; 'contain' (default) = a logo on a white tile. */
+  user: { name: string; caption?: string; avatarUrl?: string | null; avatarFit?: 'contain' | 'cover' };
   welcome: { name: string; tagline: string };
   onLogout: () => void;
   children: React.ReactNode;
@@ -272,7 +273,9 @@ function DashboardShell<V extends string>({
               onBlur={hideTip}
               className="shrink-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
             >
-              {user.avatarUrl ? (
+              {user.avatarUrl && user.avatarFit === 'cover' ? (
+                <img src={user.avatarUrl} alt={user.name} className="h-10 w-10 rounded-xl object-cover ring-2 ring-emerald-400/40 shadow-[0_6px_16px_-6px_rgba(16,185,129,0.6)] light:ring-brand-line" />
+              ) : user.avatarUrl ? (
                 <div className="h-10 w-10 rounded-xl bg-paper p-1 flex items-center justify-center">
                   <img src={user.avatarUrl} alt="" className="h-full w-full object-contain" />
                 </div>
