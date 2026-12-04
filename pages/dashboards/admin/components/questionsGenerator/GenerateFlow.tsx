@@ -267,9 +267,10 @@ const GenerateFlow: React.FC<{ config: QGConfig; onDone: (result: RunResult) => 
       for (const note of response.notes || []) {
         log.messages.push({ kind: note.kind === 'error' ? 'error' : note.kind === 'warning' ? 'warning' : 'info', text: note.text });
       }
-      if (response.error) {
+      // A run-stopping error is shown once, as the run's error below — not again in the log.
+      if (response.error && !response.fatal) {
         log.messages.push({
-          kind: response.fatal ? 'error' : 'warning',
+          kind: 'warning',
           text: failed && !retry ? `${response.error} — it will be re-tried automatically at the end of the run.` : response.error,
         });
       }

@@ -900,14 +900,13 @@ def run_with_model_fallback(provider, model, run, notes):
                 tested = True
                 alive = [m for m in working_models(provider, exclude=tried) if m not in order][:MAX_FALLBACK_MODELS]
                 order.extend(alive)
-                notes.append({
-                    "kind": "info",
-                    "text": (
-                        f"'{current}' isn't working at {provider} ({str(error)[:140]}) — "
-                        + (f"switched to {alive[0]}, which answered a test request." if alive
-                           else "tested other models; none answered.")
-                    ),
-                })
+
+                # When nothing answered, the stop message says it all (once); no half-cut note.
+                if alive:
+                    notes.append({
+                        "kind": "info",
+                        "text": f"'{current}' isn't working at {provider} — switched to {alive[0]}, which answered a test request.",
+                    })
 
             index += 1
             continue
