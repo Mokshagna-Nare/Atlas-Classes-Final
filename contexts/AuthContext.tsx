@@ -12,6 +12,8 @@ interface AuthContextType {
   completeSession: (role: 'admin') => Promise<User>;
   signup: (userData: any) => Promise<void>;
   logout: () => Promise<void>;
+  /** Replace the signed-in user's profile (after they edit it). */
+  updateUser: (user: User) => void;
   isLoading: boolean;
   error: string | null;
 }
@@ -167,6 +169,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       }
   }
 
+  const updateUser = (next: User) => {
+    setUser(next);
+    try { localStorage.setItem('atlas-user', JSON.stringify(next)); } catch { /* optional */ }
+  };
+
   const logout = async () => {
     // Clear tokens from browser, reset React state, and sign out of Supabase
     localStorage.removeItem('atlas-token');
@@ -178,7 +185,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, completeSession, signup, logout, isLoading, error }}>
+    <AuthContext.Provider value={{ user, login, completeSession, signup, logout, updateUser, isLoading, error }}>
       {children}
     </AuthContext.Provider>
   );

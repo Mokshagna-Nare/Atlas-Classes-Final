@@ -45,6 +45,8 @@ export interface AdminUser {
   id: string;
   name: string | null;
   email: string | null;
+  /** Profile photo, when the admin has one. */
+  logo_url?: string | null;
 }
 
 export interface AreaTag {

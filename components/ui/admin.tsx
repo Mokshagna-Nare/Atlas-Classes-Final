@@ -118,11 +118,28 @@ export const IconButton: React.FC<{ icon: string; label: string; onClick: () => 
 
 /** iOS-style switch. */
 export const Toggle: React.FC<{ checked: boolean; onChange: (v: boolean) => void; label: React.ReactNode; tone?: 'emerald' | 'rose' }> = ({ checked, onChange, label, tone = 'emerald' }) => (
-  <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="group inline-flex items-center gap-3 text-sm font-semibold text-gray-300 hover:text-white">
-    <span className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-300 ${checked ? (tone === 'rose' ? 'bg-rose-500' : 'bg-emerald-500') : 'bg-white/15'}`}>
-      <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-paper shadow transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${checked ? 'translate-x-[22px]' : 'translate-x-0.5'}`} />
+  <button
+    type="button"
+    role="switch"
+    aria-checked={checked}
+    onClick={() => onChange(!checked)}
+    className="group inline-flex items-center gap-3 rounded-xl text-left text-sm font-semibold text-gray-300 outline-none transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-emerald-400/60 focus-visible:ring-offset-4 focus-visible:ring-offset-atlas-dark light:focus-visible:ring-offset-paper"
+  >
+    {/* Track (a real box: inline spans ignore width/height) */}
+    <span
+      aria-hidden="true"
+      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 ring-1 ring-inset transition-colors duration-300 ${
+        checked
+          ? tone === 'rose' ? 'bg-rose-500 ring-rose-400/60' : 'bg-emerald-500 ring-emerald-400/60 shadow-[0_0_12px_-2px_rgba(16,185,129,0.6)] light:bg-atlas-primary light:ring-atlas-primary'
+          : 'bg-white/15 ring-white/10 group-hover:bg-white/20 light:bg-gray-700 light:ring-gray-600/50 light:group-hover:ring-gray-600'
+      }`}
+    >
+      {/* Knob */}
+      <span
+        className={`block h-5 w-5 rounded-full bg-paper shadow-[0_1px_3px_rgba(0,0,0,0.35)] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-active:scale-90 ${checked ? 'translate-x-5' : 'translate-x-0'}`}
+      />
     </span>
-    {label}
+    <span className="min-w-0">{label}</span>
   </button>
 );
 
@@ -204,7 +221,8 @@ export const AdminModal: React.FC<{
   tone?: 'emerald' | 'rose' | 'amber';
 }> = ({ title, subtitle, icon, onClose, footer, children, width = 'max-w-2xl', tone = 'emerald' }) => {
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    // An open dropdown inside the dialog handles its own Escape (and marks it handled).
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !e.defaultPrevented && onClose();
     document.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';

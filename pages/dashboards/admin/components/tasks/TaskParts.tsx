@@ -21,6 +21,10 @@ export const Avatar: React.FC<{ id: string | null; admins: AdminUser[]; me: stri
   if (!id) {
     return <span title="Unassigned" className={`${box} inline-flex shrink-0 items-center justify-center rounded-full border border-dashed border-white/20 text-gray-500 light:border-gray-600`}>?</span>;
   }
+  const photo = admins.find(a => a.id === id)?.logo_url;
+  if (photo) {
+    return <img src={photo} alt={name} title={name} className={`keep-original-colors ${box} shrink-0 rounded-full object-cover ring-1 ring-white/20 light:ring-gray-700`} />;
+  }
   return (
     <span title={name} className={`${box} inline-flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${toneFor(id)} font-black text-gray-950`}>
       {initials(name)}

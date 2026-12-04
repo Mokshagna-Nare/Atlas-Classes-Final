@@ -148,7 +148,7 @@ router.get('/', async (req, res) => {
   try {
     const [tasks, admins, tags] = await Promise.all([
       supabaseAdmin.from('admin_tasks').select('*').order('updated_at', { ascending: false }).limit(2000),
-      supabaseAdmin.from('users').select('id, name, email').eq('role', 'admin').order('name'),
+      supabaseAdmin.from('users').select('id, name, email, logo_url').eq('role', 'admin').order('name'),
       supabaseAdmin.from('admin_task_tags').select('slug, label').order('label'),
     ]);
     for (const result of [tasks, admins, tags]) if (result.error) throw result.error;
