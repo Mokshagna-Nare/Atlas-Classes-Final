@@ -4,7 +4,7 @@ import { QGError, qgJson, sleep } from './api';
 import { plainMath } from './MathText';
 import ProviderPicker from './ProviderPicker';
 import { ExtractMethod, PageResult, QGConfig, Question, RunResult, countQuestions } from './types';
-import { Card, Checkbox, Label, Modal, Notice, PrimaryButton, ProgressBar, SecondaryButton, Select, TextArea, TextInput } from './ui';
+import { BusyPanel, Card, Checkbox, Label, Modal, Notice, PrimaryButton, ProgressBar, SecondaryButton, Select, TextArea, TextInput } from './ui';
 
 interface SourcePage {
   doc_id: string;
@@ -403,7 +403,13 @@ const ExtractFlow: React.FC<{ config: QGConfig; onDone: (result: RunResult) => v
             Every question is transcribed exactly as printed — nothing is invented. If a solution isn't visible, you'll be asked for it
             before the paper is created.
           </p>
-          {preparing && <p className="text-sm text-gray-400 animate-pulse mt-3">Reading the upload...</p>}
+          {preparing && (
+            <BusyPanel
+              className="mt-3"
+              title="Reading your upload — please wait"
+              detail="Opening each page or image and preparing it for extraction. Usually a few seconds per page."
+            />
+          )}
           {prepareError && (
             <div className="mt-3">
               <Notice kind="error">{prepareError}</Notice>

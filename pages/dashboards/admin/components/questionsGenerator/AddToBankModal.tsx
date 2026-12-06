@@ -3,7 +3,7 @@ import { supabase } from '../../../../../services/supabase';
 import { checkDuplicate, getNextSequenceNumber, getQuestionPrefix } from '../MCQUpload';
 import { qgJson } from './api';
 import { RunResult } from './types';
-import { Checkbox, Modal, Notice, PrimaryButton, SecondaryButton } from './ui';
+import { BusyPanel, Checkbox, Modal, Notice, PrimaryButton, SecondaryButton } from './ui';
 import BankReviewList, { BankRow } from './BankReviewList';
 
 const INSERT_BATCH = 50;
@@ -150,7 +150,7 @@ const AddToBankModal: React.FC<{ result: RunResult; onClose: () => void; onAdded
   return (
     <Modal title={rows && !done ? `Review & add to question bank · ${rows.length} question${rows.length === 1 ? '' : 's'}` : 'Add to question bank'} onClose={requestClose} wide={!!rows && !done}>
       {loadError && <Notice kind="error">{loadError}</Notice>}
-      {!rows && !loadError && <p className="text-sm text-gray-400 animate-pulse">Preparing questions...</p>}
+      {!rows && !loadError && <BusyPanel title="Preparing the questions for the bank — please wait" />}
 
       {rows && !done && !duplicates && (
         <div className="space-y-4">
@@ -182,7 +182,7 @@ const AddToBankModal: React.FC<{ result: RunResult; onClose: () => void; onAdded
           )}
           <BankReviewList rows={rows} onChange={(next) => { setRows(next); setDirty(true); }} onEditingChange={setEditingOpen} disabled={busy} />
           <div className="sticky -bottom-6 -mx-6 -mb-6 space-y-3 border-t border-gray-800 bg-gray-900/95 px-6 py-4 backdrop-blur">
-          {status && <p className="text-sm text-gray-400 animate-pulse">{status}</p>}
+          {status && <BusyPanel compact title={status} />}
           {error && <Notice kind="error">{error}</Notice>}
           <div className="flex flex-col sm:flex-row gap-3">
             <PrimaryButton className="flex-1" disabled={busy || !rows.length || editingOpen} onClick={checkDuplicates}>
@@ -207,7 +207,7 @@ const AddToBankModal: React.FC<{ result: RunResult; onClose: () => void; onAdded
               </div>
             ))}
           </div>
-          {status && <p className="text-sm text-gray-400 animate-pulse">{status}</p>}
+          {status && <BusyPanel compact title={status} />}
           <div className="flex flex-col sm:flex-row gap-3">
             <PrimaryButton className="flex-1" disabled={busy} onClick={() => insert(duplicates)}>
               Skip duplicates & add the rest

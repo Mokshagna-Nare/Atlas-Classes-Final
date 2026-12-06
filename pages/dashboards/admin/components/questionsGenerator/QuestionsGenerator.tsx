@@ -5,7 +5,7 @@ import ExtractFlow from './ExtractFlow';
 import GenerateFlow from './GenerateFlow';
 import PaperViewer from './PaperViewer';
 import { QGConfig, RunResult, countQuestions } from './types';
-import { Notice, PrimaryButton, SecondaryButton } from './ui';
+import { BusyPanel, Notice, PrimaryButton, SecondaryButton } from './ui';
 
 type Mode = 'generate' | 'extract';
 
@@ -91,11 +91,14 @@ const QuestionsGenerator: React.FC = () => {
         </div>
       )}
       {!config && !configError && (
-        <p className="text-sm text-gray-400 animate-pulse">
-          {waking
-            ? 'Waking up the Questions generator service — this can take 1–3 minutes after it has been idle...'
-            : 'Connecting to the Questions generator service...'}
-        </p>
+        <BusyPanel
+          title={waking ? 'Waking up the Questions generator — please wait' : 'Connecting to the Questions generator…'}
+          detail={
+            waking
+              ? 'It sleeps when nobody has used it for a while; starting again takes up to a minute or two.'
+              : 'Loading its settings.'
+          }
+        />
       )}
 
       {config && result && (

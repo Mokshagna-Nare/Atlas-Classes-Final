@@ -3,7 +3,7 @@ import { useOngoingTask } from '../../../../../contexts/BackgroundTasks';
 import { QGError, qgJson, sleep } from './api';
 import ProviderPicker from './ProviderPicker';
 import { PageResult, QGConfig, Question, RunResult, countQuestions } from './types';
-import { Card, Checkbox, Notice, PrimaryButton, ProgressBar, SecondaryButton, Select, TextInput } from './ui';
+import { BusyPanel, Card, Checkbox, Notice, PrimaryButton, ProgressBar, SecondaryButton, Select, TextInput } from './ui';
 
 interface PreparedFigure {
   index: number;
@@ -491,7 +491,13 @@ const GenerateFlow: React.FC<{ config: QGConfig; onDone: (result: RunResult) => 
               checked={skipPreviews}
               onChange={setSkipPreviews}
             />
-            {preparing && <p className="text-sm text-gray-400 animate-pulse">Reading the PDF and detecting figures on each page...</p>}
+            {preparing && (
+              <BusyPanel
+                className="mt-1"
+                title="Reading the PDF — please wait"
+                detail="Reading the text and finding the figures on every page. Usually 10–60 seconds; longer for big or scanned PDFs, or if the service was asleep."
+              />
+            )}
             {prepareError && <Notice kind="error">{prepareError}</Notice>}
           </div>
         </Card>
