@@ -215,8 +215,11 @@ def _provider_fast_fail():
     import main
 
     unavailable = RuntimeError("Error code: 400 - [400]: Upstream request failed: Model is unavailable.")
-    assert main.is_setup_error(unavailable)
+    # OmniRoute says this for rate limits too: brief (short pause, other models at once), never long back-off.
+    assert main.is_brief_unavailable(unavailable) and not main.is_setup_error(unavailable)
     assert not main.core.is_retryable_error(unavailable)
+    assert main.core.message_content_text([{"type": "text", "text": "a"}, {"type": "text", "text": "b"}]) == "ab"
+    main.COOL_DOWN_ROUNDS = 0
     assert main.core.is_retryable_error(RuntimeError("503 overloaded"))
     original = main.working_models
     main.working_models = lambda provider, exclude=(): []

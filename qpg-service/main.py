@@ -677,8 +677,9 @@ def list_provider_models(provider):
 
 
 # Words in model ids that suggest a capable general model (tried first) or a narrow one (last).
-_STRONG_MODEL_WORDS = ("claude", "gpt", "gemini", "deepseek", "qwen", "llama", "mistral", "glm", "kimi", "grok", "sonnet", "opus", "flash", "pro")
-_NARROW_MODEL_WORDS = ("search", "scholar", "social", "code", "coder", "vision", "tiny", "nano", "guard", "ocr", "1b", "3b")
+_STRONG_MODEL_WORDS = ("claude", "gpt", "gemini", "deepseek", "qwen", "llama", "mistral", "glm", "kimi", "grok", "sonnet", "flash", "pro")
+# Narrow models last; very large models (slow: a page can exceed the time limit) after the rest.
+_NARROW_MODEL_WORDS = ("search", "scholar", "social", "code", "coder", "vision", "tiny", "nano", "guard", "ocr", "1b", "3b", "opus")
 
 
 def _candidate_models(provider, exclude):
@@ -723,9 +724,29 @@ _SETUP_ERROR_HINTS = (
     "cli not found", "not installed", "login", "not logged in", "model not found", "model_not_found",
     "no such model", "unknown model", "does not exist", "unsupported model", "invalid model",
     "not configured", "no provider", "provider not found", "no route", "not available for",
-    "model is unavailable", "model unavailable", "model is not available", "model not available",
-    "upstream request failed", "model_not_available", "is not a valid model",
+    "is not a valid model",
 )
+
+# Short-lived "can't serve right now": OmniRoute answers 400 "Upstream request failed:
+# Model is unavailable" both for switched-off free models AND when its account for that
+# model is briefly rate-limited ("reset after 3s"). Never retried with long back-off (other
+# models are tried at once), and the model is only paused briefly, not written off.
+_BRIEF_UNAVAILABLE_HINTS = (
+    "model is unavailable", "model unavailable", "model is not available", "model not available",
+    "upstream request failed", "model_not_available", "rate limit", "ratelimit", "rate_limit", "429",
+    "too many requests", "temporarily unavailable",
+)
+BRIEF_PAUSE_SECONDS = int(os.environ.get("QPG_BRIEF_PAUSE_SECONDS", "45"))
+COOL_DOWN_SECONDS = int(os.environ.get("QPG_COOL_DOWN_SECONDS", "20"))
+COOL_DOWN_ROUNDS = int(os.environ.get("QPG_COOL_DOWN_ROUNDS", "2"))
+
+
+def is_brief_unavailable(error):
+    if isinstance(error, (HTTPException, core.HTMLResponseError)):
+        return False
+
+    text = f"{type(error).__name__} {error}".lower()
+    return any(hint in text for hint in _BRIEF_UNAVAILABLE_HINTS)
 BROKEN_MODEL_SECONDS = int(os.environ.get("QPG_BROKEN_MODEL_SECONDS", "1800"))
 
 
@@ -745,7 +766,7 @@ def _is_retryable_error(error):
     # The shared retry loop would otherwise retry a 400 "Model is unavailable"
     # or a 502 "CLI not found" 3-4 times with back-off per model, which made a
     # page take minutes. Model tests never retry either: they must be quick.
-    if getattr(_probe_state, "active", False) or is_setup_error(error):
+    if getattr(_probe_state, "active", False) or is_setup_error(error) or is_brief_unavailable(error):
         return False
 
     return _core_is_retryable_error(error)
@@ -780,6 +801,15 @@ def _mark_busy(provider, model, busy, seconds=None):
             _busy_models.pop((provider, model.lower()), None)
 
 
+def _pause_for(error):
+    """How long a model that just failed with this error is skipped."""
+
+    if is_setup_error(error):
+        return BROKEN_MODEL_SECONDS
+
+    return BRIEF_PAUSE_SECONDS if is_brief_unavailable(error) else BUSY_MODEL_SECONDS
+
+
 # ---- Finding a model that actually works ----------------------------------------------------
 # Instead of trying the next models one by one (each failure costing a full
 # request), several likely models get a tiny test request at the same time;
@@ -806,7 +836,7 @@ def _probe(provider, model):
         if "empty" in str(error).lower():
             return True  # it answered (just with nothing): the model is up
 
-        _mark_busy(provider, model, True, BROKEN_MODEL_SECONDS if is_setup_error(error) else None)
+        _mark_busy(provider, model, True, _pause_for(error))
         return False
     finally:
         _probe_state.active = False
@@ -881,9 +911,34 @@ def run_with_model_fallback(provider, model, run, notes):
 
     tried = []
     first_error = None
+    all_brief = True
+    cool_downs = 0
     index = 0
 
-    while index < len(order):
+    while True:
+        if index >= len(order):
+            # Every model was only briefly unavailable (rate-limited / busy at OmniRoute):
+            # wait a little and go again instead of stopping the run.
+            if not (all_brief and first_error is not None and cool_downs < COOL_DOWN_ROUNDS):
+                break
+
+            cool_downs += 1
+            notes.append({
+                "kind": "info",
+                "text": f"All {provider} models were busy — waiting {COOL_DOWN_SECONDS} s and trying again ({cool_downs}/{COOL_DOWN_ROUNDS}).",
+            })
+            time.sleep(COOL_DOWN_SECONDS)
+
+            for name in set(tried):
+                _mark_busy(provider, name, False)
+
+            with _working_lock:
+                _working.pop(provider, None)
+
+            order = [model] + [m for m in working_models(provider, exclude=[model]) if m != model][:MAX_FALLBACK_MODELS]
+            index = 0
+            continue
+
         current = order[index]
 
         try:
@@ -892,9 +947,10 @@ def run_with_model_fallback(provider, model, run, notes):
             if isinstance(error, ProviderUnavailable) or not is_capacity_error(error):
                 raise
 
-            _mark_busy(provider, current, True, BROKEN_MODEL_SECONDS if is_setup_error(error) else None)
+            _mark_busy(provider, current, True, _pause_for(error))
             tried.append(current)
             first_error = first_error or error
+            all_brief = all_brief and is_brief_unavailable(error)
 
             if not tested:
                 tested = True
@@ -920,12 +976,23 @@ def run_with_model_fallback(provider, model, run, notes):
         return result
 
     reason = core.explain_provider_error(first_error) if first_error is not None else "no model answered"
-    message = (
-        f"{provider} has no working model right now — {reason[:260]} "
-        f"(tried {', '.join(tried[:4])}{' …' if len(tried) > 4 else ''}, and tested other models). "
-        f"Choose a different model or provider, or add a working one in {provider}, then try again."
-    )
-    _provider_down[provider] = (time.time() + PROVIDER_DOWN_SECONDS, message)
+    distinct = list(dict.fromkeys(tried))
+    tried_text = f"tried {', '.join(distinct[:4])}{' …' if len(distinct) > 4 else ''}"
+
+    if all_brief and first_error is not None:
+        message = (
+            f"All {provider} models stayed busy or rate-limited, even after waiting and trying again "
+            f"({tried_text}). Wait a minute and run it again — pages already done are kept."
+        )
+        pause = 30
+    else:
+        message = (
+            f"{provider} has no working model right now — {reason[:260]} ({tried_text}, and tested other "
+            f"models). Choose a different model or provider, or add a working one in {provider}, then try again."
+        )
+        pause = PROVIDER_DOWN_SECONDS
+
+    _provider_down[provider] = (time.time() + pause, message)
     raise ProviderUnavailable(message) from first_error
 
 
@@ -1291,7 +1358,7 @@ def config():
         "max_total_questions": core.MAX_TOTAL_QUESTIONS,
         "min_request_delay": core.MIN_REQUEST_DELAY,
         # Pages generated at the same time (the AI call is the slow part, so ~3x faster).
-        "parallel_pages": max(1, min(4, int(os.environ.get("QPG_PARALLEL_PAGES", "3")))),
+        "parallel_pages": max(1, min(4, int(os.environ.get("QPG_PARALLEL_PAGES", "2")))),
         "numerical_option_text": core.NUMERICAL_OPTION_TEXT,
         "field_labels": core.FIELD_LABELS,
         "ocr_available": ocr_available(),
