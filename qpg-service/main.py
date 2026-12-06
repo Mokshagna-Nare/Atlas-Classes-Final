@@ -721,7 +721,7 @@ def fallback_models(provider, model):
 # is unavailable"). Retrying the same model can't help — move on to another
 # model at once, and skip this one for a while.
 _SETUP_ERROR_HINTS = (
-    "cli not found", "not installed", "login", "not logged in", "model not found", "model_not_found",
+    "cli not found", "was not found on", "enoent", "not installed", "login", "not logged in", "model not found", "model_not_found",
     "no such model", "unknown model", "does not exist", "unsupported model", "invalid model",
     "not configured", "no provider", "provider not found", "no route", "not available for",
     "is not a valid model",
@@ -741,12 +741,43 @@ COOL_DOWN_SECONDS = int(os.environ.get("QPG_COOL_DOWN_SECONDS", "20"))
 COOL_DOWN_ROUNDS = int(os.environ.get("QPG_COOL_DOWN_ROUNDS", "2"))
 
 
-def is_brief_unavailable(error):
+_TIMEOUT_HINTS = ("timed out", "timeout", "didn't reply", "did not reply", "no reply", "read operation timed out")
+
+
+def is_timeout(error):
     if isinstance(error, (HTTPException, core.HTMLResponseError)):
         return False
 
     text = f"{type(error).__name__} {error}".lower()
-    return any(hint in text for hint in _BRIEF_UNAVAILABLE_HINTS)
+    return isinstance(error, core.ProviderTimeoutError) or any(hint in text for hint in _TIMEOUT_HINTS)
+
+
+def is_brief_unavailable(error):
+    """Temporary: rate-limited, busy, or too slow this time. Worth trying again shortly."""
+
+    if isinstance(error, (HTTPException, core.HTMLResponseError)):
+        return False
+
+    text = f"{type(error).__name__} {error}".lower()
+    return is_timeout(error) or any(hint in text for hint in _BRIEF_UNAVAILABLE_HINTS)
+
+
+def short_reason(error):
+    """A few words on why one model failed, for the summary message."""
+
+    text = str(error).lower()
+
+    if is_timeout(error):
+        return "too slow (no reply in time)"
+    if any(hint in text for hint in ("rate limit", "ratelimit", "429", "too many requests", "rate limited")):
+        return "rate-limited"
+    if "cli" in text and "not found" in text:
+        return "not installed on the OmniRoute server"
+    if "model is unavailable" in text or "upstream request failed" in text:
+        return "unavailable at the provider"
+    if is_setup_error(error):
+        return "not set up at the provider"
+    return str(error)[:80]
 BROKEN_MODEL_SECONDS = int(os.environ.get("QPG_BROKEN_MODEL_SECONDS", "1800"))
 
 
@@ -773,6 +804,8 @@ def _is_retryable_error(error):
 
 
 core.is_retryable_error = _is_retryable_error
+# After one timeout, move on to another working model instead of waiting the full limit again.
+core.MAX_TIMEOUT_RETRIES = 0
 
 
 def is_capacity_error(error):
@@ -875,7 +908,15 @@ def working_models(provider, exclude=()):
 
 
 class ProviderUnavailable(Exception):
-    """No model of the chosen provider works right now (said once, quickly, not per page)."""
+    """
+    No model of the chosen provider works right now. `temporary` = every model was only busy,
+    rate-limited or slow (the page is worth retrying later); otherwise they're switched off or
+    not set up (stop the run).
+    """
+
+    def __init__(self, message, temporary=False):
+        super().__init__(message)
+        self.temporary = temporary
 
 
 PROVIDER_DOWN_SECONDS = int(os.environ.get("QPG_PROVIDER_DOWN_SECONDS", "120"))
@@ -896,7 +937,7 @@ def run_with_model_fallback(provider, model, run, notes):
     down = _provider_down.get(provider)
 
     if down and down[0] > time.time():
-        raise ProviderUnavailable(down[1])
+        raise ProviderUnavailable(down[1], temporary=False)
 
     order = [model]
     tested = False
@@ -910,6 +951,7 @@ def run_with_model_fallback(provider, model, run, notes):
             notes.append({"kind": "info", "text": f"'{model}' wasn't working a moment ago — using {alive[0]}."})
 
     tried = []
+    reasons = {}  # model -> why it failed (last time)
     first_error = None
     all_brief = True
     cool_downs = 0
@@ -949,6 +991,7 @@ def run_with_model_fallback(provider, model, run, notes):
 
             _mark_busy(provider, current, True, _pause_for(error))
             tried.append(current)
+            reasons[current] = short_reason(error)
             first_error = first_error or error
             all_brief = all_brief and is_brief_unavailable(error)
 
@@ -975,25 +1018,24 @@ def run_with_model_fallback(provider, model, run, notes):
 
         return result
 
-    reason = core.explain_provider_error(first_error) if first_error is not None else "no model answered"
-    distinct = list(dict.fromkeys(tried))
-    tried_text = f"tried {', '.join(distinct[:4])}{' …' if len(distinct) > 4 else ''}"
+    # Say what actually happened to each model (busy / slow / switched off), not just the first error.
+    summary = "; ".join(f"{name}: {why}" for name, why in list(reasons.items())[:5]) or "no model answered"
 
     if all_brief and first_error is not None:
+        # Only busy / rate-limited / slow: not a reason to stop the run. No circuit breaker —
+        # the next page tries again on its own; this page is retried at the end of the run.
         message = (
-            f"All {provider} models stayed busy or rate-limited, even after waiting and trying again "
-            f"({tried_text}). Wait a minute and run it again — pages already done are kept."
+            f"{provider}'s models were busy or too slow for this page, even after waiting and trying again "
+            f"({summary}). It will be tried again automatically."
         )
-        pause = 30
-    else:
-        message = (
-            f"{provider} has no working model right now — {reason[:260]} ({tried_text}, and tested other "
-            f"models). Choose a different model or provider, or add a working one in {provider}, then try again."
-        )
-        pause = PROVIDER_DOWN_SECONDS
+        raise ProviderUnavailable(message, temporary=True) from first_error
 
-    _provider_down[provider] = (time.time() + pause, message)
-    raise ProviderUnavailable(message) from first_error
+    message = (
+        f"{provider} has no working model right now ({summary}). Choose a different model in Advanced "
+        f"settings, or fix / add a model in {provider}, then try again."
+    )
+    _provider_down[provider] = (time.time() + PROVIDER_DOWN_SECONDS, message)
+    raise ProviderUnavailable(message, temporary=False) from first_error
 
 
 def data_url(data, mime):
@@ -1531,10 +1573,15 @@ def generate_page(request: GeneratePageRequest):
         except HTTPException:
             raise
         except ProviderUnavailable as error:
-            # No model of this provider works: every remaining page would fail the
-            # same way, so stop the run now (pages already done are kept).
-            result["error"] = f"Stopped at page {request.page_number}: {error}"
-            result["fatal"] = True
+            if error.temporary:
+                # Busy / slow right now: this page is re-tried at the end; the run carries on.
+                result["error"] = f"Page {request.page_number}: {error}"
+                result["rejected"] = [str(error)[:600]]
+            else:
+                # No model of this provider works at all: every remaining page would fail the
+                # same way, so stop the run now (pages already done are kept).
+                result["error"] = f"Stopped at page {request.page_number}: {error}"
+                result["fatal"] = True
         except core.HTMLResponseError as error:
             # Same for every remaining page (wrong base URL) — stop the run.
             result["error"] = f"Stopped after page {request.page_number}: {error}"
@@ -2096,7 +2143,7 @@ def extract_page(request: ExtractPageRequest):
                 else core.explain_provider_error(error, sent_images=sent_image)
             )
             result["error"] = f"Extraction failed on {request.label}: {explanation}"
-            result["fatal"] = isinstance(error, ProviderUnavailable) or explanation.startswith(
+            result["fatal"] = (isinstance(error, ProviderUnavailable) and not error.temporary) or explanation.startswith(
                 "The selected model can't read images"
             )
             return result
