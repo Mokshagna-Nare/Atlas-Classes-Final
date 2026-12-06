@@ -193,7 +193,7 @@ MAX_RESPONSE_TOKENS = 12000
 # One extraction reply rarely needs more than this; a reply that comes
 # back truncated is retried with a larger budget.
 EXTRACTION_RESPONSE_TOKENS = 6000
-TOKENS_PER_QUESTION_ESTIMATE = 600
+TOKENS_PER_QUESTION_ESTIMATE = 1000  # Claude-style detailed answers need ~800-1000 per question; too little = cut-off JSON + a slow retry
 RESPONSE_TOKEN_OVERHEAD = 700
 
 SUBJECTS = ["Mathematics", "Physics", "Chemistry", "Biology"]
