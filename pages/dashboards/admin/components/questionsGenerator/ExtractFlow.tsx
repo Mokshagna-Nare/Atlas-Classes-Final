@@ -80,6 +80,7 @@ const ExtractFlow: React.FC<{ config: QGConfig; onDone: (result: RunResult) => v
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState({ value: 0, text: '' });
   const [messages, setMessages] = useState<{ kind: 'error' | 'warning' | 'info'; text: string; detail?: string }[]>([]);
+  const [bulkSubtopic, setBulkSubtopic] = useState('');
   const [extracted, setExtracted] = useState<ExtractedPage[] | null>(null);
   const [ackBlank, setAckBlank] = useState<Record<string, boolean>>({});
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -315,7 +316,22 @@ const ExtractFlow: React.FC<{ config: QGConfig; onDone: (result: RunResult) => v
   }, [pendingBuild, dialogOpen, extracted, ackBlank]);
 
   const settingsPanel = (
-    <div className="space-y-6">
+    <div className="space-y-6 xl:sticky xl:top-24 xl:max-h-[calc(100vh-8rem)] xl:overflow-y-auto xl:pr-1 custom-scrollbar">
+      <Card title="Paper details">
+        <div className="space-y-4">
+          <Select label="Subject" value={subject} options={config.subjects} onChange={setSubject} />
+          <TextInput label="Grade" value={grade} onChange={setGrade} />
+          <TextInput label="Global topic" value={topic} onChange={setTopic} />
+          <Select
+            label="Difficulty (applied to every extracted question)"
+            value={difficulty}
+            options={config.plain_difficulties}
+            onChange={setDifficulty}
+          />
+          <Select label="Bloom's level (applied to every extracted question)" value={bloom} options={config.bloom_levels} onChange={setBloom} />
+        </div>
+      </Card>
+
       <Card title="Extraction method">
         <div className="space-y-2">
           {config.extraction_methods.map((option) => (
@@ -367,25 +383,11 @@ const ExtractFlow: React.FC<{ config: QGConfig; onDone: (result: RunResult) => v
         )}
       </Card>
 
-      <Card title="Document settings">
-        <div className="space-y-4">
-          <Select label="Subject" value={subject} options={config.subjects} onChange={setSubject} />
-          <TextInput label="Grade" value={grade} onChange={setGrade} />
-          <TextInput label="Global topic" value={topic} onChange={setTopic} />
-          <Select
-            label="Difficulty (applied to every extracted question)"
-            value={difficulty}
-            options={config.plain_difficulties}
-            onChange={setDifficulty}
-          />
-          <Select label="Bloom's level (applied to every extracted question)" value={bloom} options={config.bloom_levels} onChange={setBloom} />
-        </div>
-      </Card>
     </div>
   );
 
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-[320px_1fr] gap-6">
+    <div className="grid grid-cols-1 xl:grid-cols-[320px_1fr] gap-6 items-start">
       {settingsPanel}
 
       <div className="space-y-6 min-w-0">
@@ -420,6 +422,25 @@ const ExtractFlow: React.FC<{ config: QGConfig; onDone: (result: RunResult) => v
         {pages.length > 0 && !extracted && (
           <div>
             <h3 className="text-lg font-bold text-white mb-3">📄 Pages to extract</h3>
+            {pages.length > 1 && (
+              <div className="mb-3 flex items-center gap-2 rounded-2xl border border-gray-700/80 bg-gray-800/40 p-3">
+                <input
+                  value={bulkSubtopic}
+                  onChange={(e) => setBulkSubtopic(e.target.value)}
+                  placeholder={`Sub-topic for all ${pages.length} pages`}
+                  aria-label="Sub-topic for all pages"
+                  className="h-9 min-w-0 flex-1 rounded-lg border border-gray-700 bg-gray-900 px-3 text-sm text-white outline-none focus:border-green-500"
+                />
+                <button
+                  type="button"
+                  disabled={!bulkSubtopic.trim()}
+                  onClick={() => setPages((previous) => previous.map((p) => ({ ...p, subtopic: bulkSubtopic.trim() })))}
+                  className="h-9 rounded-lg border border-gray-700 bg-gray-800 px-3 text-xs font-bold text-gray-200 hover:border-gray-500 disabled:opacity-40"
+                >
+                  Apply to all
+                </button>
+              </div>
+            )}
             <div className="space-y-3">
               {pages.map((page, index) => (
                 <div key={`${page.doc_id}-${page.page_number}-${index}`} className="bg-gray-800/40 border border-gray-700/80 rounded-2xl p-4 grid grid-cols-1 md:grid-cols-[3fr_2fr] gap-4">
@@ -453,17 +474,6 @@ const ExtractFlow: React.FC<{ config: QGConfig; onDone: (result: RunResult) => v
           </div>
         )}
 
-        {pages.length > 0 && !extracted && !subtopicsReady && <Notice kind="warning">Enter a sub-topic for every page before extracting.</Notice>}
-        {pages.length > 0 && !extracted && !providerReady && <Notice kind="info">Choose a configured AI provider and model.</Notice>}
-
-        {running && (
-          <Card>
-            <ProgressBar value={progress.value} text={progress.text} />
-            <SecondaryButton className="mt-4" onClick={() => abortRef.current?.abort()}>
-              Stop
-            </SecondaryButton>
-          </Card>
-        )}
 
         {messages.map((message, index) => (
           <div key={index} className="space-y-2">
@@ -478,9 +488,32 @@ const ExtractFlow: React.FC<{ config: QGConfig; onDone: (result: RunResult) => v
         ))}
 
         {pages.length > 0 && !extracted && (
-          <PrimaryButton className="w-full" disabled={running || !providerReady || !subtopicsReady} onClick={extract}>
-            🔎 Extract questions from source
-          </PrimaryButton>
+          // Always in view at the bottom: progress while extracting, otherwise what's missing + Extract.
+          // Space is kept on the right (below on phones) for the floating Task button.
+          <div className="sticky bottom-0 z-10 -mx-2 rounded-2xl border border-gray-700/80 bg-gray-900/95 px-3 pt-3 pb-20 shadow-[0_-12px_30px_-12px_rgba(0,0,0,0.6)] backdrop-blur sm:pb-3 sm:pr-48">
+            {running ? (
+              <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+                <div className="min-w-0 flex-1">
+                  <ProgressBar value={progress.value} text={progress.text} />
+                </div>
+                <SecondaryButton onClick={() => abortRef.current?.abort()}>Stop</SecondaryButton>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+                <p className={`min-w-0 flex-1 text-xs ${!subtopicsReady || !providerReady ? 'text-amber-300' : 'text-green-400'}`}>
+                  <b className="text-white">{pages.length}</b> page(s) ·{' '}
+                  {!subtopicsReady
+                    ? 'Enter a sub-topic for every page.'
+                    : !providerReady
+                      ? 'Choose the AI model (Extraction method, on the left).'
+                      : 'Ready — everything is set.'}
+                </p>
+                <PrimaryButton className="lg:w-80" disabled={running || !providerReady || !subtopicsReady} onClick={extract}>
+                  🔎 Extract questions
+                </PrimaryButton>
+              </div>
+            )}
+          </div>
         )}
 
         {extracted && (

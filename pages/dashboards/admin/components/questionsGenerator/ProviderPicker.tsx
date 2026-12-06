@@ -60,8 +60,16 @@ const ProviderPicker: React.FC<{
     );
   }
 
+  // With a single provider set up there's nothing to choose: show only the model.
+  const singleProvider = configured.length === 1 && info?.configured;
+
   return (
     <div className="space-y-3">
+      {singleProvider ? (
+        <p className="text-xs text-gray-400">
+          AI provider: <b className="text-gray-200">{provider}</b>
+        </p>
+      ) : (
       <div>
         <Label>AI provider</Label>
         <div className="flex flex-wrap gap-2">
@@ -84,6 +92,7 @@ const ProviderPicker: React.FC<{
           ))}
         </div>
       </div>
+      )}
 
       {info?.configured &&
         (manual || !models.length ? (
@@ -95,7 +104,8 @@ const ProviderPicker: React.FC<{
           />
         ) : (
           <Select
-            label="Model"
+            label="AI model"
+            hint="'auto' lets the provider pick; if a model is busy, another working one is used automatically."
             value={models.includes(model) ? model : models[0]}
             options={[...models, MANUAL]}
             optionLabel={(value) => (value === MANUAL ? 'Type a model ID…' : value)}

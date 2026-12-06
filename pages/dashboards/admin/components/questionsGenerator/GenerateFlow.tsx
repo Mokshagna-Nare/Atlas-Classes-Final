@@ -422,53 +422,85 @@ const GenerateFlow: React.FC<{ config: QGConfig; onDone: (result: RunResult) => 
     );
   }
 
+  // The first thing still missing before generation can start (shown in the floating bar).
+  const missingSubtopics = selectedRows.filter((row) => !row.subtopic).map((row) => row.page.page_number);
+  const blocker = !prepared
+    ? 'Upload a PDF to start.'
+    : !topic.trim()
+      ? 'Enter the global topic (Paper details, on the left).'
+      : !selectedRows.length
+        ? 'Select at least one page.'
+        : missingSubtopics.length
+          ? `Enter a sub-topic for page ${missingSubtopics.slice(0, 5).join(', ')}${missingSubtopics.length > 5 ? '…' : ''}.`
+          : requestedTotal > config.max_total_questions
+            ? `Too many questions: ${requestedTotal} requested, the maximum per run is ${config.max_total_questions}.`
+            : !providerReady
+              ? 'Choose the AI model (Advanced settings, on the left).'
+              : null;
+
+  const setAllSelected = (selected: boolean) =>
+    setSettings((previous) => Object.fromEntries(Object.entries(previous).map(([page, setting]) => [page, { ...setting, selected }])));
+  const applyToSelected = (patch: Partial<PageSetting>) =>
+    setSettings((previous) =>
+      Object.fromEntries(Object.entries(previous).map(([page, setting]) => [page, setting.selected ? { ...setting, ...patch } : setting])),
+    );
+
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-[320px_1fr] gap-6">
-      <div className="space-y-6">
-        <Card title="AI provider">
-          <ProviderPicker
-            providers={config.providers}
-            provider={provider}
-            model={model}
-            onChange={(nextProvider, nextModel) => {
-              setProvider(nextProvider);
-              setModel(nextModel);
-            }}
-          />
-        </Card>
-
-        <Card title="Source figures">
+    <div className="grid grid-cols-1 xl:grid-cols-[320px_1fr] gap-6 items-start">
+      {/* Settings stay in view (with their own scroll) while the page list is scrolled. */}
+      <div className="space-y-6 xl:sticky xl:top-24 xl:max-h-[calc(100vh-8rem)] xl:overflow-y-auto xl:pr-1 custom-scrollbar">
+        <Card title="Paper details">
           <div className="space-y-4">
-            <Select
-              label="Figure image size in the Word file"
-              value={sizePreset}
-              options={config.figure_size_presets}
-              onChange={setSizePreset}
-              hint="Every figure is compressed to stay within this size per image."
-            />
-            <Select
-              label="Labels on figure images"
-              value={labelMode}
-              options={config.figure_label_modes}
-              onChange={setLabelMode}
-              hint="Printed part names, panel letters, figure numbers and captions are never shown."
-            />
-            <Checkbox label="Let the AI see the selected figures (vision models only)" checked={sendFigures} onChange={setSendFigures} />
-          </div>
-        </Card>
-
-        <Card title="Generation settings">
-          <div className="space-y-4">
-            <Select label="Exam mode" value={examMode} options={config.exam_modes} onChange={setExamMode} />
-            <Select label="Subject" value={subject} options={config.subjects} onChange={setSubject} />
-            <TextInput label="Grade" value={grade} onChange={setGrade} />
             <TextInput label="Global topic" value={topic} onChange={setTopic} placeholder="Example: Animal tissues" />
+            <div className="grid grid-cols-2 gap-3">
+              <Select label="Exam mode" value={examMode} options={config.exam_modes} onChange={setExamMode} />
+              <TextInput label="Grade" value={grade} onChange={setGrade} />
+            </div>
+            <Select label="Subject" value={subject} options={config.subjects} onChange={setSubject} />
             <Select label="Question type" value={questionType} options={config.question_types} onChange={setQuestionType} />
             <Select label="Difficulty mix" value={difficulty} options={config.difficulty_mixes} onChange={setDifficulty} />
             {examMode === 'NEET' && subject === 'Mathematics' && <Notice kind="warning">Mathematics is not a standard NEET subject.</Notice>}
             {examMode.startsWith('JEE') && subject === 'Biology' && <Notice kind="warning">Biology is not a standard JEE subject.</Notice>}
           </div>
         </Card>
+
+        {/* Rarely changed: folded away, opened automatically if the model still needs choosing. */}
+        <details className="group rounded-2xl border border-gray-700/80 bg-gray-800/40 px-5 py-4" open={!providerReady}>
+          <summary className="flex cursor-pointer list-none items-center justify-between text-[13px] font-extrabold uppercase tracking-widest text-gray-300">
+            Advanced settings
+            <span className="text-xs font-semibold normal-case tracking-normal text-gray-500 group-open:hidden">
+              {model ? `Model: ${model}` : 'AI model, figures'}
+            </span>
+          </summary>
+          <div className="mt-4 space-y-5">
+            <ProviderPicker
+              providers={config.providers}
+              provider={provider}
+              model={model}
+              onChange={(nextProvider, nextModel) => {
+                setProvider(nextProvider);
+                setModel(nextModel);
+              }}
+            />
+            <div className="space-y-4 border-t border-gray-700/80 pt-4">
+              <Select
+                label="Figure image size in the Word file"
+                value={sizePreset}
+                options={config.figure_size_presets}
+                onChange={setSizePreset}
+                hint="Every figure is compressed to stay within this size per image."
+              />
+              <Select
+                label="Labels on figure images"
+                value={labelMode}
+                options={config.figure_label_modes}
+                onChange={setLabelMode}
+                hint="Printed part names, panel letters, figure numbers and captions are never shown."
+              />
+              <Checkbox label="Let the AI see the selected figures (vision models only)" checked={sendFigures} onChange={setSendFigures} />
+            </div>
+          </div>
+        </details>
       </div>
 
       <div className="space-y-6 min-w-0">
@@ -503,62 +535,123 @@ const GenerateFlow: React.FC<{ config: QGConfig; onDone: (result: RunResult) => 
         </Card>
 
         {prepared && (
-          <>
-            <div>
-              <h3 className="text-lg font-bold text-white mb-1">📄 Preview and configure each page</h3>
-              <p className="text-sm text-gray-400 mb-4">
-                Select or deselect pages, enter the number of questions, and enter a sub-topic.
-              </p>
-              <div className="space-y-4">
-                {prepared.pages.map((page) => (
-                  <PageCard
-                    key={page.page_number}
-                    page={page}
-                    setting={settings[page.page_number]}
-                    maxQuestions={config.max_total_questions}
-                    skipPreviews={skipPreviews}
-                    onChange={(patch) => updatePage(page.page_number, patch)}
-                  />
-                ))}
-              </div>
+          <div>
+            <h3 className="text-lg font-bold text-white mb-1">📄 Choose pages</h3>
+            <p className="text-sm text-gray-400 mb-3">
+              Tick the pages to use, then set how many questions and a sub-topic for each — or set them for all selected pages at once.
+            </p>
+            <BulkBar
+              total={prepared.pages.length}
+              selected={selectedRows.length}
+              onSelectAll={() => setAllSelected(true)}
+              onSelectNone={() => setAllSelected(false)}
+              onApply={applyToSelected}
+              maxQuestions={config.max_total_questions}
+            />
+            <div className="space-y-4 mt-4">
+              {prepared.pages.map((page) => (
+                <PageCard
+                  key={page.page_number}
+                  page={page}
+                  setting={settings[page.page_number]}
+                  maxQuestions={config.max_total_questions}
+                  skipPreviews={skipPreviews}
+                  onChange={(patch) => updatePage(page.page_number, patch)}
+                />
+              ))}
             </div>
-
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              <Stat label="Total PDF pages" value={prepared.page_count} />
-              <Stat label="Selected pages" value={selectedRows.length} />
-              <Stat label="Requested questions" value={requestedTotal} />
-              <Stat label="Maximum allowed" value={config.max_total_questions} />
-            </div>
-
-            {requestedTotal > config.max_total_questions && (
-              <Notice kind="error">
-                The maximum allowed is {config.max_total_questions} questions per run. Reduce the page question counts.
-              </Notice>
-            )}
-            {selectedRows.some((row) => !row.subtopic) && <Notice kind="warning">Enter a sub-topic for every selected page.</Notice>}
-            {!selectedRows.length && <Notice kind="info">Select at least one PDF page.</Notice>}
-          </>
+          </div>
         )}
 
-        {prepared && !topic.trim() && <Notice kind="info">Enter a global topic in the settings.</Notice>}
-        {prepared && !providerReady && <Notice kind="info">Choose a configured AI provider and model in the settings.</Notice>}
         <PageLogs logs={logs} />
         {runError && <Notice kind="error">{runError}</Notice>}
 
-        <PrimaryButton className="w-full" disabled={!canStart} onClick={start}>
-          🚀 Generate validated question bank
-        </PrimaryButton>
+        {/* Always in view at the bottom: what's selected, what's missing, and the Generate button.
+            Space is kept on the right (below on phones) for the floating Task button. */}
+        <div className="sticky bottom-0 z-10 -mx-2 rounded-2xl border border-gray-700/80 bg-gray-900/95 px-3 pt-3 pb-20 shadow-[0_-12px_30px_-12px_rgba(0,0,0,0.6)] backdrop-blur sm:pb-3 sm:pr-48">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+            <div className="min-w-0 flex-1">
+              {prepared ? (
+                <p className="text-sm text-gray-300">
+                  <b className="text-white">{selectedRows.length}</b> of {prepared.page_count} pages ·{' '}
+                  <b className={requestedTotal > config.max_total_questions ? 'text-rose-300' : 'text-green-400'}>{requestedTotal}</b> /{' '}
+                  {config.max_total_questions} questions
+                </p>
+              ) : null}
+              <p className={`text-xs ${blocker ? 'text-amber-300' : 'text-green-400'}`}>{blocker || 'Ready — everything is set.'}</p>
+            </div>
+            <PrimaryButton className="lg:w-80" disabled={!canStart} onClick={start}>
+              🚀 Generate question bank
+            </PrimaryButton>
+          </div>
+        </div>
       </div>
     </div>
   );
 };
 
-const Stat: React.FC<{ label: string; value: number }> = ({ label, value }) => (
-  <div className="bg-gray-800/40 border border-gray-700/80 rounded-2xl p-4 text-center">
-    <div className="text-2xl font-black text-green-400">{value}</div>
-    <div className="text-xs text-gray-400 uppercase tracking-wider mt-1">{label}</div>
-  </div>
-);
+// Bulk actions for long PDFs: select all/none, and set the question count or sub-topic
+// for every selected page in one go.
+const BulkBar: React.FC<{
+  total: number;
+  selected: number;
+  maxQuestions: number;
+  onSelectAll: () => void;
+  onSelectNone: () => void;
+  onApply: (patch: Partial<PageSetting>) => void;
+}> = ({ total, selected, maxQuestions, onSelectAll, onSelectNone, onApply }) => {
+  const [count, setCount] = useState('4');
+  const [subtopic, setSubtopic] = useState('');
+  const field = 'h-9 rounded-lg border border-gray-700 bg-gray-900 px-3 text-sm text-white outline-none focus:border-green-500';
+  const small = 'h-9 rounded-lg border border-gray-700 bg-gray-800 px-3 text-xs font-bold text-gray-200 hover:border-gray-500 disabled:opacity-40';
+
+  return (
+    <div className="flex flex-col gap-3 rounded-2xl border border-gray-700/80 bg-gray-800/40 p-3 xl:flex-row xl:flex-wrap xl:items-center">
+      <div className="flex items-center gap-2">
+        <span className="text-xs text-gray-400">
+          <b className="text-white">{selected}</b>/{total} selected
+        </span>
+        <button type="button" className={small} onClick={onSelectAll}>
+          Select all
+        </button>
+        <button type="button" className={small} onClick={onSelectNone}>
+          None
+        </button>
+      </div>
+      <div className="flex items-center gap-2">
+        <input
+          type="number"
+          min={1}
+          max={maxQuestions}
+          value={count}
+          onChange={(e) => setCount(e.target.value)}
+          className={`${field} w-20`}
+          aria-label="Questions per selected page"
+        />
+        <button
+          type="button"
+          className={small}
+          disabled={!selected || !(Number(count) >= 1)}
+          onClick={() => onApply({ count: Math.min(maxQuestions, Math.max(1, Math.floor(Number(count)))) })}
+        >
+          Set questions for selected
+        </button>
+      </div>
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        <input
+          value={subtopic}
+          onChange={(e) => setSubtopic(e.target.value)}
+          placeholder="Sub-topic for selected pages"
+          className={`${field} min-w-0 flex-1`}
+          aria-label="Sub-topic for selected pages"
+        />
+        <button type="button" className={small} disabled={!selected || !subtopic.trim()} onClick={() => onApply({ subtopic: subtopic.trim() })}>
+          Apply
+        </button>
+      </div>
+    </div>
+  );
+};
 
 const PageLogs: React.FC<{ logs: PageLog[] }> = ({ logs }) => (
   <>
