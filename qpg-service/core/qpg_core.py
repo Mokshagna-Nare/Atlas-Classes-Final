@@ -595,6 +595,42 @@ _ILLEGAL_XML_CHARS_RE = re.compile(
 )
 
 
+def message_content_text(content):
+    """
+    The reply text of a chat-completions message. Most providers send
+    a string, but OpenAI-compatible gateways in front of Claude and
+    some other models send a LIST of content blocks
+    ([{"type": "text", "text": "..."}, ...]); joining the text blocks
+    keeps those replies working instead of failing later with
+    "'list' object has no attribute 'strip'".
+    """
+
+    if content is None or isinstance(content, str):
+        return content
+
+    if isinstance(content, dict):
+        content = [content]
+
+    if isinstance(content, (list, tuple)):
+        parts = []
+
+        for block in content:
+            if isinstance(block, str):
+                parts.append(block)
+            elif isinstance(block, dict):
+                if block.get("type") in (None, "text", "output_text") and isinstance(block.get("text"), str):
+                    parts.append(block["text"])
+            else:
+                text = getattr(block, "text", None)
+
+                if isinstance(text, str):
+                    parts.append(text)
+
+        return "".join(parts)
+
+    return str(content)
+
+
 def strip_illegal_xml_chars(value):
     return _ILLEGAL_XML_CHARS_RE.sub("", str(value or ""))
 
@@ -3756,7 +3792,9 @@ def call_chat_completion_api(
                             "OpenAI chat-completions response shape."
                         )
 
-                    content = choices[0].message.content
+                    content = message_content_text(
+                        choices[0].message.content
+                    )
                     finish_reason = getattr(
                         choices[0], "finish_reason", None
                     )
@@ -4202,6 +4240,13 @@ def validate_question(
             )
 
     difficulty = question.get("difficulty", "Medium")
+
+    # Some models return ["Medium"] or "medium": use the first value,
+    # in the expected casing, instead of failing on it.
+    if isinstance(difficulty, (list, tuple)):
+        difficulty = difficulty[0] if difficulty else "Medium"
+
+    difficulty = str(difficulty or "Medium").strip().title()
 
     if difficulty not in {"Easy", "Medium", "Hard"}:
         review_flags.append(
