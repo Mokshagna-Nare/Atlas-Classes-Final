@@ -1,5 +1,6 @@
 import type { MCQ } from "../../../../../types";
 import { replacePlaceholdersWithImages } from "../../../../../utils/imagePlaceholder";
+import { qgFetchOnce } from "../questionsGenerator/api";
 
 export type MCQInsert = Required<Pick<MCQ, "id" | "createdAt" | "updatedAt">> &
   Omit<MCQ, "id" | "createdAt" | "updatedAt">;
@@ -76,28 +77,49 @@ const normalizeAnswerIndex = (value: any): number | undefined => {
   return num;
 };
 
+const errorMessage = async (response: Response, fallback: string) => {
+  try {
+    const body = await response.json();
+    if (body?.detail) return typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail);
+  } catch {}
+  return fallback;
+};
+
+/**
+ * Reads the Word file with the questions generator service (Word equations become LaTeX
+ * formulas, kept exactly). If that service can't be used right now (offline, waking up,
+ * an older version), the original parser service reads it instead.
+ */
+async function fetchParsed(file: File): Promise<any> {
+  const form = () => {
+    const formData = new FormData();
+    formData.append("file", file);
+    return formData;
+  };
+
+  try {
+    const response = await qgFetchOnce("/parse-docx", { method: "POST", body: form() }, 90_000);
+    if (response.ok) return await response.json();
+    // A problem with the file itself: say so (the other parser would fail the same way).
+    if (response.status === 400 || response.status === 422)
+      throw new FileProblem(await errorMessage(response, "This Word file could not be read."));
+  } catch (error) {
+    if (error instanceof FileProblem) throw error;
+    // unreachable / timed out / older service: use the original parser below
+  }
+
+  const response = await fetch(DOCX_PARSE_API, { method: "POST", body: form() });
+  if (!response.ok) throw new Error(await errorMessage(response, `Parser service failed (${response.status})`));
+  return response.json();
+}
+
+class FileProblem extends Error {}
+
 export async function parseDocxOneTablePerQuestion(
   file: File
 ): Promise<ParsedResult> {
-  const formData = new FormData();
-  formData.append("file", file);
-
   try {
-    const response = await fetch(DOCX_PARSE_API, {
-      method: "POST",
-      body: formData,
-    });
-
-    if (!response.ok) {
-      let message = `Parser service failed (${response.status})`;
-      try {
-        const err = await response.json();
-        if (err?.detail) message = err.detail;
-      } catch {}
-      throw new Error(message);
-    }
-
-    const data = await response.json();
+    const data = await fetchParsed(file);
     const nowIso = () => new Date().toISOString();
 
     const rows: MCQInsert[] = (

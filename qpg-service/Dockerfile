@@ -8,7 +8,7 @@ RUN pip install --no-cache-dir -r requirements.lock
 
 COPY core ./core
 COPY data ./data
-COPY main.py boot.py ocr_layout.py ocr_figures.py text_checks.py image_input.py selftest.py ./
+COPY main.py boot.py ocr_layout.py ocr_figures.py text_checks.py image_input.py docx_bulk.py omml_latex.py selftest.py ./
 
 # Load the OCR models once at build time so the first request is fast, then
 # run the self-test: if reading PDFs, finding figures, OCR or the Word export
