@@ -1404,6 +1404,9 @@ def config():
         "numerical_option_text": core.NUMERICAL_OPTION_TEXT,
         "field_labels": core.FIELD_LABELS,
         "ocr_available": ocr_available(),
+        # $...$ LaTeX formulas become native Word equations in /docx (the web app sends
+        # formulas as they are only when this is true; older builds get plain text).
+        "word_equations": core.latex_to_omml("x^{2}") is not None,
     }
 
 

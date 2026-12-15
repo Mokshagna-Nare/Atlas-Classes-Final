@@ -635,11 +635,954 @@ def strip_illegal_xml_chars(value):
     return _ILLEGAL_XML_CHARS_RE.sub("", str(value or ""))
 
 
-def sanitize_math_text(value):
-    if value is None:
+# ---------------------------------------------------------------------------
+# ATLAS MATH TEXT v1 — formulas stay real LaTeX, Word gets real equations
+# ---------------------------------------------------------------------------
+# Question text is plain text. Maths inside it is LaTeX between dollar signs
+# (the same format the Atlas formula editor and KaTeX display use):
+#   $…$      an inline formula            "Speed is $\frac{d}{t}$."
+#   $$…$$    a display formula
+#   \ce{…}   chemistry (mhchem), inside maths   "$\ce{2H2 + O2 -> 2H2O}$"
+#   \$       a literal dollar sign
+# Dollar signs open/close maths under Pandoc's rules, so prices ("$5 and $10")
+# are never mistaken for a formula. Every formula is checked; one that can't be
+# understood is flattened to readable text (the older notation) instead of
+# reaching the paper broken. In the Word file each formula becomes a native,
+# editable Word equation (OMML).
+
+try:
+    from latex2mathml.converter import convert as _latex_to_mathml
+except Exception:  # noqa: BLE001 — Word equations are optional; text fallback
+    _latex_to_mathml = None
+
+try:
+    from lxml import etree as _etree
+except Exception:  # noqa: BLE001
+    _etree = None
+
+_DOLLAR_PLACEHOLDER = "\ue000"
+
+
+def _math_find_close(s, start, display):
+    i = start
+
+    while i < len(s):
+        ch = s[i]
+
+        if ch == "\\":
+            i += 2
+            continue
+
+        if ch == "$":
+            if display:
+                if i + 1 < len(s) and s[i + 1] == "$":
+                    return i
+            elif not s[i - 1].isspace() and not (i + 1 < len(s) and s[i + 1].isdigit()):
+                return i
+
+        i += 1
+
+    return -1
+
+
+def split_math_text(value):
+    """
+    Splits stored text into ("text", str, escaped_dollar_positions) and
+    ("math", tex, display) segments — the exact rules of the web editor's
+    parseMathText. Literal dollars written as \\$ come back as "$" in the
+    text with escaped=True on that segment. Never raises.
+    """
+
+    s = str(value or "")
+    segments = []
+    buffer = []
+    i = 0
+
+    def flush():
+        if buffer:
+            segments.append(("text", "".join(buffer)))
+            buffer.clear()
+
+    while i < len(s):
+        ch = s[i]
+
+        if ch == "\\" and i + 1 < len(s) and s[i + 1] == "$":
+            buffer.append(_DOLLAR_PLACEHOLDER)
+            i += 2
+            continue
+
+        if ch == "$":
+            display = i + 1 < len(s) and s[i + 1] == "$"
+            start = i + (2 if display else 1)
+
+            if display or (start < len(s) and not s[start].isspace()):
+                close = _math_find_close(s, start, display)
+
+                if close > start:
+                    tex = s[start:close].strip()
+
+                    if tex:
+                        flush()
+                        segments.append(("math", tex, display))
+                        i = close + (2 if display else 1)
+                        continue
+
+        buffer.append(ch)
+        i += 1
+
+    flush()
+    return segments
+
+
+def join_math_text(segments):
+    parts = []
+
+    for segment in segments:
+        if segment[0] == "text":
+            parts.append(segment[1].replace(_DOLLAR_PLACEHOLDER, "\\$"))
+        else:
+            tex = segment[1].strip()
+            parts.append(f"$${tex}$$" if segment[2] else f"${tex}$")
+
+    return "".join(parts)
+
+
+def has_latex_math(value):
+    text = str(value or "")
+    return "$" in text and any(segment[0] == "math" for segment in split_math_text(text))
+
+
+# --- JSON from the model: LaTeX backslashes that broke the JSON escapes ----
+# A model that writes "\frac" inside a JSON string (instead of "\\frac")
+# produces a form feed + "rac"; "\theta" a tab, "\nabla" a newline, "\,"
+# an invalid escape that fails the whole reply. Known LaTeX command names
+# after a backslash are doubled before json.loads, so the formula survives.
+_LATEX_COMMAND_NAMES = frozenset(
+    """
+    frac dfrac tfrac cfrac sqrt root text textrm textbf textit mathrm mathbf mathit mathbb mathcal
+    mathsf boldsymbol operatorname ce pu left right big Big bigl bigr Bigl Bigr cdot cdots ldots dots
+    vdots ddots times div pm mp leq le geq ge neq ne approx sim simeq cong equiv propto ll gg infty
+    alpha beta gamma delta epsilon varepsilon zeta eta theta vartheta iota kappa lambda mu nu xi pi
+    varpi rho varrho sigma varsigma tau upsilon phi varphi chi psi omega Gamma Delta Theta Lambda Xi Pi
+    Sigma Upsilon Phi Psi Omega sum prod coprod int iint iiint oint partial nabla hbar ell Re Im AA
+    lfloor rfloor lceil rceil langle rangle lvert rvert lVert rVert vert Vert permil prime circ degree
+    parallel perp angle measuredangle triangle square odot oplus ominus otimes in notin ni subset
+    subseteq supset supseteq cup cap setminus emptyset varnothing forall exists nexists neg lnot wedge
+    land vee lor Rightarrow Leftarrow Leftrightarrow rightarrow leftarrow leftrightarrow longrightarrow
+    longleftarrow longleftrightarrow Longrightarrow rightleftharpoons leftrightharpoons rightharpoonup
+    uparrow downarrow updownarrow mapsto to gets implies iff therefore because xrightarrow xleftarrow
+    overrightarrow overleftarrow overline underline overbrace underbrace hat widehat tilde widetilde
+    bar vec dot ddot mathring acute grave breve check log ln lg exp lim limsup liminf sin cos tan cot
+    sec csc arcsin arccos arctan sinh cosh tanh coth max min sup inf det gcd deg arg dim ker hom bmod
+    pmod mod binom dbinom tbinom choose begin end quad qquad hspace vspace phantom displaystyle
+    textstyle scriptstyle boxed cancel underset overset stackrel bullet star ast dagger ddagger
+    nparallel nmid mid not neq leqslant geqslant lesssim gtrsim backslash colon lbrace rbrace lbrack
+    rbrack top bot newline hline varkappa varPhi varTheta upmu micro ohm celsius
+    """.split()
+)
+
+# Commands whose first letter is also a JSON escape (\b \f \n \r \t \u).
+_JSON_ESCAPE_LETTERS = set("bfnrtu")
+_JSON_BACKSLASH_RE = re.compile(r'(\\+)([A-Za-z]+|[^A-Za-z])', re.DOTALL)
+
+
+def repair_json_latex_escapes(raw):
+    """
+    Doubles a single backslash that starts a LaTeX command or is an invalid
+    JSON escape, so json.loads keeps the formula. Valid JSON escapes in
+    ordinary text (\\n line breaks, \\t, \\u00e9, \\") are left alone.
+    """
+
+    if not raw or "\\" not in raw:
+        return raw
+
+    def fix(match):
+        slashes, rest = match.group(1), match.group(2)
+
+        if len(slashes) % 2 == 0:
+            return match.group(0)  # already an escaped backslash
+
+        first = rest[0]
+
+        if first in '"\\/':
+            return match.group(0)
+
+        if rest[0].isalpha():
+            if rest in _LATEX_COMMAND_NAMES:
+                return slashes + "\\" + rest
+
+            if first in _JSON_ESCAPE_LETTERS:
+                if first == "u" and re.match(r"u[0-9A-Fa-f]{4}", rest):
+                    return match.group(0)
+
+                return match.group(0)  # \n, \t ... as ordinary text escapes
+
+            return slashes + "\\" + rest  # \alpha-like unknown command: invalid escape anyway
+
+        return slashes + "\\" + rest  # "\," "\{" "\%" "\$" ... invalid JSON escapes
+
+    return _JSON_BACKSLASH_RE.sub(fix, raw)
+
+
+# --- chemistry: mhchem \ce{...} -> plain LaTeX (for Word) -------------------
+_CE_ARROWS = [
+    ("<=>>", r"\rightleftharpoons"),
+    ("<<=>", r"\rightleftharpoons"),
+    ("<=>", r"\rightleftharpoons"),
+    ("<->", r"\leftrightarrow"),
+    ("<--", r"\longleftarrow"),
+    ("-->", r"\longrightarrow"),
+    ("->", r"\rightarrow"),
+    ("<-", r"\leftarrow"),
+    ("=", "="),
+]
+_CE_ARROW_RE = re.compile(
+    r"(<=>>|<<=>|<=>|<->|<--|-->|->|<-)(\[([^\[\]]*)\])?(\[([^\[\]]*)\])?"
+)
+_CE_STATE_RE = re.compile(r"\((s|l|g|aq|cr|ppt)\)")
+
+
+def _ce_species(token):
+    """One species/term of a \\ce formula ("2H2SO4", "Fe^3+", "SO4^2-", "e-")."""
+
+    if not token:
         return ""
 
-    text = strip_illegal_xml_chars(value)
+    if token in ("+", "-"):
+        return token
+
+    if token == "^":
+        return r"\uparrow"
+
+    if token == "v":
+        return r"\downarrow"
+
+    out = []
+    i = 0
+    n = len(token)
+
+    # Leading stoichiometric coefficient (2, 1/2, 3n).
+    coefficient = re.match(r"(\d+(?:/\d+)?|\d*[a-z](?=[A-Z(\[]))", token)
+
+    if coefficient and coefficient.end() < n:
+        out.append(coefficient.group(0))
+        i = coefficient.end()
+
+    # Isotope prefix ^{235}_{92}U or ^235_92U
+    isotope = re.match(r"\^\{?(\d+)\}?_\{?(\d+)\}?", token[i:])
+
+    if isotope:
+        out.append("{}^{%s}_{%s}" % (isotope.group(1), isotope.group(2)))
+        i += isotope.end()
+
+    while i < n:
+        ch = token[i]
+
+        if ch == "^":
+            # Charge or superscript: ^2+, ^{2-}, ^-, ^+
+            braced = re.match(r"\^\{([^{}]*)\}", token[i:])
+
+            if braced:
+                out.append("^{%s}" % braced.group(1))
+                i += braced.end()
+                continue
+
+            plain = re.match(r"\^([0-9]*[+\-]|[0-9]+|[a-z]+)", token[i:])
+
+            if plain:
+                out.append("^{%s}" % plain.group(1))
+                i += plain.end()
+                continue
+
+            out.append(r"\uparrow")
+            i += 1
+            continue
+
+        if ch == "_":
+            braced = re.match(r"_\{([^{}]*)\}", token[i:])
+
+            if braced:
+                out.append("_{%s}" % braced.group(1))
+                i += braced.end()
+                continue
+
+            plain = re.match(r"_([0-9a-z]+)", token[i:])
+
+            if plain:
+                out.append("_{%s}" % plain.group(1))
+                i += plain.end()
+                continue
+
+        if ch.isdigit():
+            digits = re.match(r"\d+", token[i:]).group(0)
+            previous = token[i - 1] if i else ""
+
+            # Digits after an element, ")" or "]" are a subscript count.
+            if previous.isalpha() or previous in ")]":
+                out.append("_{%s}" % digits)
+            else:
+                out.append(digits)
+
+            i += len(digits)
+            continue
+
+        if ch in "+-" and i == n - 1 and i > 0:
+            # Trailing charge without caret: Na+, Cl-, e-
+            out.append("^{%s}" % ("-" if ch == "-" else "+"))
+            i += 1
+            continue
+
+        if token[i:i + 3] == "...":
+            out.append(r"\ldots ")
+            i += 3
+            continue
+
+        if ch in ".*" and i > 0 and i + 1 < n and (token[i + 1].isdigit() or token[i + 1].isupper()):
+            out.append(r"\cdot ")  # hydrate: CuSO4.5H2O
+            i += 1
+            continue
+
+        if ch == "(" and _CE_STATE_RE.match(token[i:]):
+            state = _CE_STATE_RE.match(token[i:])
+            out.append(r"_{(\text{%s})}" % state.group(1))
+            i += state.end()
+            continue
+
+        if ch.isalpha():
+            letters = re.match(r"[A-Z][a-z]?|[a-z]+", token[i:]).group(0)
+            out.append(r"\text{%s}" % letters)  # element symbols stay upright
+            i += len(letters)
+            continue
+
+        if ch in "[]()":
+            out.append({"[": r"[", "]": r"]", "(": "(", ")": ")"}[ch])
+            i += 1
+            continue
+
+        if ch in "{}":
+            out.append("\\" + ch)
+            i += 1
+            continue
+
+        out.append(ch)
+        i += 1
+
+    latex = "".join(out)
+
+    # Neighbouring element symbols as one upright run: "CaCO" not "Ca C O".
+    for _ in range(8):
+        latex, count = re.subn(r"\\text\{([^{}]*)\}\\text\{([^{}]*)\}", r"\\text{\1\2}", latex)
+
+        if not count:
+            break
+
+    return latex
+
+
+def _ce_text_condition(text):
+    text = (text or "").strip()
+
+    if not text:
+        return ""
+
+    if text.startswith("$") and text.endswith("$") and len(text) > 1:
+        return text[1:-1]
+
+    if "\\" in text:
+        return text  # already LaTeX (\Delta, \text{...})
+
+    if re.fullmatch(r"[A-Za-z0-9()+\-^_.*]+", text) and re.search(r"[A-Z][a-z]?\d|[A-Z]{2}", text):
+        return ce_to_latex(text)
+
+    return r"\text{%s}" % re.sub(r"([{}\\$%#&_^])", r"\\\1", text)
+
+
+def ce_to_latex(body):
+    """
+    mhchem body -> plain LaTeX Word (and latex2mathml) understands:
+    "2H2 + O2 -> 2H2O" -> "2\\mathrm{H}_{2} + \\mathrm{O}_{2} \\rightarrow ..."
+    Covers formulas, charges, states, coefficients, hydrates, isotopes,
+    gas/precipitate marks and every common arrow with conditions.
+    """
+
+    body = str(body or "").strip()
+    parts = []
+    position = 0
+
+    for match in _CE_ARROW_RE.finditer(body):
+        parts.append(("species", body[position:match.start()]))
+        parts.append(("arrow", match))
+        position = match.end()
+
+    parts.append(("species", body[position:]))
+    latex = []
+
+    for kind, value in parts:
+        if kind == "arrow":
+            arrow = dict(_CE_ARROWS)[value.group(1)]
+            above = _ce_text_condition(value.group(3))
+            below = _ce_text_condition(value.group(5))
+
+            if above or below:
+                if arrow == r"\rightarrow" or arrow == r"\longrightarrow":
+                    latex.append(
+                        r" \xrightarrow[%s]{%s} " % (below, above) if below
+                        else r" \xrightarrow{%s} " % above
+                    )
+                elif arrow == r"\leftarrow" or arrow == r"\longleftarrow":
+                    latex.append(
+                        r" \xleftarrow[%s]{%s} " % (below, above) if below
+                        else r" \xleftarrow{%s} " % above
+                    )
+                else:
+                    latex.append(r" \overset{%s}{%s} " % (above or below, arrow))
+            else:
+                latex.append(" %s " % arrow)
+            continue
+
+        for token in value.split():
+            if token == "+":
+                latex.append(" + ")
+            else:
+                latex.append(_ce_species(token))
+
+    return re.sub(r"\s{2,}", " ", "".join(latex)).strip()
+
+
+def _find_braced(tex, open_index):
+    """Index just past the "}" matching the "{" at open_index, or -1."""
+
+    depth = 0
+    i = open_index
+
+    while i < len(tex):
+        ch = tex[i]
+
+        if ch == "\\":
+            i += 2
+            continue
+
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+
+            if depth == 0:
+                return i + 1
+
+        i += 1
+
+    return -1
+
+
+def expand_ce(tex):
+    """Replaces every \\ce{...} / \\pu{...} in a formula with plain LaTeX."""
+
+    out = []
+    i = 0
+
+    while True:
+        match = re.compile(r"\\(ce|pu)\s*\{").search(tex, i)
+
+        if not match:
+            out.append(tex[i:])
+            break
+
+        end = _find_braced(tex, match.end() - 1)
+
+        if end < 0:
+            out.append(tex[i:])
+            break
+
+        out.append(tex[i:match.start()])
+        inner = tex[match.end():end - 1]
+
+        if match.group(1) == "ce":
+            out.append("{" + ce_to_latex(inner) + "}")
+        else:
+            number, _, unit = inner.strip().partition(" ")
+            out.append("{" + number + (r"\,\mathrm{%s}" % unit if unit else "") + "}")
+
+        i = end
+
+    return "".join(out)
+
+
+# --- checking a formula -------------------------------------------------------
+_MATHML_NS = "{http://www.w3.org/1998/Math/MathML}"
+
+
+def _braces_balanced(tex):
+    depth = 0
+    i = 0
+
+    while i < len(tex):
+        ch = tex[i]
+
+        if ch == "\\":
+            i += 2
+            continue
+
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+
+            if depth < 0:
+                return False
+
+        i += 1
+
+    return depth == 0
+
+
+def latex_to_mathml(tex, display=False):
+    """
+    The formula as a MathML element, or None when it can't be understood
+    (unbalanced braces, an unknown command, a dangling ^ ...). Never raises.
+    """
+
+    if _latex_to_mathml is None or _etree is None:
+        return None
+
+    tex = str(tex or "").strip()
+
+    if not tex or len(tex) > 4000 or not _braces_balanced(tex):
+        return None
+
+    try:
+        expanded = expand_ce(tex)
+
+        if not _braces_balanced(expanded):
+            return None
+
+        xml = _latex_to_mathml(expanded, display="block" if display else "inline")
+        root = _etree.fromstring(xml.encode("utf-8"))
+    except Exception:  # noqa: BLE001 — any parser failure means "not understood"
+        return None
+
+    for element in root.iter():
+        text = element.text or ""
+
+        # latex2mathml passes unknown commands through as text ("\\foo").
+        if "\\" in text:
+            return None
+
+    return root
+
+
+def check_latex(tex):
+    return latex_to_mathml(tex) is not None
+
+
+def repair_latex(tex):
+    """A best-effort fix for a formula that doesn't check, or None."""
+
+    candidates = []
+    fixed = str(tex or "").strip()
+
+    # \left( without \right) and the reverse are the most common slip.
+    if fixed.count(r"\left") != fixed.count(r"\right"):
+        candidates.append(re.sub(r"\\(left|right)(?![A-Za-z])", "", fixed))
+
+    # Missing closing braces at the end.
+    opened = fixed.count("{") - fixed.count(r"\{") - (fixed.count("}") - fixed.count(r"\}"))
+
+    if 0 < opened <= 3:
+        candidates.append(fixed + "}" * opened)
+
+    # A dangling ^ or _ at the end.
+    candidates.append(re.sub(r"[\^_]\s*$", "", fixed))
+
+    for candidate in candidates:
+        if candidate and candidate != tex and check_latex(candidate):
+            return candidate
+
+    return None
+
+
+# --- MathML -> OMML (Word's native equation format) ---------------------------
+_OMML_NS = "http://schemas.openxmlformats.org/officeDocument/2006/math"
+_WORD_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+_NARY_CHARS = set("∑∏∐∫∬∭∮∯∰⋃⋂⋁⋀")
+_ACCENT_CHARS = {
+    "→": "⃗", "⟶": "⃗", "^": "̂", "ˆ": "̂", "˙": "̇", "¨": "̈", "~": "̃", "˜": "̃",
+    "¯": "̅", "‾": "̅", "―": "̅", "ˇ": "̌", "´": "́", "`": "̀", "˘": "̆", "∘": "̊", "˚": "̊",
+}
+_OPEN_FENCES = {"(": ")", "[": "]", "{": "}", "|": "|", "‖": "‖", "⟨": "⟩", "⌊": "⌋", "⌈": "⌉"}
+
+
+def _m(tag):
+    return "{%s}%s" % (_OMML_NS, tag)
+
+
+def _local(element):
+    tag = element.tag if isinstance(element.tag, str) else ""
+    return tag.split("}", 1)[-1]
+
+
+def _omml_run(text, upright=False, normal_text=False):
+    run = _etree.Element(_m("r"))
+
+    if upright or normal_text:
+        properties = _etree.SubElement(run, _m("rPr"))
+
+        if normal_text:
+            _etree.SubElement(properties, _m("nor"))  # \text{...}: ordinary upright text
+
+        _etree.SubElement(properties, _m("sty")).set(_m("val"), "p")
+
+    t = _etree.SubElement(run, _m("t"))
+    t.text = text
+    t.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
+    return run
+
+
+def _omml_wrap(tag, children):
+    element = _etree.Element(_m(tag))
+
+    for child in children:
+        element.append(child)
+
+    return element
+
+
+def _omml_arg(tag, mathml_element):
+    """An OMML argument (<m:e>, <m:num>, ...) holding a converted MathML element."""
+
+    return _omml_wrap(tag, _mathml_children_to_omml([mathml_element]) if mathml_element is not None else [])
+
+
+def _leaf_text(element):
+    return "".join(element.itertext()).strip()
+
+
+def _is_nary(element):
+    return element is not None and _local(element) == "mo" and _leaf_text(element) in _NARY_CHARS
+
+
+def _omml_nary(operator, lower, upper, body_nodes):
+    nary = _etree.Element(_m("nary"))
+    properties = _etree.SubElement(nary, _m("naryPr"))
+    _etree.SubElement(properties, _m("chr")).set(_m("val"), _leaf_text(operator))
+    _etree.SubElement(properties, _m("limLoc")).set(
+        _m("val"), "subSup" if _leaf_text(operator) in "∫∬∭∮∯∰" else "undOvr"
+    )
+
+    if lower is None:
+        _etree.SubElement(properties, _m("subHide")).set(_m("val"), "1")
+
+    if upper is None:
+        _etree.SubElement(properties, _m("supHide")).set(_m("val"), "1")
+
+    nary.append(_omml_arg("sub", lower))
+    nary.append(_omml_arg("sup", upper))
+    nary.append(_omml_wrap("e", _mathml_children_to_omml(body_nodes)))
+    return nary
+
+
+def _scripts(element):
+    """(base, lower, upper) for msub/msup/msubsup/munder/mover/munderover."""
+
+    kids = [child for child in element if isinstance(child.tag, str)]
+    kids += [None] * (3 - len(kids))
+    name = _local(element)
+
+    if name in ("msub", "munder"):
+        return kids[0], kids[1], None
+
+    if name in ("msup", "mover"):
+        return kids[0], None, kids[1]
+
+    return kids[0], kids[1], kids[2]
+
+
+def _mathml_to_omml(element):
+    """One MathML element -> a list of OMML elements."""
+
+    name = _local(element)
+    kids = [child for child in element if isinstance(child.tag, str)]
+
+    if name in ("mi", "mn", "mo", "mtext", "ms"):
+        text = "".join(element.itertext())
+
+        if not text:
+            return []
+
+        upright = (
+            name in ("mtext", "ms")
+            or element.get("mathvariant") == "normal"
+            or (name == "mi" and len(text) > 1)
+        )
+        return [_omml_run(text, upright=upright, normal_text=name in ("mtext", "ms"))]
+
+    if name == "mspace":
+        width = element.get("width") or ""
+        return [_omml_run("\u2002" if "em" in width and not width.startswith("0.1") else " ")]
+
+    if name == "mfrac":
+        fraction = _etree.Element(_m("f"))
+
+        if element.get("linethickness") in ("0", "0pt", "0em"):
+            properties = _etree.SubElement(fraction, _m("fPr"))
+            _etree.SubElement(properties, _m("type")).set(_m("val"), "noBar")
+
+        fraction.append(_omml_arg("num", kids[0] if kids else None))
+        fraction.append(_omml_arg("den", kids[1] if len(kids) > 1 else None))
+        return [fraction]
+
+    if name == "msqrt":
+        radical = _etree.Element(_m("rad"))
+        properties = _etree.SubElement(radical, _m("radPr"))
+        _etree.SubElement(properties, _m("degHide")).set(_m("val"), "1")
+        _etree.SubElement(radical, _m("deg"))
+        radical.append(_omml_wrap("e", _mathml_children_to_omml(kids)))
+        return [radical]
+
+    if name == "mroot":
+        radical = _etree.Element(_m("rad"))
+        radical.append(_omml_arg("deg", kids[1] if len(kids) > 1 else None))
+        radical.append(_omml_arg("e", kids[0] if kids else None))
+        return [radical]
+
+    if name in ("msub", "msup", "msubsup"):
+        base, lower, upper = _scripts(element)
+
+        if _is_empty_base(base):
+            pre = _etree.Element(_m("sPre"))
+            pre.append(_omml_arg("sub", lower))
+            pre.append(_omml_arg("sup", upper))
+            pre.append(_etree.Element(_m("e")))
+            return [pre]
+
+        tag = {"msub": "sSub", "msup": "sSup", "msubsup": "sSubSup"}[name]
+        script = _etree.Element(_m(tag))
+        script.append(_omml_arg("e", base))
+
+        if lower is not None:
+            script.append(_omml_arg("sub", lower))
+
+        if upper is not None:
+            script.append(_omml_arg("sup", upper))
+
+        return [script]
+
+    if name in ("munder", "mover", "munderover"):
+        base, lower, upper = _scripts(element)
+
+        # Accents: \vec, \hat, \dot, \bar/\overline, \tilde ...
+        if name == "mover" and upper is not None and _local(upper) == "mo":
+            mark = _leaf_text(upper)
+
+            if mark in ("¯", "‾", "―") or (element.get("accent") == "true" and mark == "―"):
+                bar = _etree.Element(_m("bar"))
+                properties = _etree.SubElement(bar, _m("barPr"))
+                _etree.SubElement(properties, _m("pos")).set(_m("val"), "top")
+                bar.append(_omml_arg("e", base))
+                return [bar]
+
+            if mark in _ACCENT_CHARS and base is not None and _local(base) != "mo":
+                accent = _etree.Element(_m("acc"))
+                properties = _etree.SubElement(accent, _m("accPr"))
+                _etree.SubElement(properties, _m("chr")).set(_m("val"), _ACCENT_CHARS[mark])
+                accent.append(_omml_arg("e", base))
+                return [accent]
+
+        if name == "munder" and lower is not None and _local(lower) == "mo" and _leaf_text(lower) == "_":
+            bar = _etree.Element(_m("bar"))
+            properties = _etree.SubElement(bar, _m("barPr"))
+            _etree.SubElement(properties, _m("pos")).set(_m("val"), "bot")
+            bar.append(_omml_arg("e", base))
+            return [bar]
+
+        # \xrightarrow{above}: mover(mstyle(mo →), mpadded(...)) — arrow with a label.
+        result = _omml_arg("e", base)
+        current = list(result)
+
+        if lower is not None:
+            low = _etree.Element(_m("limLow"))
+            low.append(_omml_wrap("e", current))
+            low.append(_omml_arg("lim", lower))
+            current = [low]
+
+        if upper is not None:
+            up = _etree.Element(_m("limUpp"))
+            up.append(_omml_wrap("e", current))
+            up.append(_omml_arg("lim", upper))
+            current = [up]
+
+        return current
+
+    if name == "mtable":
+        matrix = _etree.Element(_m("m"))
+
+        for row in kids:
+            if _local(row) not in ("mtr", "mlabeledtr"):
+                continue
+
+            omml_row = _etree.SubElement(matrix, _m("mr"))
+
+            for cell in row:
+                if isinstance(cell.tag, str) and _local(cell) == "mtd":
+                    omml_row.append(_omml_wrap("e", _mathml_children_to_omml(list(cell))))
+
+        return [matrix]
+
+    if name in ("mphantom", "annotation", "annotation-xml"):
+        return []
+
+    if name == "semantics":
+        return _mathml_children_to_omml(kids[:1])
+
+    # math, mrow, mstyle, mpadded, menclose, merror, mfenced (children only)
+    return _mathml_children_to_omml(kids)
+
+
+def _is_empty_base(base):
+    """{}^{14}_{6}C: a script on nothing (an isotope / pre-script)."""
+
+    return base is not None and _local(base) in ("mi", "mrow") and not _leaf_text(base) and len(base) == 0
+
+
+def _fence_char(element):
+    return _leaf_text(element) if element is not None and _local(element) == "mo" else None
+
+
+def _mathml_children_to_omml(nodes):
+    """
+    Converts siblings in order, joining the patterns that are one OMML
+    object: a big operator with its limits and the term after it (∑, ∫),
+    "lim" with its limit below, and brackets around a matrix or a
+    \\left( … \\right) group (stretchy delimiters).
+    """
+
+    nodes = [node for node in nodes if node is not None and isinstance(node.tag, str)]
+    out = []
+    i = 0
+
+    while i < len(nodes):
+        node = nodes[i]
+        name = _local(node)
+
+        # ∑_{i=1}^{n} body / ∫_a^b body
+        if name in ("msub", "msup", "msubsup", "munder", "mover", "munderover"):
+            base, lower, upper = _scripts(node)
+
+            if _is_nary(base):
+                body = nodes[i + 1:i + 2]
+                out.append(_omml_nary(base, lower, upper, body))
+                i += 1 + len(body)
+                continue
+
+            # lim_{x→0}, max_{...}: function name with a limit below
+            if lower is not None and upper is None and base is not None and _leaf_text(base) in (
+                "lim", "max", "min", "sup", "inf", "limsup", "liminf"
+            ):
+                low = _etree.Element(_m("limLow"))
+                low.append(_omml_wrap("e", [_omml_run(_leaf_text(base), upright=True)]))
+                low.append(_omml_arg("lim", lower))
+                # Word's own shape for a limit: a function whose name is lim_{...}
+                function = _etree.Element(_m("func"))
+                function.append(_omml_wrap("fName", [low]))
+                body = nodes[i + 1:i + 2]
+                function.append(_omml_wrap("e", _mathml_children_to_omml(body)))
+                out.append(function)
+                i += 1 + len(body)
+                continue
+
+        # Isotope: {}^{14}_{6}C -> a pre-script on the next symbol.
+        if name in ("msub", "msup", "msubsup") and _is_empty_base(_scripts(node)[0]) and i + 1 < len(nodes):
+            _, lower, upper = _scripts(node)
+            pre = _etree.Element(_m("sPre"))
+            pre.append(_omml_arg("sub", lower))
+            pre.append(_omml_arg("sup", upper))
+            pre.append(_omml_arg("e", nodes[i + 1]))
+            out.append(pre)
+            i += 2
+            continue
+
+        if _is_nary(node):
+            body = nodes[i + 1:i + 2]
+            out.append(_omml_nary(node, None, None, body))
+            i += 1 + len(body)
+            continue
+
+        # \left( ... \right) groups and bracketed matrices -> m:d (stretchy)
+        opening = _fence_char(node)
+
+        if opening in _OPEN_FENCES and (node.get("fence") == "true" or (
+            i + 2 < len(nodes) and _local(nodes[i + 1]) == "mtable"
+        ) or node.get("minsize")):
+            closing_char = _OPEN_FENCES[opening]
+            depth = 0
+            close_index = None
+
+            for j in range(i + 1, len(nodes)):
+                char = _fence_char(nodes[j])
+
+                if char == opening and opening != closing_char and nodes[j].get("fence") == "true":
+                    depth += 1
+                elif char == closing_char or (
+                    nodes[j].get("form") == "postfix" and nodes[j].get("fence") == "true"
+                ):
+                    if depth == 0:
+                        close_index = j
+                        break
+
+                    depth -= 1
+
+            if close_index is not None or node.get("fence") == "true":
+                end_char = _fence_char(nodes[close_index]) if close_index is not None else ""
+                delimiter = _etree.Element(_m("d"))
+                properties = _etree.SubElement(delimiter, _m("dPr"))
+                _etree.SubElement(properties, _m("begChr")).set(_m("val"), opening)
+                _etree.SubElement(properties, _m("endChr")).set(_m("val"), end_char or "")
+                inner = nodes[i + 1:close_index] if close_index is not None else nodes[i + 1:]
+                delimiter.append(_omml_wrap("e", _mathml_children_to_omml(inner)))
+                out.append(delimiter)
+                i = (close_index + 1) if close_index is not None else len(nodes)
+                continue
+
+        out.extend(_mathml_to_omml(node))
+        i += 1
+
+    return out
+
+
+def latex_to_omml(tex, display=False):
+    """The formula as a Word equation element (<m:oMath>), or None."""
+
+    root = latex_to_mathml(tex, display)
+
+    if root is None:
+        return None
+
+    try:
+        math = _etree.Element(_m("oMath"), nsmap={"m": _OMML_NS, "w": _WORD_NS})
+
+        for child in _mathml_children_to_omml([root]):
+            math.append(child)
+
+        if not len(math):
+            return None
+
+        if display:
+            paragraph = _etree.Element(_m("oMathPara"), nsmap={"m": _OMML_NS, "w": _WORD_NS})
+            paragraph.append(math)
+            return paragraph
+
+        return math
+    except Exception:  # noqa: BLE001 — fall back to text
+        return None
+
+
+def _flatten_latex(text, strip=True):
+    """
+    LaTeX written OUTSIDE $...$ (or a formula that could not be
+    understood) -> readable text in the older notation: \\frac{a}{b} ->
+    (a)/(b), \\sqrt{x} -> √(x), \\alpha -> α, keeping ^{..}/_{..} for
+    the Word superscript/subscript runs.
+    """
 
     # Multi-argument LaTeX macros are resolved first, since each one
     # consumes its own {...} braces before the generic command
@@ -695,8 +1638,152 @@ def sanitize_math_text(value):
         text = re.sub(pattern, replacement, text)
 
     text = re.sub(r"\\[A-Za-z]+", "", text)
+    text = re.sub(r"[ \t]{2,}", " ", text)
 
-    return re.sub(r"[ \t]{2,}", " ", text).strip()
+    return text.strip() if strip else text
+
+
+_TEX_INLINE_DELIMS_RE = re.compile(r"(?<!\\)\\\((.+?)(?<!\\)\\\)", re.DOTALL)
+_TEX_DISPLAY_DELIMS_RE = re.compile(r"(?<!\\)\\\[(.+?)(?<!\\)\\\]", re.DOTALL)
+# "$ x^{2} $" (spaces inside the dollars) is meant as a formula, but the
+# dollar rules would read it as text: tighten it when the inside is clearly
+# LaTeX (has a command, ^ or _).
+_LOOSE_DOLLARS_RE = re.compile(r"(?<![\\$])\$(?!\$)[ \t]+([^$\n]*?[\\^_][^$\n]*?)[ \t]*\$(?![\d$])|(?<![\\$])\$(?!\$)([^$\s][^$\n]*?[\\^_][^$\n]*?)[ \t]+\$(?![\d$])")
+_CE_START_RE = re.compile(r"\\ce\s*\{")
+
+
+def _normalize_math_delimiters(text):
+    text = _TEX_DISPLAY_DELIMS_RE.sub(lambda m: "$$" + m.group(1).strip() + "$$", text)
+    text = _TEX_INLINE_DELIMS_RE.sub(lambda m: "$" + m.group(1).strip() + "$", text)
+    return _LOOSE_DOLLARS_RE.sub(
+        lambda m: "$" + (m.group(1) or m.group(2)).strip() + "$", text
+    )
+
+
+def _wrap_bare_chemistry(text):
+    """A \\ce{...} written outside dollars becomes its own formula segment."""
+
+    segments = []
+    position = 0
+
+    while True:
+        match = _CE_START_RE.search(text, position)
+
+        if not match:
+            break
+
+        end = _find_braced(text, match.end() - 1)
+
+        if end < 0:
+            break
+
+        if match.start() > position:
+            segments.append(("text", text[position:match.start()]))
+
+        segments.append(("math", text[match.start():end], False))
+        position = end
+
+    if position < len(text):
+        segments.append(("text", text[position:]))
+
+    return segments
+
+
+def clean_formula(tex, display=False):
+    """
+    One formula, checked: ("math", tex, display) when it can be shown and
+    exported (repaired if needed), otherwise ("text", readable flattening).
+    """
+
+    tex = re.sub(r"\s+", " ", str(tex or "")).strip()
+
+    if not tex:
+        return ("text", "")
+
+    if check_latex(tex):
+        return ("math", tex, display)
+
+    repaired = repair_latex(tex)
+
+    if repaired:
+        return ("math", repaired, display)
+
+    return ("text", " " + _readable_formula(tex) + " ")
+
+
+def _readable_formula(tex):
+    """A formula that can't be a Word equation, as readable older notation."""
+
+    text = _flatten_latex(expand_ce(tex))
+
+    # Grouping braces that aren't a ^{..}/_{..} script: "{H}_{2}" -> "H_{2}".
+    for _ in range(4):
+        text, count = re.subn(r"(?<![\^_])\{([^{}]*)\}", r"\1", text)
+
+        if not count:
+            break
+
+    return text
+
+
+def sanitize_math_text(value):
+    """
+    Cleans model/OCR text for storage and export. Formulas in $...$ stay
+    LaTeX (checked, repaired, or flattened to readable text if broken);
+    everything else is flattened to the older readable notation as before.
+    Safe to run more than once.
+    """
+
+    if value is None:
+        return ""
+
+    text = strip_illegal_xml_chars(value)
+
+    if not text.strip():
+        return ""
+
+    if "\\" in text or "$" in text:
+        text = _normalize_math_delimiters(text)
+
+    cleaned = []
+
+    for segment in split_math_text(text):
+        if segment[0] == "math":
+            cleaned.append(clean_formula(segment[1], segment[2]))
+            continue
+
+        for part in _wrap_bare_chemistry(segment[1]) if "\\ce" in segment[1] else [segment]:
+            if part[0] == "math":
+                cleaned.append(clean_formula(part[1], part[2]))
+            else:
+                cleaned.append(("text", _flatten_latex(part[1], strip=False)))
+
+    merged = []
+
+    for segment in cleaned:
+        if segment[0] == "text" and merged and merged[-1][0] == "text":
+            merged[-1] = ("text", merged[-1][1] + segment[1])
+        elif segment[0] == "text" and not segment[1]:
+            continue
+        else:
+            merged.append(segment)
+
+    result = join_math_text(merged)
+    return re.sub(r"[ \t]{2,}", " ", result).strip()
+
+
+def math_text_to_plain(value):
+    """Readable plain text of stored text (formulas flattened), e.g. for checks."""
+
+    parts = []
+
+    for segment in split_math_text(sanitize_math_text(value)):
+        if segment[0] == "text":
+            parts.append(segment[1].replace(_DOLLAR_PLACEHOLDER, "$"))
+        else:
+            parts.append(_readable_formula(segment[1]))
+
+    return "".join(parts)
 
 
 def contains_unwanted_script(value):
@@ -1112,6 +2199,28 @@ def render_exponents_as_unicode(text):
 
 def add_math_runs(paragraph, text):
     """
+    Writes stored text into a Word paragraph: each $...$ formula becomes a
+    native, editable Word equation; the text around it (and any formula
+    Word can't take) goes through the older run builder below.
+    """
+
+    for segment in split_math_text(sanitize_math_text(text)):
+        if segment[0] == "text":
+            _add_legacy_math_runs(
+                paragraph, segment[1].replace(_DOLLAR_PLACEHOLDER, "$")
+            )
+            continue
+
+        equation = latex_to_omml(segment[1])
+
+        if equation is not None:
+            paragraph._p.append(equation)
+        else:
+            _add_legacy_math_runs(paragraph, _readable_formula(segment[1]))
+
+
+def _add_legacy_math_runs(paragraph, text):
+    """
     Single left-to-right pass over sanitized text. At every position
     it looks for whichever of these starts earliest:
       - a radical (√41, √(9+16+16), √[3](8), ...)  -> a real Word
@@ -1134,7 +2243,7 @@ def add_math_runs(paragraph, text):
     (see render_exponents_as_unicode) instead of being lost.
     """
 
-    text = sanitize_math_text(text)
+    text = str(text or "")
     cursor = 0
     length = len(text)
 
@@ -2464,38 +3573,29 @@ STRICTLY REJECT:
 - Random facts outside the selected topic/exam.
 - Chinese, Arabic, Cyrillic, Japanese, Korean, or unexpected scripts.
 
-FORMULA FORMAT — the software fully renders all of the notation
-below (as proper Word superscripts/subscripts, stacked fractions,
-and radical signs with a full bar over the entire expression, not
-just the symbol) — use whichever form is natural, LaTeX-style
-commands or the raw Unicode character, both are supported:
-- Superscript: ^{{...}}, for example x^{{2}}, r^{{n}}, Na^{{+}}.
-- Subscript: _{{...}}, for example S_{{n}}, H_{{2}}O, SO_{{4}}^{{2-}}.
-- Isotope notation: ^{{35}}_{{17}}Cl (mass number then atomic
-  number, immediately before the element symbol).
-- Combinatorics: ^{{n}}C_{{r}}, ^{{n}}P_{{r}}.
-- Fractions: a/b, (a+b)/(c+d), or \\frac{{a}}{{b}} — always wrap a
-  multi-term numerator or denominator in parentheses.
-- Roots: √41, √(9+16+16), \\sqrt{{x}}, or \\sqrt[3]{{8}} for an nth
-  root — always wrap a multi-term radicand in parentheses so the
-  radical bar covers the whole expression correctly.
-- Greek letters: \\alpha, \\beta, \\theta, \\lambda, \\pi, \\Delta,
-  \\Omega, etc., or the Unicode letter directly (α, β, θ, λ, π, Δ, Ω).
-- Calculus/operators: \\sum, \\prod, \\int, \\partial, \\nabla,
-  \\lim, \\infty, \\propto, \\approx, \\neq, \\leq, \\geq.
-- Set theory/logic (Mathematics): \\in, \\subset, \\cup, \\cap,
-  \\forall, \\exists, \\Rightarrow, \\Leftrightarrow, \\mathbb{{R}},
-  \\mathbb{{N}}, \\mathbb{{Z}}, \\mathbb{{Q}}, \\mathbb{{C}}.
-- Vectors/derivatives (Physics): \\vec{{F}}, \\hat{{n}}, \\dot{{x}},
-  \\ddot{{x}}, dy/dx, \\frac{{d^{{2}}y}}{{dx^{{2}}}}.
-- Reaction arrows (Chemistry): \\rightarrow, \\rightleftharpoons for
-  equilibrium, \\xrightarrow{{\\Delta}} for a heating condition above
-  the arrow, \\xrightarrow[Ni]{{\\Delta}} for a condition above and a
-  catalyst below.
-- Degrees/primes: 30^\\circ or 30°; x' or x^\\prime.
-- Do not invent notation the list above has no equivalent for (e.g.
-  hand-drawn electron-pushing arrows, images) — describe it in words
-  instead.
+FORMULA FORMAT — write every formula, equation, symbol expression and
+chemical formula as LaTeX between dollar signs. The software checks each
+one and turns it into a real, editable equation (on screen and in Word):
+- Maths: $x^{{2}} + 3x - 4 = 0$, $\\frac{{a+b}}{{c}}$, $\\sqrt{{x}}$,
+  $\\sqrt[3]{{8}}$, $\\int_{{0}}^{{1}} x\\,dx$, $\\sum_{{i=1}}^{{n}} i$,
+  $\\lim_{{x \\to 0}} \\frac{{\\sin x}}{{x}}$, $^{{n}}C_{{r}}$, $\\binom{{n}}{{r}}$,
+  $\\begin{{pmatrix}} 1 & 2 \\\\ 3 & 4 \\end{{pmatrix}}$, $\\log_{{2}} 8$,
+  $\\mathbb{{R}}$, $A \\cup B$, $\\forall x \\in \\mathbb{{N}}$.
+- Physics: $\\vec{{F}} = m\\vec{{a}}$, $\\hat{{n}}$, $\\frac{{d^{{2}}y}}{{dx^{{2}}}}$,
+  $\\Delta x$, $\\lambda = \\frac{{h}}{{p}}$, units with a thin space and upright
+  letters: $9.8\\,\\mathrm{{m\\,s^{{-2}}}}$, $30^\\circ$, $[M^{{1}}L^{{1}}T^{{-2}}]$.
+- Chemistry: mhchem \\ce{{...}} inside dollars — $\\ce{{H2SO4}}$,
+  $\\ce{{Fe^{{3+}}}}$, $\\ce{{SO4^2-}}$, $\\ce{{2H2 + O2 -> 2H2O}}$,
+  $\\ce{{N2 + 3H2 <=> 2NH3}}$, $\\ce{{CaCO3 ->[\\Delta] CaO + CO2 ^}}$,
+  $\\ce{{CuSO4.5H2O}}$, $\\ce{{^{{14}}_{{6}}C}}$, $\\ce{{NaCl(aq)}}$.
+- Greek letters and operators are formulas too: $\\alpha$, $\\Delta H$,
+  $\\leq$, $\\neq$, $\\approx$, $\\propto$, $\\infty$, $\\rightarrow$.
+- Words stay OUTSIDE the dollars ("The speed is $v = \\frac{{d}}{{t}}$."); never
+  wrap a whole sentence in one formula. Write a literal dollar sign as \\$.
+- Inside the JSON strings every backslash must be escaped: write
+  "\\\\frac", "\\\\ce", "\\\\alpha" (a single backslash breaks the JSON).
+- Do not invent notation LaTeX has no equivalent for (e.g. hand-drawn
+  electron-pushing arrows, images) — describe it in words instead.
 
 Return STRICT JSON ONLY:
 {{
@@ -2600,7 +3700,7 @@ The page content may be messy — mixed-up column order, run-together lines, str
 
 For every distinct question found, in the order it appears, produce one object:
 {
-  "question": "the question stem, transcribed exactly as printed. Represent math/symbols as plain text (e.g. x^2, sqrt(x), fractions as a/b) rather than image references.",
+  "question": "the question stem, transcribed exactly as printed. Write every formula, symbol expression and chemical formula as LaTeX between dollar signs, exactly as printed (e.g. $x^{2}$, $\\frac{a}{b}$, $\\sqrt{x}$, $\\vec{F}$, $30^\\circ$, $\\ce{H2SO4}$, $\\ce{2H2 + O2 -> 2H2O}$); keep the words outside the dollars, and escape every backslash in the JSON (\"\\\\frac\"). Never use image references.",
   "options": ["option text", "option text", "option text", "option text"] in the order printed, if the question is multiple choice. Use an empty list [] if the question has no listed options (e.g. a numerical/short-answer question).
   "key": the correct option EXACTLY as it identifies the answer (a number like "1"-"4", a letter like "A"-"D", or the option's own text) if — and only if — the answer/solution for this specific question is shown somewhere in the given content (an answer key section, a circled/marked/bolded option, a worked solution, etc — including an answer key table elsewhere on the same page). Set this to null if no answer is shown anywhere for this question. NEVER guess, solve, or infer an answer that isn't explicitly given.
   "explanation": the solution/explanation text exactly as given for this question, if present, else null. Do not write your own explanation.
@@ -3416,9 +4516,9 @@ def extract_json_object(raw):
     end = raw.rfind("}")
 
     if start >= 0 and end > start:
-        return raw[start:end + 1]
+        raw = raw[start:end + 1]
 
-    return raw
+    return repair_json_latex_escapes(raw)
 
 
 def fetch_agentrouter_models(api_key):

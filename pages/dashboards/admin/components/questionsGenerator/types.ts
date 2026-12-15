@@ -32,6 +32,8 @@ export interface QGConfig {
   numerical_option_text: string;
   field_labels: string[];
   ocr_available: boolean;
+  /** The Word export turns $…$ LaTeX formulas into native equations (older services: missing). */
+  word_equations?: boolean;
 }
 
 export interface FigureJSON {

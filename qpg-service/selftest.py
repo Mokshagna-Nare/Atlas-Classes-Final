@@ -188,6 +188,51 @@ def _docx():
     assert len(Document(io.BytesIO(extracted)).tables) == 1
 
 
+@check("formulas: LaTeX is kept, checked and becomes Word equations")
+def _formulas():
+    import json
+    import zipfile
+
+    import qpg_core as core
+    import text_checks
+
+    # A model reply with single backslashes in JSON ("\frac" = form feed + "rac") still parses.
+    reply = json.loads(core.extract_json_object('{"q": "If $\\frac{1}{2}$ and $\\theta$, $\\nabla f$, a\\nb"}'))
+    assert reply["q"] == "If $\\frac{1}{2}$ and $\\theta$, $\\nabla f$, a\nb", reply
+
+    clean = core.sanitize_math_text
+    assert clean(r"Find $\frac{a+b}{c}$ when $a=2$.") == r"Find $\frac{a+b}{c}$ when $a=2$."
+    assert clean(r"Burns: \ce{2H2 + O2 -> 2H2O}") == r"Burns: $\ce{2H2 + O2 -> 2H2O}$"
+    assert clean(r"Costs \$5") == r"Costs \$5"
+    assert clean(r"Old x^{2} + \frac{1}{2}") == "Old x^{2} + (1)/(2)"  # older notation unchanged
+    assert clean(r"Bad $\foo{x}$ here") == "Bad x here"  # unknown command -> readable text
+    for text in (r"$\int_0^1 x\,dx$ and \(y^2\)", r"$$\sum_{i=1}^{n} i$$", r"Price \$5, $x_1$"):
+        assert clean(clean(text)) == clean(text), text  # idempotent
+    for tex in (r"\ce{CaCO3 ->[\Delta] CaO + CO2 ^}", r"\ce{SO4^2-}", r"\ce{CuSO4.5H2O}", r"\ce{^{14}_{6}C}",
+                r"\begin{pmatrix}1&2\\3&4\end{pmatrix}", r"\lim_{x\to 0}\frac{\sin x}{x}", r"\vec{F}=m\vec{a}",
+                r"f(x)=\begin{cases}x & x>0\\ -x & x\le 0\end{cases}", r"\sqrt[3]{x^{2}+1}", r"30^\circ"):
+        assert core.latex_to_omml(tex) is not None, tex
+    fixed, _ = text_checks.fix_joined_words(r"isthe $\xrightarrow{heat}$ \rightarrow")
+    assert fixed == r"is the $\xrightarrow{heat}$ \rightarrow", fixed
+
+    question = {
+        "question_type": "MCQ",
+        "question": clean(r"If $\frac{a}{b} = \sqrt{2}$, then $\ce{H2SO4}$ x^{2}"),
+        "options": [clean(r"$\vec{F}$"), "Two", "Three", "Four"],
+        "key": "1", "difficulty": "Easy", "bloom_level": "Understand",
+        "explanation": clean(r"$\int_{0}^{1} x\,dx = \frac{1}{2}$ costs \$5"), "review_flags": [],
+    }
+    data = core.build_docx(
+        results=[{"page_number": 1, "subtopic": "s", "questions": [question]}],
+        grade="11", subject="Maths", topic="t", source_name="selftest.pdf",
+    ).getvalue()
+    xml = zipfile.ZipFile(io.BytesIO(data)).read("word/document.xml").decode("utf-8")
+    assert xml.count("<m:oMath>") == 4, xml.count("<m:oMath>")
+    for tag in ("<m:f>", "<m:rad>", "<m:nary>", "<m:acc>", "<m:sSub>"):
+        assert tag in xml, tag
+    assert "$5" in xml and "\\frac" not in xml
+
+
 @check("review checks: run-together words, structure, missing questions, page crops")
 def _review_checks():
     import ocr_figures
