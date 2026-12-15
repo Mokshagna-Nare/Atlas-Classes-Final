@@ -119,10 +119,33 @@ def _split(word):
 _TOKEN_RE = re.compile(r"[A-Za-z]{5,}")
 
 
+# Formulas ($...$ LaTeX, \\ce{...}) are never "words": "\\rightarrow" must not become "\\right arrow".
+_FORMULA_RE = re.compile(r"\$\$.+?\$\$|(?<!\\)\$(?=\S)(?:\\.|[^$\\])+?(?<=\S)\$|\\[A-Za-z]+", re.DOTALL)
+
+
 def fix_joined_words(text):
     """(text with run-together words split, [(old, new), ...])."""
 
     if not isinstance(text, str) or not text:
+        return text, []
+
+    if "$" in text or "\\" in text:
+        pieces, changes, position = [], [], 0
+
+        for match in _FORMULA_RE.finditer(text):
+            fixed, changed = _fix_joined_plain(text[position:match.start()])
+            pieces += [fixed, match.group(0)]
+            changes += changed
+            position = match.end()
+
+        fixed, changed = _fix_joined_plain(text[position:])
+        return "".join(pieces) + fixed, changes + changed
+
+    return _fix_joined_plain(text)
+
+
+def _fix_joined_plain(text):
+    if not text:
         return text, []
 
     try:
