@@ -15,12 +15,13 @@ import {
   getOptionImages,
   McqImageList,
 } from "../../../../../utils/mcqContent";
-import { RichMathText, stripMathMarkers, hasMathMarkers } from "../../../../../utils/renderMath";
+import { RichMathText, stripMathMarkers } from "../../../../../utils/renderMath";
 import SelectMenu from "../../../../../components/ui/SelectMenu";
+import MathEditor from "../../../../../components/math/MathEditor";
 import SourcePicker from "../../../../../components/ui/SourcePicker";
 import { cleanSource, refreshQuestionSources } from "../../../../../hooks/useQuestionSources";
 import {
-  Svg, ICONS, Card, Field, inputCls, textareaCls, primaryBtn, secondaryBtn, dangerBtn, IconButton, Chip, AdminModal,
+  Svg, ICONS, Card, Field, inputCls, primaryBtn, secondaryBtn, dangerBtn, IconButton, Chip, AdminModal,
   SUBJECT_TONE, DIFFICULTY_TONE,
 } from "../../../../../components/ui/admin";
 
@@ -115,7 +116,6 @@ const issuesOf = (q: MCQInsert): string[] => {
   return issues;
 };
 
-const needsPreview = (text: string) => hasMathMarkers(text) || text.includes("√") || /<\/?[a-z][\s\S]*?>/i.test(text);
 
 // ── Full question editor ─────────────────────────────────────────────────────
 const EditQuestionModal: React.FC<{
@@ -181,14 +181,13 @@ const EditQuestionModal: React.FC<{
 
         {/* Question */}
         <section className="space-y-3 border-t border-white/[0.06] pt-5">
-          <Field label="Question" hint={<span className="normal-case tracking-normal font-medium text-gray-600">[FRAC]a[SEP]b[/FRAC] · [SUP]2[/SUP] · [SUB]n[/SUB] · √(…)</span>}>
-            <textarea rows={4} value={q.question || ""} onChange={e => set("question", e.target.value)} className={`${textareaCls} font-mono text-[13px]`} />
+          <Field label="Question" hint={<span className="normal-case tracking-normal font-medium text-gray-600">Ctrl+M formula · Ctrl+Shift+M chemistry</span>}>
+            <MathEditor value={q.question || ""} onChange={v => set("question", v)} rows={4} subject={q.subject} placeholder="Question text — insert formulas with Ctrl+M" ariaLabel="Question text" />
           </Field>
-          {(needsPreview(q.question || "") || questionImages.length > 0) && (
+          {questionImages.length > 0 && (
             <div className="rounded-xl bg-emerald-400/[0.04] p-4 ring-1 ring-inset ring-emerald-400/15">
-              <p className="mb-2 text-[10px] font-black uppercase tracking-[0.2em] text-emerald-400/80">Preview</p>
-              {hasText(q.question) && <RichMathText as="div" text={q.question || ""} className="text-[15px] text-gray-100" />}
-              {questionImages.length > 0 && <McqImageList images={questionImages} alt="Question" className="mt-2 flex flex-wrap gap-2" />}
+              <p className="mb-2 text-[10px] font-black uppercase tracking-[0.2em] text-emerald-400/80">Images</p>
+              <McqImageList images={questionImages} alt="Question" className="flex flex-wrap gap-2" />
             </div>
           )}
         </section>
@@ -211,11 +210,10 @@ const EditQuestionModal: React.FC<{
                   {isCorrect ? <Svg d={ICONS.check} className="h-5 w-5" /> : LETTERS[i]}
                 </button>
                 <div className="min-w-0 flex-1 space-y-2">
-                  <input value={opt} onChange={e => setOption(i, e.target.value)} placeholder={`Option ${LETTERS[i]}`} className={`${inputCls} font-mono text-[13px]`} />
-                  {(needsPreview(opt) || images.length > 0) && (
-                    <div className="rounded-lg bg-black/20 px-3 py-1.5 text-sm text-gray-200">
-                      {hasText(opt) && <RichMathText text={opt} />}
-                      {images.length > 0 && <McqImageList images={images} alt={`Option ${LETTERS[i]}`} className="mt-1 flex flex-wrap gap-2" />}
+                  <MathEditor value={opt} onChange={v => setOption(i, v)} singleLine subject={q.subject} placeholder={`Option ${LETTERS[i]}`} ariaLabel={`Option ${LETTERS[i]}`} />
+                  {images.length > 0 && (
+                    <div className="rounded-lg bg-black/20 px-3 py-1.5">
+                      <McqImageList images={images} alt={`Option ${LETTERS[i]}`} className="flex flex-wrap gap-2" />
                     </div>
                   )}
                 </div>
@@ -226,7 +224,7 @@ const EditQuestionModal: React.FC<{
 
         {/* Notes */}
         <section className="grid grid-cols-1 gap-4 border-t border-white/[0.06] pt-5">
-          <Field label="Explanation" optional><textarea rows={3} value={q.explanation || ""} onChange={e => set("explanation", e.target.value)} className={textareaCls} placeholder="Worked solution…" /></Field>
+          <Field label="Explanation" optional><MathEditor value={q.explanation || ""} onChange={v => set("explanation", v)} rows={3} subject={q.subject} placeholder="Worked solution…" ariaLabel="Explanation" /></Field>
           <Field label="Remarks" optional><input value={(q as any).remarks || ""} onChange={e => setQ(prev => ({ ...prev, remarks: e.target.value } as MCQInsert))} className={inputCls} placeholder="Internal notes" /></Field>
         </section>
       </div>

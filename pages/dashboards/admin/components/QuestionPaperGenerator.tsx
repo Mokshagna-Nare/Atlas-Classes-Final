@@ -1,14 +1,11 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { supabase } from '../../../../services/supabase';
 import { MCQ } from '../../../../types';
-import { markersToHtml, RichMathText, stripMathMarkers } from '../../../../utils/renderMath';
-import { getCorrectOptionIndex, getCorrectAnswerText } from '../../../../utils/mcqAnswer';
+import { markersToHtml, RichMathText } from '../../../../utils/renderMath';
 import { InformationCircleIcon, FunnelIcon, TrashIcon } from '../../../../components/icons';
 import ModalPortal from '../../../../components/ModalPortal';
 import PaperQuestionReview from './paperGenerator/PaperQuestionReview';
 import { useOngoingTask } from '../../../../contexts/BackgroundTasks';
-import jsPDF from 'jspdf';
-import { Document, Packer, Paragraph, TextRun, BorderStyle } from 'docx';
 import { saveAs } from 'file-saver';
 const downloadBlob = (blob: Blob, fileName: string) => {
   const url = URL.createObjectURL(blob);
@@ -147,6 +144,7 @@ const QuestionPaperGenerator: React.FC = () => {
   const [generating, setGenerating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [downloadingPDF, setDownloadingPDF] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [generatedPaper, setGeneratedPaper] = useState<MCQ[]>([]); // "Stash" of pending items
   const [message, setMessage] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
 
@@ -636,88 +634,23 @@ const QuestionPaperGenerator: React.FC = () => {
     } finally { setSaving(false); }
   };
 
-  // ============ PDF GENERATION ENGINE ============
-  const generatePDFDocument = (questions: MCQ[], docTitle: string, docDuration: number, docSubject: string, copyType: 'student' | 'teacher') => {
-    const doc = new jsPDF(); 
-    const pageWidth = doc.internal.pageSize.getWidth(); 
-    const margin = 15;
-    const finalTitle = copyType === 'teacher' ? `${docTitle} (Teacher Copy)` : docTitle;
-    
-    doc.setFontSize(18); doc.setFont('helvetica', 'bold'); doc.text(finalTitle, pageWidth / 2, 20, { align: 'center' });
-    doc.setFontSize(10); doc.setFont('helvetica', 'normal');
-    doc.text(`Duration: ${docDuration} mins | Total Qs: ${questions.length}`, pageWidth / 2, 28, { align: 'center' });
-    doc.text(`Subject: ${docSubject}`, pageWidth / 2, 34, { align: 'center' });
-    doc.setDrawColor(200); doc.line(margin, 38, pageWidth - margin, 38);
+  // ============ PDF / WORD EXPORT ============
+  // Shared exporter: real formulas (Word equations / sharp images in the PDF) and the questions' images.
+  const paperExportOptions = (questions: MCQ[], docTitle: string, docDuration: number, docSubject: string, copyType: 'student' | 'teacher') => ({
+    title: copyType === 'teacher' ? `${docTitle} (Teacher Copy)` : docTitle,
+    subtitleLines: [`Duration: ${docDuration} mins | Total Qs: ${questions.length}`, `Subject: ${docSubject}`],
+    questions,
+    withAnswers: copyType === 'teacher',
+  });
 
-    let yPosition = 48;
-    questions.forEach((q, index) => {
-      if (yPosition > 270) { doc.addPage(); yPosition = 20; }
-      
-      doc.setFontSize(11); doc.setFont('helvetica', 'bold'); doc.setTextColor(0);
-      doc.text(`Q${index + 1}.`, margin, yPosition);
-      doc.setFont('helvetica', 'normal');
-      const qLines = doc.splitTextToSize(stripMathMarkers(q.question), pageWidth - margin * 2 - 10);
-      doc.text(qLines, margin + 10, yPosition); yPosition += qLines.length * 5 + 2;
-
-      if (q.type === 'Multiple Choice' && q.options) {
-        const opts = Array.isArray(q.options) ? q.options : [];
-        opts.forEach((opt: string, i: number) => {
-          const optText = `${String.fromCharCode(65 + i)}) ${stripMathMarkers(opt)}`;
-          const oLines = doc.splitTextToSize(optText, pageWidth - margin * 2 - 15);
-          doc.text(oLines, margin + 15, yPosition); yPosition += oLines.length * 5;
-        });
-      }
-
-      if (copyType === 'teacher') {
-        const correctOptionIndex = getCorrectOptionIndex(q);
-        const answerText = stripMathMarkers(getCorrectAnswerText(q) ?? "");
-        const ans = correctOptionIndex !== null ? `Option ${correctOptionIndex + 1}: ${answerText || '[Image option]'}` : 'Not specified';
-        const qIdStr = q.question_code || q.id.substring(0, 8);
-
-        doc.setFontSize(10); doc.setFont('helvetica', 'bold'); doc.setTextColor(22, 163, 74);
-        doc.text(`Correct Answer: ${ans}`, margin + 10, yPosition + 2);
-        
-        doc.setFontSize(8); doc.setFont('helvetica', 'normal'); doc.setTextColor(120); 
-        doc.text(`[ID: ${qIdStr} | Diff: ${q.difficulty || 'N/A'} | Subj: ${q.subject} | Topic: ${q.topic || 'General'}]`, margin + 10, yPosition + 8);
-        doc.setTextColor(0); yPosition += 16;
-      } else {
-        yPosition += 8;
-      }
-    });
-
-    return doc;
+  const generatePDFDocument = async (questions: MCQ[], docTitle: string, docDuration: number, docSubject: string, copyType: 'student' | 'teacher') => {
+    const { buildPaperPdf } = await import('../../../../utils/math/paperExport');
+    return buildPaperPdf(paperExportOptions(questions, docTitle, docDuration, docSubject, copyType));
   };
 
-  // ============ DOCX GENERATION ENGINE ============
   const generateDOCXDocument = async (questions: MCQ[], docTitle: string, docDuration: number, docSubject: string, copyType: 'student' | 'teacher') => {
-    const finalTitle = copyType === 'teacher' ? `${docTitle} (Teacher Copy)` : docTitle;
-    const sections: any[] = [];
-  
-    sections.push(new Paragraph({ text: finalTitle, alignment: "center", spacing: { after: 200 }, children: [new TextRun({ text: finalTitle, size: 36, bold: true, font: "Helvetica" })] }));
-    sections.push(new Paragraph({ alignment: "center", spacing: { after: 100 }, children: [new TextRun({ text: `Duration: ${docDuration} mins | Total Qs: ${questions.length}`, size: 20, font: "Helvetica" })] }));
-    sections.push(new Paragraph({ alignment: "center", spacing: { after: 400 }, border: { bottom: { style: BorderStyle.SINGLE, size: 12, color: "CCCCCC", space: 10 } }, children: [new TextRun({ text: `Subject: ${docSubject}`, size: 20, font: "Helvetica" })] }));
-  
-    questions.forEach((q, index) => {
-      sections.push(new Paragraph({ spacing: { before: 300, after: 100 }, children: [new TextRun({ text: `Q${index + 1}. `, bold: true, size: 22, font: "Helvetica" }), new TextRun({ text: stripMathMarkers(q.question), size: 22, font: "Helvetica" })] }));
-      if (q.type === 'Multiple Choice' && Array.isArray(q.options) && q.options.length > 0) {
-        q.options.forEach((opt: string, i: number) => {
-          sections.push(new Paragraph({ spacing: { after: 80 }, indent: { left: 400 }, children: [new TextRun({ text: `${String.fromCharCode(65 + i)}) ${stripMathMarkers(opt)}`, size: 22, font: "Helvetica" })] }));
-        });
-      }
-      if (copyType === 'teacher') {
-        const correctOptionIndex = getCorrectOptionIndex(q);
-        const answerText = stripMathMarkers(getCorrectAnswerText(q) ?? "");
-        const ans = correctOptionIndex !== null ? `Option ${correctOptionIndex + 1}: ${answerText || '[Image option]'}` : 'Not specified';
-        const qIdStr = q.question_code || q.id.substring(0, 8);
-        sections.push(new Paragraph({ spacing: { before: 100, after: 40 }, indent: { left: 400 }, children: [new TextRun({ text: `Correct Answer: ${ans}`, bold: true, size: 20, font: "Helvetica", color: "16A34A" })] }));
-        sections.push(new Paragraph({ spacing: { after: 200 }, indent: { left: 400 }, children: [new TextRun({ text: `[ID: ${qIdStr} | Diff: ${q.difficulty || 'N/A'} | Subj: ${q.subject} | Topic: ${q.topic || 'General'}]`, size: 16, font: "Helvetica", color: "777777" })] }));
-      } else {
-        sections.push(new Paragraph({ spacing: { after: 200 } }));
-      }
-    });
-  
-    const doc = new Document({ sections: [{ properties: { page: { margin: { top: 720, bottom: 720, left: 720, right: 720 } } }, children: sections }] });
-    const blob = await Packer.toBlob(doc);
+    const { buildPaperDocx } = await import('../../../../utils/math/paperExport');
+    const blob = await buildPaperDocx(paperExportOptions(questions, docTitle, docDuration, docSubject, copyType));
     const fileNameSuffix = copyType === 'teacher' ? 'Teacher_Copy' : 'Student_Copy';
     saveAs(blob, `${docTitle.replace(/\s+/g, '_')}_${fileNameSuffix}_${new Date().toISOString().split('T')[0]}.docx`);
   };
@@ -749,10 +682,11 @@ const QuestionPaperGenerator: React.FC = () => {
   const proceedToFormatSelection = () => { setDownloadModalOpen(false); setSelectedFormat('pdf'); setFormatModalOpen(true); };
 
   const executeDownload = async () => {
-    if (!downloadData) return;
+    if (!downloadData || exporting) return;
+    setExporting(true);
     try {
       if (selectedFormat === 'pdf') {
-        const pdfDoc = generatePDFDocument(downloadData.questions, downloadData.title, downloadData.duration, downloadData.subject, downloadType);
+        const pdfDoc = await generatePDFDocument(downloadData.questions, downloadData.title, downloadData.duration, downloadData.subject, downloadType);
         const fileNameSuffix = downloadType === 'teacher' ? 'Teacher_Copy' : 'Student_Copy';
         pdfDoc.save(`${downloadData.title.replace(/\s+/g, '_')}_${fileNameSuffix}_${new Date().toISOString().split('T')[0]}.pdf`);
       } else {
@@ -775,6 +709,7 @@ const QuestionPaperGenerator: React.FC = () => {
       setMessage({ type: 'success', text: `Downloaded ${downloadType === 'teacher' ? 'Teacher' : 'Student'} Copy as ${selectedFormat.toUpperCase()}!` });
       setFormatModalOpen(false); setTimeout(() => setMessage(null), 3000);
     } catch (err: any) { console.error(err); setMessage({ type: 'error', text: `Download failed: ${err.message}` }); }
+    finally { setExporting(false); }
   };
 
   const handleDeletePaper = async (id: string) => {
@@ -1464,9 +1399,13 @@ const QuestionPaperGenerator: React.FC = () => {
 
             <div className="p-6 border-t border-gray-800 bg-gray-800/30 flex justify-end gap-3">
               <button onClick={() => setFormatModalOpen(false)} className="px-5 py-2.5 rounded-xl text-sm font-bold text-gray-400 hover:text-white hover:bg-gray-800 transition-colors">Cancel</button>
-              <button onClick={executeDownload} className={`px-6 py-2.5 rounded-xl text-sm font-bold text-white transition-all shadow-lg transform active:scale-95 flex items-center gap-2 ${selectedFormat === 'pdf' ? 'bg-red-600 hover:bg-red-500 shadow-red-900/20' : 'bg-blue-600 hover:bg-blue-500 shadow-blue-900/20'}`}>
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>
-                Download {selectedFormat.toUpperCase()}
+              <button onClick={executeDownload} disabled={exporting} aria-busy={exporting} className={`px-6 py-2.5 rounded-xl text-sm font-bold text-white transition-all shadow-lg transform active:scale-95 flex items-center gap-2 disabled:opacity-70 disabled:cursor-wait ${selectedFormat === 'pdf' ? 'bg-red-600 hover:bg-red-500 shadow-red-900/20' : 'bg-blue-600 hover:bg-blue-500 shadow-blue-900/20'}`}>
+                {exporting ? (
+                  <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.3" strokeWidth="3" /><path d="M21 12a9 9 0 00-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" /></svg>
+                ) : (
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>
+                )}
+                {exporting ? 'Preparing formulas…' : `Download ${selectedFormat.toUpperCase()}`}
               </button>
             </div>
           </div>
