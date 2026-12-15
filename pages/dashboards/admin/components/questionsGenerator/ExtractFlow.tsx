@@ -3,6 +3,7 @@ import { useOngoingTask } from '../../../../../contexts/BackgroundTasks';
 import { QGError, qgJson, sleep } from './api';
 import { plainMath } from './MathText';
 import ProviderPicker from './ProviderPicker';
+import MathEditor from '../../../../../components/math/MathEditor';
 import { ExtractMethod, PageResult, QGConfig, Question, RunResult, countQuestions } from './types';
 import { BusyPanel, Card, Checkbox, Label, Modal, Notice, PrimaryButton, ProgressBar, SecondaryButton, Select, TextArea, TextInput } from './ui';
 
@@ -519,6 +520,7 @@ const ExtractFlow: React.FC<{ config: QGConfig; onDone: (result: RunResult) => v
         {extracted && (
           <ReviewSection
             extracted={extracted}
+            subject={subject}
             ackBlank={ackBlank}
             onEdit={editQuestion}
             onEditSubtopic={(pageIndex, value) =>
@@ -581,10 +583,11 @@ const ExtractFlow: React.FC<{ config: QGConfig; onDone: (result: RunResult) => v
 
 const ReviewSection: React.FC<{
   extracted: ExtractedPage[];
+  subject: string;
   ackBlank: Record<string, boolean>;
   onEdit: (pageIndex: number, questionIndex: number, patch: Partial<Question>) => void;
   onEditSubtopic: (pageIndex: number, value: string) => void;
-}> = ({ extracted, ackBlank, onEdit, onEditSubtopic }) => {
+}> = ({ extracted, subject, ackBlank, onEdit, onEditSubtopic }) => {
   const [onlyToCheck, setOnlyToCheck] = useState(false);
   const total = extracted.reduce((sum, page) => sum + page.questions.length, 0);
   const toCheck = extracted.reduce((sum, page) => sum + page.questions.filter(needsCheck).length, 0);
@@ -701,7 +704,10 @@ const ReviewSection: React.FC<{
                           </div>
                         )}
                         <div className="space-y-3 min-w-0">
-                          <TextArea label="Question" value={question.question} onChange={(value) => onEdit(p, q, { question: value })} />
+                          <div>
+                            <Label>Question</Label>
+                            <MathEditor value={question.question} onChange={(value) => onEdit(p, q, { question: value })} rows={3} subject={subject} ariaLabel={`Question ${q + 1}`} />
+                          </div>
                           {fixes.length > 0 && (
                             <p className="text-xs text-gray-500">Auto-fixed run-together words: {fixes.join(', ')}</p>
                           )}
@@ -720,16 +726,18 @@ const ReviewSection: React.FC<{
                                   read in full and checked against the page. */}
                               <div className="space-y-3">
                                 {[0, 1, 2, 3].map((o) => (
-                                  <TextArea
-                                    key={o}
-                                    rows={1}
-                                    label={`Option ${o + 1}${!keyMissing && String(question.key) === String(o + 1) ? ' — ✓ correct' : ''}`}
-                                    className={!keyMissing && String(question.key) === String(o + 1) ? 'border-green-500/70' : ''}
-                                    value={question.options[o] || ''}
-                                    onChange={(value) =>
-                                      onEdit(p, q, { options: [0, 1, 2, 3].map((i) => (i === o ? value : question.options[i] || '')) })
-                                    }
-                                  />
+                                  <div key={o}>
+                                    <Label>{`Option ${o + 1}${!keyMissing && String(question.key) === String(o + 1) ? ' — ✓ correct' : ''}`}</Label>
+                                    <MathEditor
+                                      singleLine
+                                      value={question.options[o] || ''}
+                                      subject={subject}
+                                      ariaLabel={`Question ${q + 1}, option ${o + 1}`}
+                                      onChange={(value) =>
+                                        onEdit(p, q, { options: [0, 1, 2, 3].map((i) => (i === o ? value : question.options[i] || '')) })
+                                      }
+                                    />
+                                  </div>
                                 ))}
                               </div>
                               <Select
@@ -746,11 +754,16 @@ const ReviewSection: React.FC<{
                               onChange={(value) => onEdit(p, q, { key: value })}
                             />
                           )}
-                          <TextArea
-                            label="Explanation (optional)"
-                            value={question.explanation || ''}
-                            onChange={(value) => onEdit(p, q, { explanation: value })}
-                          />
+                          <div>
+                            <Label>Explanation (optional)</Label>
+                            <MathEditor
+                              value={question.explanation || ''}
+                              onChange={(value) => onEdit(p, q, { explanation: value })}
+                              rows={2}
+                              subject={subject}
+                              ariaLabel={`Question ${q + 1}, explanation`}
+                            />
+                          </div>
                           {keyMissing && !ackBlank[id] && <Notice kind="warning">⚠️ No answer key set for this question yet.</Notice>}
                           {keyMissing && ackBlank[id] && <Notice kind="info">Answer left blank on purpose — it will be flagged for review.</Notice>}
                         </div>

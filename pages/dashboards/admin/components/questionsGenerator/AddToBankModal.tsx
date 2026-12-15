@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { supabase } from '../../../../../services/supabase';
 import { checkDuplicate, getNextSequenceNumber, getQuestionPrefix } from '../MCQUpload';
 import { qgJson } from './api';
+import { toMathText } from '../../../../../utils/math/legacy';
 import { RunResult } from './types';
 import { BusyPanel, Checkbox, Modal, Notice, PrimaryButton, SecondaryButton } from './ui';
 import BankReviewList, { BankRow } from './BankReviewList';
@@ -42,7 +43,20 @@ const AddToBankModal: React.FC<{ result: RunResult; onClose: () => void; onAdded
     qgJson<{ rows: BankRow[] }>('/bank-format', {
       json: { pages: result.pages, grade: result.grade, subject: result.subject, topic: result.topic },
     })
-      .then((data) => setRows(data.rows))
+      // The generator writes x^{2} / H_{2}O; the bank stores "Atlas Math Text" (LaTeX in $…$),
+      // which every screen and the student test page display. Same conversion for an option and
+      // the answer that names it, so they still match.
+      .then((data) =>
+        setRows(
+          data.rows.map((row) => ({
+            ...row,
+            question: toMathText(row.question),
+            options: (row.options || []).map((option) => toMathText(option)),
+            answer: toMathText(row.answer),
+            explanation: toMathText(row.explanation),
+          })),
+        ),
+      )
       .catch((e) => setLoadError(e.message));
   }, [result]);
 

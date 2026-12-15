@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import MathText from './MathText';
 import { Checkbox, Label, TextArea } from './ui';
+import MathEditor from '../../../../../components/math/MathEditor';
 
 // Review step before generated questions go into the question bank: every question is shown in
 // full (options with the correct one marked, figure, explanation, review notes) and can be edited
@@ -73,20 +74,25 @@ const RowEditor: React.FC<{ row: BankRow; onSave: (row: BankRow) => void; onCanc
 
   return (
     <div className="space-y-4 p-4 sm:p-5">
-      <TextArea label="Question" value={draft.question} onChange={v => set('question', v)} rows={4} />
+      <div>
+        <Label>Question</Label>
+        <MathEditor value={draft.question} onChange={v => set('question', v)} rows={4} subject={draft.subject} ariaLabel="Question" />
+      </div>
 
       {isMcq ? (
         <div>
           <Label>Options · select the correct one</Label>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-2">
             {draft.options.map((opt, i) => (
               <div key={i} className={`flex items-center gap-2 rounded-xl p-1.5 pl-2.5 ring-1 ring-inset ${correct === i ? 'bg-emerald-500/10 ring-emerald-400/40' : 'ring-white/[0.06] light:ring-gray-700'}`}>
                 <button type="button" onClick={() => setCorrect(i)} aria-pressed={correct === i} title="Mark as the correct answer"
                   className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-black transition ${correct === i ? 'bg-emerald-400 text-gray-950' : 'bg-white/[0.06] text-gray-400 hover:text-white light:bg-paper light:ring-1 light:ring-gray-700'}`}>
                   {LETTERS[i]}
                 </button>
-                <input value={opt} onChange={e => set('options', draft.options.map((o, j) => (j === i ? e.target.value : o)))}
-                  className={fieldClass} aria-label={`Option ${LETTERS[i]}`} />
+                <div className="min-w-0 flex-1">
+                  <MathEditor singleLine value={opt} onChange={v => set('options', draft.options.map((o, j) => (j === i ? v : o)))}
+                    subject={draft.subject} ariaLabel={`Option ${LETTERS[i]}`} />
+                </div>
               </div>
             ))}
           </div>
@@ -95,11 +101,14 @@ const RowEditor: React.FC<{ row: BankRow; onSave: (row: BankRow) => void; onCanc
       ) : (
         <div>
           <Label>Answer</Label>
-          <input value={draft.answer} onChange={e => set('answer', e.target.value)} className={fieldClass} placeholder="Numerical answer" />
+          <MathEditor singleLine value={draft.answer} onChange={v => set('answer', v)} placeholder="Numerical answer" subject={draft.subject} ariaLabel="Answer" />
         </div>
       )}
 
-      <TextArea label="Explanation" value={draft.explanation} onChange={v => set('explanation', v)} rows={3} />
+      <div>
+        <Label>Explanation</Label>
+        <MathEditor value={draft.explanation} onChange={v => set('explanation', v)} rows={3} subject={draft.subject} ariaLabel="Explanation" />
+      </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>

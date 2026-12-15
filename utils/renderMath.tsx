@@ -1,4 +1,7 @@
 import React from "react";
+import { hasLatexMath, parseMathText } from "./math/mathText";
+import { renderTex } from "./math/katex";
+import { texToPlain } from "./math/plain";
 
 // Textbook-style maths for stored question text.
 //
@@ -262,7 +265,8 @@ interface MathTextProps {
   className?: string;
 }
 
-export const MathText: React.FC<MathTextProps> = ({ text, className }) => {
+/** Legacy markers only (the original renderer). */
+const LegacyMathText: React.FC<MathTextProps> = ({ text, className }) => {
   if (!text) return null;
   if (!hasTypesetMath(text)) return <span className={className}>{text}</span>;
   return (
@@ -270,6 +274,33 @@ export const MathText: React.FC<MathTextProps> = ({ text, className }) => {
       {renderAll(parseRaw(text))}
     </span>
   );
+};
+
+/**
+ * Stored text with LaTeX formulas ("Atlas Math Text v1": $…$, $$…$$, \ce{…}) is typeset with
+ * KaTeX; the text around them (and any text without $…$) keeps the original marker renderer,
+ * so existing questions look exactly as before.
+ */
+export const MathText: React.FC<MathTextProps> = ({ text, className }) => {
+  if (!text) return null;
+  if (hasLatexMath(text)) {
+    return (
+      <span className={className} style={{ lineHeight: 1.8 }}>
+        {parseMathText(text).map((segment, index) =>
+          segment.kind === "text" ? (
+            <LegacyMathText key={index} text={segment.value} />
+          ) : (
+            <span
+              key={index}
+              className={segment.display ? "block my-1 overflow-x-auto overflow-y-hidden" : "inline-block max-w-full overflow-x-auto overflow-y-hidden align-middle"}
+              dangerouslySetInnerHTML={{ __html: renderTex(segment.tex, segment.display) }}
+            />
+          )
+        )}
+      </span>
+    );
+  }
+  return <LegacyMathText text={text} className={className} />;
 };
 
 // ---------------------------------------------------------------------------
@@ -314,8 +345,25 @@ function htmlNode(node: MathNode): string {
   }
 }
 
-/** Same layout as MathText, as an HTML string for content stored as HTML. */
-export const markersToHtml = (html: string): string => (html && hasTypesetMath(html) ? htmlAll(parseRaw(html)) : html);
+const legacyMarkersToHtml = (html: string): string => (html && hasTypesetMath(html) ? htmlAll(parseRaw(html)) : html);
+
+/** Formula text taken from HTML: undo the entity escaping the editor/browser applied. */
+const decodeEntities = (tex: string) =>
+  tex.replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (_m, e: string) => ({ amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", nbsp: " " })[e] as string);
+
+/** Same layout as MathText, as an HTML string for content stored as HTML (LaTeX formulas typeset with KaTeX). */
+export const markersToHtml = (html: string): string => {
+  if (!html || !hasLatexMath(html)) return legacyMarkersToHtml(html);
+  return parseMathText(html)
+    .map(segment =>
+      segment.kind === "text"
+        ? legacyMarkersToHtml(segment.value.replace(/\$/g, "&#36;"))
+        : segment.display
+          ? `<span style="display:block;margin:4px 0;overflow-x:auto;overflow-y:hidden">${renderTex(decodeEntities(segment.tex), true)}</span>`
+          : `<span style="display:inline-block;max-width:100%;overflow-x:auto;overflow-y:hidden;vertical-align:middle">${renderTex(decodeEntities(segment.tex))}</span>`
+    )
+    .join("");
+};
 
 // ---------------------------------------------------------------------------
 // Plain text (PDF / Word export, short labels)
@@ -356,7 +404,13 @@ function plainNode(node: MathNode): string {
 export const hasMathMarkers = (text: string): boolean => Boolean(text) && /\[(?:FRAC|SUP|SUB)\]/.test(text);
 
 /** Linear text for places that can't typeset (PDF/Word export, dropdown labels): ½ → (1/2), x[SUP]2[/SUP] → x². */
-export const stripMathMarkers = (text: string): string => (text ? plainAll(parseRaw(text)) : "");
+export const stripMathMarkers = (text: string): string => {
+  if (!text) return "";
+  if (!hasLatexMath(text)) return plainAll(parseRaw(text));
+  return parseMathText(text)
+    .map(segment => (segment.kind === "text" ? plainAll(parseRaw(segment.value)) : texToPlain(segment.tex)))
+    .join("");
+};
 
 // ---------------------------------------------------------------------------
 // Entry point for stored question/option text

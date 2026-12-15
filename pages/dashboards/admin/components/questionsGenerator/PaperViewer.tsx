@@ -1,6 +1,11 @@
 import React, { useState } from 'react';
 import { saveAs } from 'file-saver';
 import { qgBlob } from './api';
+import { hasLatexMath } from '../../../../../utils/math/mathText';
+import { stripMathMarkers } from '../../../../../utils/renderMath';
+
+// The Word export doesn't take LaTeX formulas yet: send them as readable text (x², ½, H₂O).
+const forWord = (text: unknown) => (typeof text === 'string' && hasLatexMath(text) ? stripMathMarkers(text) : text);
 import MathText from './MathText';
 import { QGConfig, Question, RunResult, countQuestions } from './types';
 import { Modal, Notice, PrimaryButton } from './ui';
@@ -19,7 +24,16 @@ const PaperViewer: React.FC<{ result: RunResult; config: QGConfig; onClose: () =
       const { blob, fileName } = await qgBlob('/docx', {
         json: {
           mode: result.mode,
-          pages: result.pages,
+          pages: result.pages.map((page) => ({
+            ...page,
+            questions: page.questions.map((question) => ({
+              ...question,
+              question: forWord(question.question),
+              options: (question.options || []).map((option) => forWord(option)),
+              explanation: forWord(question.explanation),
+              key: forWord(question.key),
+            })),
+          })),
           grade: result.grade,
           subject: result.subject,
           topic: result.topic,
