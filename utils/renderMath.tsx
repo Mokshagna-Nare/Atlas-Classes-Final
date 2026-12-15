@@ -292,7 +292,10 @@ export const MathText: React.FC<MathTextProps> = ({ text, className }) => {
           ) : (
             <span
               key={index}
-              className={segment.display ? "block my-1 overflow-x-auto overflow-y-hidden" : "inline-block max-w-full overflow-x-auto overflow-y-hidden align-middle"}
+              // Inline formulas flow and wrap like text (no scroll box: KaTeX's accents overhang
+              // their box by a pixel, which made browsers show a needless scrollbar). Only a
+              // display formula wider than the page scrolls; its padding absorbs the overhang.
+              className={segment.display ? "block my-1 overflow-x-auto overflow-y-hidden px-[0.2em] py-[0.25em]" : undefined}
               dangerouslySetInnerHTML={{ __html: renderTex(segment.tex, segment.display) }}
             />
           )
@@ -359,8 +362,8 @@ export const markersToHtml = (html: string): string => {
       segment.kind === "text"
         ? legacyMarkersToHtml(segment.value.replace(/\$/g, "&#36;"))
         : segment.display
-          ? `<span style="display:block;margin:4px 0;overflow-x:auto;overflow-y:hidden">${renderTex(decodeEntities(segment.tex), true)}</span>`
-          : `<span style="display:inline-block;max-width:100%;overflow-x:auto;overflow-y:hidden;vertical-align:middle">${renderTex(decodeEntities(segment.tex))}</span>`
+          ? `<span style="display:block;margin:4px 0;padding:0.25em 0.2em;overflow-x:auto;overflow-y:hidden">${renderTex(decodeEntities(segment.tex), true)}</span>`
+          : `<span>${renderTex(decodeEntities(segment.tex))}</span>`
     )
     .join("");
 };
