@@ -77,6 +77,7 @@ import image_input  # noqa: E402
 import ocr_layout  # noqa: E402
 import ocr_figures  # noqa: E402
 import text_checks  # noqa: E402
+import docx_bulk  # noqa: E402
 
 # Screenshot/photo layouts, unnumbered questions, option grids (see ocr_layout.py).
 ocr_layout.install(core)
@@ -1407,6 +1408,8 @@ def config():
         # $...$ LaTeX formulas become native Word equations in /docx (the web app sends
         # formulas as they are only when this is true; older builds get plain text).
         "word_equations": core.latex_to_omml("x^{2}") is not None,
+        # /parse-docx reads bulk-upload Word files (equations -> LaTeX formulas).
+        "bulk_docx": True,
     }
 
 
@@ -2293,6 +2296,32 @@ class BankFormatRequest(BaseModel):
     grade: str
     subject: str
     topic: str
+
+
+@app.post("/parse-docx", dependencies=[Depends(require_admin)])
+async def parse_docx(file: UploadFile = File(...)):
+    """
+    Bulk upload: an Atlas question Word file (one table per question) -> rows.
+    Word equations become $LaTeX$ formulas. Same response as the original
+    parser service, which the web app keeps as a fallback.
+    """
+
+    data = await read_upload(file)
+
+    if not (file.filename or "").lower().endswith(".docx") or not data.startswith(b"PK"):
+        raise HTTPException(400, "Only .docx files are supported.")
+
+    def work():
+        try:
+            rows, errors, unresolved = docx_bulk.parse_bulk_docx(data)
+        except Exception as error:  # noqa: BLE001 — a damaged file is the user's to fix
+            raise HTTPException(422, f"Couldn't read this Word file: {error}") from error
+
+        return {"rows": rows, "errors": errors, "unresolved_math_objects": unresolved}
+
+    from starlette.concurrency import run_in_threadpool
+
+    return await run_in_threadpool(work)
 
 
 @app.post("/bank-format", dependencies=[Depends(require_admin)])

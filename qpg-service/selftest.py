@@ -233,6 +233,40 @@ def _formulas():
     assert "$5" in xml and "\\frac" not in xml
 
 
+@check("bulk upload Word file: tables -> rows, Word equations -> LaTeX")
+def _bulk_docx():
+    from docx import Document
+
+    import docx_bulk
+    import qpg_core as core
+
+    document = Document()
+    rows = [("#Grade*", "11"), ("#Subject*", "Mathematics"), ("#Topic*", "Limits"), ("#Question*", None),
+            ("#Option 1*", "$3$"), ("#Option 2*", "Costs $5"), ("#Option 3*", "x"), ("#Option 4*", "y"), ("#Key*", "1")]
+    table = document.add_table(rows=len(rows), cols=2)
+    for index, (label, value) in enumerate(rows):
+        table.cell(index, 0).text = label
+        if value is None:
+            paragraph = table.cell(index, 1).paragraphs[0]
+            paragraph.add_run("Evaluate ")
+            core.add_math_runs(paragraph, r"$\lim_{x\to 0}\frac{\sin 3x}{x}$ and $\vec{F}$ with $\begin{pmatrix}1&2\\3&4\end{pmatrix}$")
+        else:
+            table.cell(index, 1).text = value
+    buffer = io.BytesIO()
+    document.save(buffer)
+
+    parsed, errors, _ = docx_bulk.parse_bulk_docx(buffer.getvalue())
+    assert not errors and len(parsed) == 1, errors
+    row = parsed[0]
+    question = row["question"]
+    assert question.startswith("Evaluate $\\lim_{") and "\\frac{\\sin" in question, question
+    assert "\\vec{F}" in question and "\\begin{matrix}1 & 2" in question, question
+    assert all(core.check_latex(s[1]) for s in core.split_math_text(question) if s[0] == "math")
+    # Typed LaTeX stays a formula; a lone price is escaped so it shows as "$5", not as maths.
+    assert row["options"][0] == "$3$" and row["options"][1] == "Costs \\$5", row["options"]
+    assert row["answer_index"] == 0 and row["answer"] == "$3$" and row["grade"] == "11"
+
+
 @check("review checks: run-together words, structure, missing questions, page crops")
 def _review_checks():
     import ocr_figures
