@@ -267,6 +267,47 @@ def _bulk_docx():
     assert row["answer_index"] == 0 and row["answer"] == "$3$" and row["grade"] == "11"
 
 
+@check("a page gets its full question count (batches + top-up)")
+def _question_count():
+    import qpg_core as core
+
+    calls = []
+
+    def fake_request(provider, client, model, system_prompt, user_prompt, number_of_questions, images):
+        calls.append(number_of_questions)
+        # A cut-off reply: only half of what was asked for, plus one duplicate.
+        made = [{"question": f"Question {len(calls)}-{i}"} for i in range(max(1, number_of_questions // 2))]
+        return made + [{"question": "Question 1-0"}]
+
+    def fake_validate(question, subject, exam_mode, question_type, previous_questions, previous_concepts, figures_by_id=None):
+        if question["question"] in previous_questions:
+            return None, "Duplicate"
+        return {"question": question["question"], "concept_id": question["question"]}, None
+
+    original = core._request_question_json, core.validate_question, core.MIN_REQUEST_DELAY
+    core._request_question_json, core.validate_question, core.MIN_REQUEST_DELAY = fake_request, fake_validate, 0
+    try:
+        valid, rejected, missing = core.generate_questions_for_page(
+            provider="x", client=None, model="m", exam_mode=core.EXAM_MODES[0], subject="Physics", topic="", subtopic="",
+            page_text="text", number_of_questions=40, difficulty="", question_type=core.QUESTION_TYPES[0], figures=[],
+            send_figure_images=False, previous_questions=[], previous_concepts=[],
+        )
+        assert len(valid) == 40, (len(valid), calls)
+        assert max(calls) <= core.QUESTIONS_PER_REQUEST, calls
+
+        # A page with no more distinct material stops instead of looping.
+        calls.clear()
+        core._request_question_json = lambda *args, **kwargs: [{"question": "Same"}]
+        valid, _, _ = core.generate_questions_for_page(
+            provider="x", client=None, model="m", exam_mode=core.EXAM_MODES[0], subject="Physics", topic="", subtopic="",
+            page_text="text", number_of_questions=10, difficulty="", question_type=core.QUESTION_TYPES[0], figures=[],
+            send_figure_images=False, previous_questions=[], previous_concepts=[],
+        )
+        assert len(valid) == 1
+    finally:
+        core._request_question_json, core.validate_question, core.MIN_REQUEST_DELAY = original
+
+
 @check("review checks: run-together words, structure, missing questions, page crops")
 def _review_checks():
     import ocr_figures

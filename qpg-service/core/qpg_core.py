@@ -194,6 +194,13 @@ MAX_RESPONSE_TOKENS = 12000
 # back truncated is retried with a larger budget.
 EXTRACTION_RESPONSE_TOKENS = 6000
 TOKENS_PER_QUESTION_ESTIMATE = 1000  # Claude-style detailed answers need ~800-1000 per question; too little = cut-off JSON + a slow retry
+# A page's questions are asked for in batches this size: one reply for 40
+# questions would be cut off by the response limit (MAX_RESPONSE_TOKENS fits
+# ~11), leaving the page with about half of what was asked for.
+QUESTIONS_PER_REQUEST = 8
+# Extra requests allowed per page to replace questions the quality checks
+# rejected (duplicates, copied text...), so the page still reaches its count.
+MAX_TOP_UP_REQUESTS = 3
 RESPONSE_TOKEN_OVERHEAD = 700
 
 SUBJECTS = ["Mathematics", "Physics", "Chemistry", "Biology"]
@@ -5683,8 +5690,11 @@ def generate_questions_for_page(
     valid = []
     rejected = []
 
-    def accept(raw_questions):
+    def accept(raw_questions, limit=None):
         for question in raw_questions:
+            if limit is not None and len(valid) >= limit:
+                break  # a reply with more than was asked for
+
             cleaned, reason = validate_question(
                 question,
                 subject,
@@ -5708,38 +5718,78 @@ def generate_questions_for_page(
                 }
             )
 
-    system_prompt = build_generation_system_prompt(
-        exam_mode,
-        subject,
-        question_type,
-        figure_count=len(figures),
-        figures_visible=bool(send_figure_images and figures),
-    )
+    def request_batch(batch_size, batch_figure_ids):
+        """One request for batch_size questions (the listed figures included)."""
 
-    user_prompt = build_generation_user_prompt(
-        exam_mode,
-        subject,
-        topic,
-        subtopic,
-        page_text,
-        number_of_questions,
-        difficulty,
-        question_type,
-        describe_figures_for_prompt(figure_ids, figures_by_id),
-        already_tested_concepts=previous_concepts,
-    )
-
-    accept(
-        _request_question_json(
-            provider,
-            client,
-            model,
-            system_prompt,
-            user_prompt,
-            number_of_questions,
-            images_for(figure_ids),
+        system_prompt = build_generation_system_prompt(
+            exam_mode,
+            subject,
+            question_type,
+            figure_count=len(batch_figure_ids),
+            figures_visible=bool(send_figure_images and batch_figure_ids),
         )
-    )
+        user_prompt = build_generation_user_prompt(
+            exam_mode,
+            subject,
+            topic,
+            subtopic,
+            page_text,
+            batch_size,
+            difficulty,
+            question_type,
+            describe_figures_for_prompt(batch_figure_ids, figures_by_id),
+            already_tested_concepts=previous_concepts,
+        )
+        before = len(valid)
+        accept(
+            _request_question_json(
+                provider,
+                client,
+                model,
+                system_prompt,
+                user_prompt,
+                batch_size,
+                images_for(batch_figure_ids),
+            ),
+            limit=number_of_questions,
+        )
+        return len(valid) - before
+
+    # The first request carries every selected figure; later ones ask for the
+    # remaining questions in batches, each told which concepts are already
+    # tested (so it writes new ones). Requests continue until the page has
+    # its count: questions lost to a cut-off reply or rejected by the quality
+    # checks are replaced. A request that adds nothing twice in a row means
+    # the page has no more distinct material, and the page keeps what it has.
+    first_batch = min(number_of_questions, max(QUESTIONS_PER_REQUEST, len(figure_ids)))
+    request_batch(first_batch, figure_ids)
+
+    planned = -(-max(0, number_of_questions - first_batch) // QUESTIONS_PER_REQUEST)
+    # Room for every planned batch to come back half-filled, plus a few extra
+    # replacements — bounded, so a difficult page can't loop for long.
+    requests_left = 2 * planned + MAX_TOP_UP_REQUESTS
+    empty_in_a_row = 0
+
+    while len(valid) < number_of_questions and requests_left > 0 and empty_in_a_row < 2:
+        requests_left -= 1
+        batch = min(QUESTIONS_PER_REQUEST, number_of_questions - len(valid))
+
+        try:
+            time.sleep(MIN_REQUEST_DELAY)
+            added = request_batch(batch, [])
+        except HTMLResponseError:
+            raise
+        except Exception as error:  # noqa: BLE001 — keep this page's questions so far
+            rejected.append(f"Request for more questions failed: {error}")
+            break
+
+        empty_in_a_row = 0 if added else empty_in_a_row + 1
+
+    if len(valid) < number_of_questions:
+        st.info(
+            f"Generated {len(valid)} of {number_of_questions} questions for this "
+            "page — the AI couldn't write more distinct questions from its content."
+        )
 
     covered = {question.get("figure_id") for question in valid}
     missing = [figure_id for figure_id in figure_ids if figure_id not in covered]
