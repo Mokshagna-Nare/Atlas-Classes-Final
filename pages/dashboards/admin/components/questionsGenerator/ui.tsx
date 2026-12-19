@@ -151,6 +151,62 @@ export const SecondaryButton: React.FC<React.ButtonHTMLAttributes<HTMLButtonElem
   </button>
 );
 
+// Clearly visible "working on it" panel: spinner, bold title, what's happening, a live elapsed
+// timer and a moving stripe — instead of a faint blinking line that was easy to miss.
+const BUSY_STYLE = `@keyframes qg-busy-slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(350%); } }`;
+
+export const BusyPanel: React.FC<{ title: string; detail?: React.ReactNode; compact?: boolean; className?: string }> = ({
+  title,
+  detail,
+  compact,
+  className,
+}) => {
+  const [seconds, setSeconds] = React.useState(0);
+
+  React.useEffect(() => {
+    const started = Date.now();
+    const timer = window.setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const elapsed = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  const spinner = (
+    <svg className={`${compact ? 'h-4 w-4' : 'h-6 w-6'} shrink-0 animate-spin text-green-400`} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="9.5" stroke="currentColor" strokeWidth="3" className="opacity-20" />
+      <path d="M21.5 12a9.5 9.5 0 00-9.5-9.5" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+    </svg>
+  );
+
+  if (compact) {
+    return (
+      <div role="status" aria-live="polite" className={`flex items-center gap-2.5 text-sm font-semibold text-green-300 ${className || ''}`}>
+        {spinner}
+        <span className="min-w-0 flex-1">{title}</span>
+        <span className="tabular-nums text-xs font-medium text-gray-400">{elapsed}</span>
+      </div>
+    );
+  }
+
+  return (
+    <div role="status" aria-live="polite" className={`overflow-hidden rounded-xl border border-green-500/40 bg-green-500/10 ${className || ''}`}>
+      <style>{BUSY_STYLE}</style>
+      <div className="flex items-start gap-3 px-4 py-3.5">
+        {spinner}
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-bold text-white">{title}</p>
+          {detail && <p className="mt-0.5 text-xs text-gray-300">{detail}</p>}
+        </div>
+        <span className="rounded-md bg-black/30 px-2 py-0.5 text-xs font-bold tabular-nums text-green-300" title="Time elapsed">
+          {elapsed}
+        </span>
+      </div>
+      <div className="h-1 w-full bg-green-500/15">
+        <div className="h-full w-1/4 rounded-full bg-green-400" style={{ animation: 'qg-busy-slide 1.4s ease-in-out infinite' }} />
+      </div>
+    </div>
+  );
+};
+
 export const ProgressBar: React.FC<{ value: number; text?: string }> = ({ value, text }) => (
   <div>
     {text && <p className="text-sm text-gray-300 mb-2">{text}</p>}

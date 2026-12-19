@@ -188,6 +188,126 @@ def _docx():
     assert len(Document(io.BytesIO(extracted)).tables) == 1
 
 
+@check("formulas: LaTeX is kept, checked and becomes Word equations")
+def _formulas():
+    import json
+    import zipfile
+
+    import qpg_core as core
+    import text_checks
+
+    # A model reply with single backslashes in JSON ("\frac" = form feed + "rac") still parses.
+    reply = json.loads(core.extract_json_object('{"q": "If $\\frac{1}{2}$ and $\\theta$, $\\nabla f$, a\\nb"}'))
+    assert reply["q"] == "If $\\frac{1}{2}$ and $\\theta$, $\\nabla f$, a\nb", reply
+
+    clean = core.sanitize_math_text
+    assert clean(r"Find $\frac{a+b}{c}$ when $a=2$.") == r"Find $\frac{a+b}{c}$ when $a=2$."
+    assert clean(r"Burns: \ce{2H2 + O2 -> 2H2O}") == r"Burns: $\ce{2H2 + O2 -> 2H2O}$"
+    assert clean(r"Costs \$5") == r"Costs \$5"
+    assert clean(r"Old x^{2} + \frac{1}{2}") == "Old x^{2} + (1)/(2)"  # older notation unchanged
+    assert clean(r"Bad $\foo{x}$ here") == "Bad x here"  # unknown command -> readable text
+    for text in (r"$\int_0^1 x\,dx$ and \(y^2\)", r"$$\sum_{i=1}^{n} i$$", r"Price \$5, $x_1$"):
+        assert clean(clean(text)) == clean(text), text  # idempotent
+    for tex in (r"\ce{CaCO3 ->[\Delta] CaO + CO2 ^}", r"\ce{SO4^2-}", r"\ce{CuSO4.5H2O}", r"\ce{^{14}_{6}C}",
+                r"\begin{pmatrix}1&2\\3&4\end{pmatrix}", r"\lim_{x\to 0}\frac{\sin x}{x}", r"\vec{F}=m\vec{a}",
+                r"f(x)=\begin{cases}x & x>0\\ -x & x\le 0\end{cases}", r"\sqrt[3]{x^{2}+1}", r"30^\circ"):
+        assert core.latex_to_omml(tex) is not None, tex
+    fixed, _ = text_checks.fix_joined_words(r"isthe $\xrightarrow{heat}$ \rightarrow")
+    assert fixed == r"is the $\xrightarrow{heat}$ \rightarrow", fixed
+
+    question = {
+        "question_type": "MCQ",
+        "question": clean(r"If $\frac{a}{b} = \sqrt{2}$, then $\ce{H2SO4}$ x^{2}"),
+        "options": [clean(r"$\vec{F}$"), "Two", "Three", "Four"],
+        "key": "1", "difficulty": "Easy", "bloom_level": "Understand",
+        "explanation": clean(r"$\int_{0}^{1} x\,dx = \frac{1}{2}$ costs \$5"), "review_flags": [],
+    }
+    data = core.build_docx(
+        results=[{"page_number": 1, "subtopic": "s", "questions": [question]}],
+        grade="11", subject="Maths", topic="t", source_name="selftest.pdf",
+    ).getvalue()
+    xml = zipfile.ZipFile(io.BytesIO(data)).read("word/document.xml").decode("utf-8")
+    assert xml.count("<m:oMath>") == 4, xml.count("<m:oMath>")
+    for tag in ("<m:f>", "<m:rad>", "<m:nary>", "<m:acc>", "<m:sSub>"):
+        assert tag in xml, tag
+    assert "$5" in xml and "\\frac" not in xml
+
+
+@check("bulk upload Word file: tables -> rows, Word equations -> LaTeX")
+def _bulk_docx():
+    from docx import Document
+
+    import docx_bulk
+    import qpg_core as core
+
+    document = Document()
+    rows = [("#Grade*", "11"), ("#Subject*", "Mathematics"), ("#Topic*", "Limits"), ("#Question*", None),
+            ("#Option 1*", "$3$"), ("#Option 2*", "Costs $5"), ("#Option 3*", "x"), ("#Option 4*", "y"), ("#Key*", "1")]
+    table = document.add_table(rows=len(rows), cols=2)
+    for index, (label, value) in enumerate(rows):
+        table.cell(index, 0).text = label
+        if value is None:
+            paragraph = table.cell(index, 1).paragraphs[0]
+            paragraph.add_run("Evaluate ")
+            core.add_math_runs(paragraph, r"$\lim_{x\to 0}\frac{\sin 3x}{x}$ and $\vec{F}$ with $\begin{pmatrix}1&2\\3&4\end{pmatrix}$")
+        else:
+            table.cell(index, 1).text = value
+    buffer = io.BytesIO()
+    document.save(buffer)
+
+    parsed, errors, _ = docx_bulk.parse_bulk_docx(buffer.getvalue())
+    assert not errors and len(parsed) == 1, errors
+    row = parsed[0]
+    question = row["question"]
+    assert question.startswith("Evaluate $\\lim_{") and "\\frac{\\sin" in question, question
+    assert "\\vec{F}" in question and "\\begin{matrix}1 & 2" in question, question
+    assert all(core.check_latex(s[1]) for s in core.split_math_text(question) if s[0] == "math")
+    # Typed LaTeX stays a formula; a lone price is escaped so it shows as "$5", not as maths.
+    assert row["options"][0] == "$3$" and row["options"][1] == "Costs \\$5", row["options"]
+    assert row["answer_index"] == 0 and row["answer"] == "$3$" and row["grade"] == "11"
+
+
+@check("a page gets its full question count (batches + top-up)")
+def _question_count():
+    import qpg_core as core
+
+    calls = []
+
+    def fake_request(provider, client, model, system_prompt, user_prompt, number_of_questions, images):
+        calls.append(number_of_questions)
+        # A cut-off reply: only half of what was asked for, plus one duplicate.
+        made = [{"question": f"Question {len(calls)}-{i}"} for i in range(max(1, number_of_questions // 2))]
+        return made + [{"question": "Question 1-0"}]
+
+    def fake_validate(question, subject, exam_mode, question_type, previous_questions, previous_concepts, figures_by_id=None):
+        if question["question"] in previous_questions:
+            return None, "Duplicate"
+        return {"question": question["question"], "concept_id": question["question"]}, None
+
+    original = core._request_question_json, core.validate_question, core.MIN_REQUEST_DELAY
+    core._request_question_json, core.validate_question, core.MIN_REQUEST_DELAY = fake_request, fake_validate, 0
+    try:
+        valid, rejected, missing = core.generate_questions_for_page(
+            provider="x", client=None, model="m", exam_mode=core.EXAM_MODES[0], subject="Physics", topic="", subtopic="",
+            page_text="text", number_of_questions=40, difficulty="", question_type=core.QUESTION_TYPES[0], figures=[],
+            send_figure_images=False, previous_questions=[], previous_concepts=[],
+        )
+        assert len(valid) == 40, (len(valid), calls)
+        assert max(calls) <= core.QUESTIONS_PER_REQUEST, calls
+
+        # A page with no more distinct material stops instead of looping.
+        calls.clear()
+        core._request_question_json = lambda *args, **kwargs: [{"question": "Same"}]
+        valid, _, _ = core.generate_questions_for_page(
+            provider="x", client=None, model="m", exam_mode=core.EXAM_MODES[0], subject="Physics", topic="", subtopic="",
+            page_text="text", number_of_questions=10, difficulty="", question_type=core.QUESTION_TYPES[0], figures=[],
+            send_figure_images=False, previous_questions=[], previous_concepts=[],
+        )
+        assert len(valid) == 1
+    finally:
+        core._request_question_json, core.validate_question, core.MIN_REQUEST_DELAY = original
+
+
 @check("review checks: run-together words, structure, missing questions, page crops")
 def _review_checks():
     import ocr_figures
@@ -215,8 +335,11 @@ def _provider_fast_fail():
     import main
 
     unavailable = RuntimeError("Error code: 400 - [400]: Upstream request failed: Model is unavailable.")
-    assert main.is_setup_error(unavailable)
+    # OmniRoute says this for rate limits too: brief (short pause, other models at once), never long back-off.
+    assert main.is_brief_unavailable(unavailable) and not main.is_setup_error(unavailable)
     assert not main.core.is_retryable_error(unavailable)
+    assert main.core.message_content_text([{"type": "text", "text": "a"}, {"type": "text", "text": "b"}]) == "ab"
+    main.COOL_DOWN_ROUNDS = 0
     assert main.core.is_retryable_error(RuntimeError("503 overloaded"))
     original = main.working_models
     main.working_models = lambda provider, exclude=(): []

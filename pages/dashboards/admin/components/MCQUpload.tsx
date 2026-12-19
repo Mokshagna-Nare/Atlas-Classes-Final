@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import MathEditor from '../../../../components/math/MathEditor';
 import { useOngoingTask } from '../../../../contexts/BackgroundTasks';
 import { useData } from '../../../../contexts/DataContext';
 import { MCQ } from '../../../../types';
@@ -522,10 +523,10 @@ const MCQUpload: React.FC<MCQUploadProps> = ({ editingMcq, onFinished }) => {
           </Card>
 
           {/* ── 2. Question ─────────────────────────────────────────── */}
-          <Card step={2} title="Question" subtitle="Formulas use [FRAC]a[SEP]b[/FRAC], [SUP]2[/SUP], [SUB]n[/SUB] and √(…).">
+          <Card step={2} title="Question" subtitle="Insert formulas and chemical equations from each field's toolbar (or press Ctrl+M).">
             <div className="space-y-5">
               <Field label="Question text" required>
-                <textarea rows={4} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Type the question here…" className={textareaCls} />
+                <MathEditor value={question} onChange={setQuestion} rows={4} placeholder="Type the question here — insert formulas with Ctrl+M" subject={subject} ariaLabel="Question text" />
               </Field>
               {showPreview && (
                 <div className="rounded-xl bg-emerald-400/[0.04] p-4 ring-1 ring-inset ring-emerald-400/15 animate-fade-in">
@@ -586,16 +587,14 @@ const MCQUpload: React.FC<MCQUploadProps> = ({ editingMcq, onFinished }) => {
                       {isCorrect ? <Svg d={ICONS.check} className="h-5 w-5" /> : LETTERS[idx]}
                     </button>
                     <div className="min-w-0 flex-1 space-y-2">
-                      <textarea
-                        rows={2}
+                      <MathEditor
+                        singleLine
                         value={opt}
-                        onChange={(e) => handleOptionChange(idx, e.target.value)}
+                        onChange={(value) => handleOptionChange(idx, value)}
                         placeholder={`Option ${LETTERS[idx]}`}
-                        className={`${textareaCls} min-h-[44px]`}
+                        subject={subject}
+                        ariaLabel={`Option ${LETTERS[idx]}`}
                       />
-                      {(hasMathMarkers(opt) || opt.includes('√')) && (
-                        <div className="rounded-lg bg-black/20 px-3 py-1.5 text-sm text-gray-200"><RichMathText text={opt} /></div>
-                      )}
                     </div>
                     <div className="flex shrink-0 flex-col items-center gap-2">
                       <input
@@ -635,7 +634,7 @@ const MCQUpload: React.FC<MCQUploadProps> = ({ editingMcq, onFinished }) => {
           <Card step={4} title="Explanation & notes">
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
               <Field label="Explanation" optional className="md:col-span-2">
-                <textarea rows={3} value={explanation} onChange={(e) => setExplanation(e.target.value)} placeholder="Brief worked solution…" className={textareaCls} />
+                <MathEditor value={explanation} onChange={setExplanation} rows={3} placeholder="Brief worked solution…" subject={subject} ariaLabel="Explanation" />
               </Field>
               <Field label="Remarks" optional className="md:col-span-2">
                 <input type="text" value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="Internal notes (not shown to students)" className={inputCls} />

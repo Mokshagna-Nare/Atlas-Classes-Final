@@ -14,11 +14,9 @@ import {
 import { getQuestionImages, getOptionImages, McqImageList } from '../../../../utils/mcqContent';
 import ModalPortal from '../../../../components/ModalPortal';
 import MultiSelectDropdown, { FilterOption } from '../../../../components/ui/MultiSelectDropdown';
-import { RichMathText, stripMathMarkers } from '../../../../utils/renderMath';
+import { RichMathText } from '../../../../utils/renderMath';
 
 import { supabase } from '../../../../services/supabase';
-import { jsPDF } from 'jspdf';
-import { Document, Packer, Paragraph, TextRun } from 'docx';
 import { saveAs } from 'file-saver';
 
 interface QuestionBankProps {
@@ -599,90 +597,35 @@ const QuestionBank: React.FC<QuestionBankProps> = ({ onEdit }) => {
     setShowFormatModal(true);
   };
 
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+
+  // Real formulas (Word equations / sharp images in the PDF) and the questions' images.
   const handleDownload = async () => {
-    if (!downloadFormat || selectedQuestions.length === 0) return;
+    if (!downloadFormat || selectedQuestions.length === 0 || exporting) return;
+    setExporting(true);
+    setExportError(null);
 
-    if (downloadFormat === 'pdf') {
-      const doc = new jsPDF();
-      let y = 20;
+    try {
+      const { buildPaperPdf, buildPaperDocx } = await import('../../../../utils/math/paperExport');
+      const options = {
+        title: 'Questions',
+        subtitleLines: [`${selectedQuestions.length} question${selectedQuestions.length === 1 ? '' : 's'}`],
+        questions: selectedQuestions,
+        numberPrefix: '',
+      };
 
-      selectedQuestions.forEach((q, index) => {
-        const questionLines = doc.splitTextToSize(`${index + 1}. ${stripMathMarkers(q.question)}`, 170);
-        doc.setFontSize(12);
-        doc.text(questionLines, 20, y);
-        y += questionLines.length * 7;
+      if (downloadFormat === 'pdf') (await buildPaperPdf(options)).save('questions.pdf');
+      else saveAs(await buildPaperDocx(options), 'questions.docx');
 
-        if (q.options?.length) {
-          q.options.forEach((opt, optIndex) => {
-            const optionLabel = `${String.fromCharCode(65 + optIndex)}. ${stripMathMarkers(opt)}`;
-            const optionLines = doc.splitTextToSize(optionLabel, 160);
-            doc.setFontSize(10);
-            doc.text(optionLines, 28, y);
-            y += optionLines.length * 6;
-
-            if (y > 270) {
-              doc.addPage();
-              y = 20;
-            }
-          });
-        }
-
-        y += 8;
-
-        if (y > 270) {
-          doc.addPage();
-          y = 20;
-        }
-      });
-
-      doc.save('questions.pdf');
+      setShowFormatModal(false);
+      setDownloadFormat(null);
+    } catch (error: any) {
+      console.error(error);
+      setExportError(error?.message || 'The download could not be prepared.');
+    } finally {
+      setExporting(false);
     }
-
-    if (downloadFormat === 'docx') {
-      const children: Paragraph[] = [];
-
-      selectedQuestions.forEach((q, index) => {
-        children.push(
-          new Paragraph({
-            children: [
-              new TextRun({
-                text: `${index + 1}. ${stripMathMarkers(q.question)}`,
-                bold: true
-              })
-            ],
-            spacing: { after: 200 }
-          })
-        );
-
-        if (q.options?.length) {
-          q.options.forEach((opt, optIndex) => {
-            children.push(
-              new Paragraph({
-                text: `${String.fromCharCode(65 + optIndex)}. ${stripMathMarkers(opt)}`,
-                spacing: { after: 120 }
-              })
-            );
-          });
-        }
-
-        children.push(new Paragraph({ text: '' }));
-      });
-
-      const doc = new Document({
-        sections: [
-          {
-            properties: {},
-            children
-          }
-        ]
-      });
-
-      const blob = await Packer.toBlob(doc);
-      saveAs(blob, 'questions.docx');
-    }
-
-    setShowFormatModal(false);
-    setDownloadFormat(null);
   };
 
   return (
@@ -1415,16 +1358,25 @@ const QuestionBank: React.FC<QuestionBankProps> = ({ onEdit }) => {
                 Docx
               </button>
             </div>
+            {exportError && (
+              <p role="alert" className="-mt-2 mb-4 rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+                {exportError}
+              </p>
+            )}
             <div className="flex justify-end gap-4">
               <button onClick={() => setShowFormatModal(false)} className="text-gray-400 font-bold text-sm hover:text-white transition">
                 Cancel
               </button>
               <button
-                disabled={!downloadFormat}
+                disabled={!downloadFormat || exporting}
+                aria-busy={exporting}
                 onClick={handleDownload}
-                className="bg-green-600 disabled:opacity-50 disabled:cursor-not-allowed text-on-accent px-6 py-2 rounded-xl font-bold text-sm hover:bg-green-700 transition"
+                className="bg-green-600 disabled:opacity-50 disabled:cursor-not-allowed text-on-accent px-6 py-2 rounded-xl font-bold text-sm hover:bg-green-700 transition inline-flex items-center gap-2"
               >
-                Download
+                {exporting && (
+                  <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.3" strokeWidth="3" /><path d="M21 12a9 9 0 00-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" /></svg>
+                )}
+                {exporting ? 'Preparing…' : 'Download'}
               </button>
             </div>
           </div>

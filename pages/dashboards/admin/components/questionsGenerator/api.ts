@@ -22,6 +22,24 @@ export class QGError extends Error {
   }
 }
 
+/**
+ * One request to the service, no retries, with a time limit — for callers that have their
+ * own fallback (e.g. bulk upload falls back to the original parser service).
+ */
+export const qgFetchOnce = async (path: string, init: RequestInit, timeoutMs: number): Promise<Response> => {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(`${QG_API_URL}${path}`, {
+      ...init,
+      headers: { ...(init.headers as Record<string, string> | undefined), Authorization: `Bearer ${await accessToken()}` },
+      signal: controller.signal,
+    });
+  } finally {
+    window.clearTimeout(timer);
+  }
+};
+
 const accessToken = async (): Promise<string> => {
   try {
     const { data } = await supabase.auth.getSession();

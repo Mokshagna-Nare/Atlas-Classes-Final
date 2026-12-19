@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { convertHtmlToTest } from '../../../../services/geminiService';
 import { supabase } from '../../../../services/supabase';
 import { Question } from '../../../../types';
+import { markersToHtml, RichMathText } from '../../../../utils/renderMath';
 import { SparklesIcon, DocumentTextIcon, ArrowRightIcon, CodeBracketIcon } from '../../../../components/icons';
 
 import { useOngoingTask } from '../../../../contexts/BackgroundTasks';
@@ -226,7 +227,7 @@ const AIPaperGenerator: React.FC = () => {
                                             <span className="bg-atlas-black text-atlas-primary font-bold w-8 h-8 flex items-center justify-center rounded-lg text-sm">{index + 1}</span>
                                             <span className="text-xs text-gray-500 uppercase tracking-wider">{q.type}</span>
                                         </div>
-                                        <div className="text-lg text-gray-200 font-medium mb-4 prose prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: q.question }} />
+                                        <div className="text-lg text-gray-200 font-medium mb-4 prose prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: markersToHtml(q.question) }} />
                                         
                                         {/* SVG Diagram Rendering */}
                                         {q.diagramSvg ? (
@@ -247,7 +248,7 @@ const AIPaperGenerator: React.FC = () => {
                                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
                                                 {q.options.map((opt, i) => (
                                                     <div key={i} className={`p-3 rounded-lg border text-sm ${opt === q.answer ? 'bg-green-900/20 border-green-500/50 text-green-300' : 'bg-atlas-black border-gray-700 text-gray-400'}`}>
-                                                        <span className="font-bold mr-2">{String.fromCharCode(65 + i)}.</span> {opt}
+                                                        <span className="font-bold mr-2">{String.fromCharCode(65 + i)}.</span> <RichMathText text={opt} />
                                                     </div>
                                                 ))}
                                             </div>

@@ -1,6 +1,13 @@
 import React, { useState } from 'react';
 import { saveAs } from 'file-saver';
 import { qgBlob } from './api';
+import { hasLatexMath } from '../../../../../utils/math/mathText';
+import { stripMathMarkers } from '../../../../../utils/renderMath';
+
+// Services with `word_equations` turn $…$ formulas into native Word equations, so formulas go
+// as they are. An older service doesn't: send them as readable text (x², ½, H₂O) instead.
+const textForWord = (text: unknown, equations: boolean) =>
+  !equations && typeof text === 'string' && hasLatexMath(text) ? stripMathMarkers(text) : text;
 import MathText from './MathText';
 import { QGConfig, Question, RunResult, countQuestions } from './types';
 import { Modal, Notice, PrimaryButton } from './ui';
@@ -15,11 +22,21 @@ const PaperViewer: React.FC<{ result: RunResult; config: QGConfig; onClose: () =
   const download = async () => {
     setDownloading(true);
     setError(null);
+    const forWord = (text: unknown) => textForWord(text, config.word_equations === true);
     try {
       const { blob, fileName } = await qgBlob('/docx', {
         json: {
           mode: result.mode,
-          pages: result.pages,
+          pages: result.pages.map((page) => ({
+            ...page,
+            questions: page.questions.map((question) => ({
+              ...question,
+              question: forWord(question.question),
+              options: (question.options || []).map((option) => forWord(option)),
+              explanation: forWord(question.explanation),
+              key: forWord(question.key),
+            })),
+          })),
           grade: result.grade,
           subject: result.subject,
           topic: result.topic,
