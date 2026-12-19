@@ -124,7 +124,26 @@ function parseRaw(s: string): MathNode[] {
     i++;
   }
   flush();
-  return combine(nodes);
+  return combine(fixHybridisation(nodes));
+}
+
+/**
+ * Orbital hybridisation is always a superscript (sp², sp³d²), but documents often have it typed
+ * as a subscript. Raise it for display; other subscripts (H₂O) are left alone.
+ */
+const HYBRID_BASE = /(?<![A-Za-z])d{0,2}sp$/;
+function fixHybridisation(nodes: MathNode[]): MathNode[] {
+  let inHybrid = false;
+  return nodes.map((node, i) => {
+    if (node.type === "text") {
+      inHybrid = HYBRID_BASE.test(node.value) || (inHybrid && node.value === "d");
+      return node;
+    }
+    const digit = node.type === "sub" && node.children.length === 1 && node.children[0].type === "text" && /^[23]$/.test(node.children[0].value);
+    if (inHybrid && digit) return { type: "sup", children: (node as { children: MathNode[] }).children } as MathNode;
+    inHybrid = false;
+    return node;
+  });
 }
 
 /** Second pass: groups neighbouring nodes into the structures they form together. */

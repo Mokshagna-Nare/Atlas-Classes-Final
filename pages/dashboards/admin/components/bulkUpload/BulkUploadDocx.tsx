@@ -187,7 +187,7 @@ const EditQuestionModal: React.FC<{
           {(needsPreview(q.question || "") || questionImages.length > 0) && (
             <div className="rounded-xl bg-emerald-400/[0.04] p-4 ring-1 ring-inset ring-emerald-400/15">
               <p className="mb-2 text-[10px] font-black uppercase tracking-[0.2em] text-emerald-400/80">Preview</p>
-              {hasText(q.question) && <RichMathText as="div" text={q.question || ""} className="text-[15px] text-gray-100" />}
+              {hasText(q.question) && <RichMathText as="div" text={q.question || ""} className="qtext font-question text-[17px] text-gray-100" />}
               {questionImages.length > 0 && <McqImageList images={questionImages} alt="Question" className="mt-2 flex flex-wrap gap-2" />}
             </div>
           )}
@@ -214,7 +214,7 @@ const EditQuestionModal: React.FC<{
                   <input value={opt} onChange={e => setOption(i, e.target.value)} placeholder={`Option ${LETTERS[i]}`} className={`${inputCls} font-mono text-[13px]`} />
                   {(needsPreview(opt) || images.length > 0) && (
                     <div className="rounded-lg bg-black/20 px-3 py-1.5 text-sm text-gray-200">
-                      {hasText(opt) && <RichMathText text={opt} />}
+                      {hasText(opt) && <RichMathText text={opt} className="qtext font-question text-base" />}
                       {images.length > 0 && <McqImageList images={images} alt={`Option ${LETTERS[i]}`} className="mt-1 flex flex-wrap gap-2" />}
                     </div>
                   )}
@@ -671,30 +671,35 @@ const BulkUploadDocx: React.FC<Props> = ({ onDone }) => {
                         {issues.map(issue => <Chip key={issue} tone="amber"><Svg d={ICONS.warning} className="h-3 w-3" /> {issue}</Chip>)}
                       </div>
 
-                      <div className="mb-4">
+                      <div className="mb-4 rounded-r-xl border-l-[3px] border-emerald-400/60 bg-white/[0.03] py-3 pl-4 pr-3 light:border-atlas-primary light:bg-gray-950">
                         {hasText(q.question) ? (
-                          <RichMathText as="div" text={q.question} className="text-[15px] font-medium leading-relaxed text-gray-100" />
+                          <RichMathText as="div" text={q.question} className="qtext font-question text-[18px] font-medium leading-relaxed text-white" />
                         ) : q.parser_meta?.unresolved_question_object ? (
                           <p className="text-sm italic text-amber-300">The question's formula couldn't be extracted — open Edit to type it.</p>
                         ) : null}
                         {questionImages.length > 0 && <McqImageList images={questionImages} alt="Question" className="mt-2 flex flex-wrap gap-2" />}
                       </div>
 
-                      <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
                         {options.map((opt, i) => {
                           const isCorrect = correct === i;
                           const optionImages = getOptionImages(q, i);
                           const unresolved = q.parser_meta?.unresolved_option_objects?.[i];
                           if (!(hasText(opt) || optionImages.length > 0 || unresolved)) return null;
                           return (
-                            <div key={i} className={`flex items-start gap-3 rounded-xl px-3.5 py-2.5 text-sm ring-1 ring-inset transition-colors ${isCorrect ? "bg-emerald-400/[0.07] text-emerald-100 ring-emerald-400/35" : "bg-black/20 text-gray-300 ring-white/[0.06]"}`}>
-                              <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[11px] font-black ${isCorrect ? "bg-emerald-400 text-gray-950" : "bg-white/[0.06] text-gray-500"}`}>
-                                {isCorrect ? <Svg d={ICONS.check} className="h-3.5 w-3.5" /> : LETTERS[i]}
+                            <div key={i} className={`flex items-center gap-3 rounded-xl px-3.5 py-3 ring-inset transition-colors ${isCorrect ? "bg-emerald-400/[0.12] text-white ring-2 ring-emerald-400/70 light:bg-brand-pale light:ring-atlas-primary" : "bg-black/20 text-gray-200 ring-1 ring-white/10 light:bg-paper light:ring-gray-700"}`}>
+                              <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-black ${isCorrect ? "bg-emerald-400 text-gray-950 light:bg-atlas-primary light:text-on-accent" : "bg-white/[0.07] text-gray-400 ring-1 ring-inset ring-white/10 light:ring-gray-700"}`}>
+                                {LETTERS[i]}
                               </span>
-                              <div className="min-w-0 break-words">
-                                {hasText(opt) ? <RichMathText text={opt} /> : unresolved ? <span className="text-xs italic text-amber-300">Formula not extracted</span> : null}
+                              <div className="min-w-0 flex-1 break-words">
+                                {hasText(opt) ? <RichMathText text={opt} className="qtext font-question text-base" /> : unresolved ? <span className="text-xs italic text-amber-300">Formula not extracted</span> : null}
                                 {optionImages.length > 0 && <McqImageList images={optionImages} alt={`Option ${LETTERS[i]}`} className="mt-1 flex flex-wrap gap-2" />}
                               </div>
+                              {isCorrect && (
+                                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-400 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-gray-950 light:bg-atlas-primary light:text-on-accent">
+                                  <Svg d={ICONS.check} className="h-3 w-3" /> Correct
+                                </span>
+                              )}
                             </div>
                           );
                         })}

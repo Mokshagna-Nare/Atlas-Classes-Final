@@ -441,3 +441,8 @@ img.keep-original-colors[src] {
     display: inline !important;
     margin: 0 2px !important;
 }
+
+/* --- Question / option reading text --- */
+.qtext { font-variant-numeric: lining-nums; letter-spacing: 0.005em; }
+/* Larger, heavier formula digits than the default 0.72em, so they stay readable. */
+.qtext sub, .qtext sup { font-size: 0.78em !important; font-weight: 600; margin-left: 0.04em; }
