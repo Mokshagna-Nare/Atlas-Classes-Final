@@ -13,6 +13,7 @@ import {
   ChartBarIcon,
   DocumentDuplicateIcon,
   CheckCircleIcon,
+  FolderIcon,
 } from "../../../components/icons";
 import DashboardShell, { ShellNavGroup } from "../../../components/shell/DashboardShell";
 import BackgroundTaskBar, { BackgroundTaskEntry } from "../../../components/shell/BackgroundTaskBar";
@@ -32,6 +33,7 @@ import QuestionsGenerator from "./components/questionsGenerator/QuestionsGenerat
 import { warmUpQuestionsGenerator } from "./components/questionsGenerator/api";
 import { TasksProvider, useTasks } from "./components/tasks/TasksContext";
 import TasksPage from "./components/tasks/TasksPage";
+import FilesPage from "./components/files/FilesPage";
 import QuickAdd from "./components/tasks/QuickAdd";
 import TaskDrawer from "./components/tasks/TaskDrawer";
 import ProfileSettings from "./components/profile/ProfileSettings";
@@ -49,12 +51,16 @@ type DashboardView =
   | "analytics"
   | "flagged-attempts"
   | "questions-generator"
-  | "tasks";
+  | "tasks"
+  | "files";
 
 const NAV: ShellNavGroup<DashboardView>[] = [
   {
     heading: "Workspace",
-    items: [{ view: "tasks", label: "Tasks", subtitle: "Bugs, changes and to-dos for Atlas", icon: CheckCircleIcon, hasOwnHeading: true }],
+    items: [
+      { view: "tasks", label: "Tasks", subtitle: "Bugs, changes and to-dos for Atlas", icon: CheckCircleIcon, hasOwnHeading: true },
+      { view: "files", label: "Files", subtitle: "Upload and share files with admins", icon: FolderIcon, hasOwnHeading: true },
+    ],
   },
   {
     heading: "Content",
@@ -260,6 +266,8 @@ const AdminConsole: React.FC = () => {
         return <StudentAnalyticsDashboard />;
       case "tasks":
         return <TasksPage />;
+      case "files":
+        return <FilesPage />;
       default:
         return <AIPaperGenerator />;
     }

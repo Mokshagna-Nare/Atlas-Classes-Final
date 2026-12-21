@@ -6,6 +6,7 @@ const authRoutes = require('./routes/auth');
 const aiRoutes = require('./routes/ai');
 const testRoutes = require('./routes/tests');
 const taskRoutes = require('./routes/tasks');
+const fileRoutes = require('./routes/files');
 
 const app = express();
 
@@ -45,6 +46,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/tests', testRoutes);
 app.use('/api/tasks', taskRoutes);
+app.use('/api/files', fileRoutes);
 
 // Health Check
 app.get('/', (req, res) => {
