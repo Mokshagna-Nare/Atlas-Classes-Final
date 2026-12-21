@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import ModalPortal from '../../../../../components/ModalPortal';
-import { ICONS, Svg, secondaryBtn, textareaCls } from '../../../../../components/ui/admin';
+import { secondaryBtn, textareaCls } from '../../../../../components/ui/admin';
 import { AdminAvatar, FileGlyph, I } from './FileParts';
+import { Ico } from './icons';
 import {
   Activity, Admin, CATEGORY_META, FileItem, ROLE_LABEL, Share, adminName, categoryOf, filesApi, formatBytes, fullDate, messageOf, timeAgo,
 } from './fileModel';
@@ -88,7 +89,7 @@ export const DetailsPanel: React.FC<{
         <header className="flex items-center justify-between gap-3 border-b border-white/[0.06] px-6 py-4 light:border-gray-700">
           <p className="text-[11px] font-black uppercase tracking-[0.22em] text-emerald-400">Details</p>
           <button type="button" onClick={onClose} aria-label="Close details" className="flex h-9 w-9 items-center justify-center rounded-xl text-gray-400 ring-1 ring-inset ring-white/10 transition hover:bg-white/[0.06] hover:text-white">
-            <Svg d={ICONS.close} />
+            <Ico i={I.close} />
           </button>
         </header>
         <div className="custom-scrollbar flex-1 overflow-y-auto px-6 py-5">
@@ -109,7 +110,7 @@ export const DetailsPanel: React.FC<{
                   <AdminAvatar id={id} admins={admins} me={me} />{name(id)}
                 </span>
               ))}
-              {item.team_access && <span className="flex items-center gap-1.5 rounded-full bg-emerald-400/10 px-3 py-1.5 text-xs font-semibold text-emerald-300 ring-1 ring-inset ring-emerald-400/25"><Svg d={I.globe} className="h-3.5 w-3.5" />All admins {item.team_access === 'editor' ? 'can edit' : 'can view'}</span>}
+              {item.team_access && <span className="flex items-center gap-1.5 rounded-full bg-emerald-400/10 px-3 py-1.5 text-xs font-semibold text-emerald-300 ring-1 ring-inset ring-emerald-400/25"><Ico i={I.globe} className="h-3.5 w-3.5" />All admins {item.team_access === 'editor' ? 'can edit' : 'can view'}</span>}
             </div>
             <p className="mt-3 text-xs text-gray-500">Your access: <span className="font-semibold text-gray-300">{ROLE_LABEL[item.role]}</span></p>
           </div>

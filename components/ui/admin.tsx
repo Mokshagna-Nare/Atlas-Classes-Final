@@ -213,7 +213,7 @@ export const PageHeader: React.FC<{ eyebrow?: string; title: string; subtitle?: 
 export const AdminModal: React.FC<{
   title: React.ReactNode;
   subtitle?: React.ReactNode;
-  icon?: string;
+  icon?: string | React.ReactNode;
   onClose: () => void;
   footer?: React.ReactNode;
   children: React.ReactNode;
@@ -244,7 +244,7 @@ export const AdminModal: React.FC<{
           <div className={`pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent ${glow} to-transparent`} />
           <header className="flex items-start justify-between gap-4 border-b border-white/[0.06] light:border-gray-700 px-6 py-5">
             <div className="flex items-center gap-3 min-w-0">
-              {icon && <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ring-1 ring-inset ${toneRing}`}><Svg d={icon} className="h-5 w-5" /></span>}
+              {icon && <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ring-1 ring-inset ${toneRing}`}>{typeof icon === 'string' ? <Svg d={icon} className="h-5 w-5" /> : icon}</span>}
               <div className="min-w-0">
                 <h3 className="truncate text-lg font-bold tracking-tight">{title}</h3>
                 {subtitle && <p className="mt-0.5 text-xs text-gray-500">{subtitle}</p>}

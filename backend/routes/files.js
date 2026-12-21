@@ -290,13 +290,13 @@ async function adminList() {
 
 router.get('/', handle(async (req, res) => {
   const me = req.auth.userId;
-  let state = await loadState(me);
-  if (await purgeOldTrash(state)) state = await loadState(me);
-
-  const [admins, starsResult] = await Promise.all([
+  // Everything this screen needs, fetched side by side.
+  let [state, admins, starsResult] = await Promise.all([
+    loadState(me),
     adminList(),
     supabaseAdmin.from('admin_file_stars').select('file_id').eq('user_id', me),
   ]);
+  if (await purgeOldTrash(state)) state = await loadState(me);
   if (starsResult.error) throw starsResult.error;
 
   const items = [];
@@ -342,7 +342,7 @@ router.post('/folders', handle(async (req, res) => {
     .select(ITEM_COLUMNS)
     .single();
   if (error) throw error;
-  await log(data.id, me, 'created', { name });
+  await log(data.id, me, 'created', { name }); // awaited: serverless hosts may stop work after the reply
   res.status(201).json({ item: data });
 }));
 

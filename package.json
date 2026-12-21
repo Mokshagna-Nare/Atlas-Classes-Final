@@ -12,6 +12,8 @@
   "dependencies": {
     "@google/genai": "^1.29.0",
     "@heroicons/react": "^2.2.0",
+    "@iconscout/react-unicons": "^2.3.1",
+    "@iconscout/react-unicons-solid": "^1.1.7",
     "@supabase/supabase-js": "^2.89.0",
     "@tiptap/core": "3.35.2",
     "@tiptap/extension-document": "3.35.2",

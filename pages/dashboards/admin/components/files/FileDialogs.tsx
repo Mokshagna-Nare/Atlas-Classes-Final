@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AdminModal, ICONS, Svg, dangerBtn, inputCls, primaryBtn, secondaryBtn } from '../../../../../components/ui/admin';
+import { AdminModal, dangerBtn, inputCls, primaryBtn, secondaryBtn } from '../../../../../components/ui/admin';
 import SelectMenu from '../../../../../components/ui/SelectMenu';
 import { AdminAvatar, FileGlyph, I } from './FileParts';
+import { Ico } from './icons';
 import {
   Admin, FOLDER_SWATCH, FileItem, Share, ShareRole, adminName, filesApi, messageOf,
 } from './fileModel';
@@ -15,7 +16,7 @@ const ErrorLine: React.FC<{ error: string | null }> = ({ error }) =>
 export const NameDialog: React.FC<{
   title: string;
   subtitle?: string;
-  icon: string;
+  icon: React.ReactNode;
   initial?: string;
   confirmLabel: string;
   withColor?: boolean;
@@ -115,7 +116,7 @@ export const ConfirmDialog: React.FC<{
     }
   };
   return (
-    <AdminModal title={title} icon={danger ? ICONS.warning : ICONS.trash} tone={danger ? 'rose' : 'amber'} onClose={onClose} width="max-w-md"
+    <AdminModal title={title} icon={<Ico i={danger ? I.warning : I.trash} className="h-5 w-5" />} tone={danger ? 'rose' : 'amber'} onClose={onClose} width="max-w-md"
       footer={<>
         <button type="button" onClick={onClose} className={`${secondaryBtn} px-4 py-2.5 text-sm`}>Cancel</button>
         <button type="button" onClick={go} disabled={busy} className={`${danger ? dangerBtn : primaryBtn} px-5 py-2.5 text-sm`}>
@@ -186,7 +187,7 @@ export const MoveDialog: React.FC<{
     <AdminModal
       title={moving.length === 1 ? `Move "${moving[0].name}"` : `Move ${moving.length} items`}
       subtitle="Choose a folder"
-      icon={I.move}
+      icon={<Ico i={I.move} className="h-5 w-5" />}
       onClose={onClose}
       width="max-w-lg"
       footer={<>
@@ -202,7 +203,7 @@ export const MoveDialog: React.FC<{
         <button type="button" onClick={() => setAt('shared')} className={`${crumb} ${at === 'shared' || sharedRoot ? 'text-white' : ''}`}>Shared with me</button>
         {trail.map(f => (
           <React.Fragment key={f.id}>
-            <Svg d={I.chevronRight} className="h-3 w-3" />
+            <Ico i={I.chevronRight} className="h-3 w-3" />
             <button type="button" onClick={() => setAt(f.id)} className={`${crumb} ${at === f.id ? 'text-white' : ''}`}>{f.name}</button>
           </React.Fragment>
         ))}
@@ -217,7 +218,7 @@ export const MoveDialog: React.FC<{
               <FileGlyph item={f} size="sm" />
               <span className="min-w-0 flex-1 truncate font-medium">{f.name}</span>
               {f.role === 'viewer' && <span className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">view only</span>}
-              <Svg d={I.chevronRight} className="h-4 w-4 text-gray-500" />
+              <Ico i={I.chevronRight} className="h-4 w-4 text-gray-500" />
             </button>
           );
         })}
@@ -334,7 +335,7 @@ export const ShareDialog: React.FC<{
   };
 
   return (
-    <AdminModal title={`Share "${item.name}"`} subtitle={item.kind === 'folder' ? 'Everything inside this folder is shared too' : 'Share with other admins'} icon={I.userPlus} onClose={onClose} width="max-w-lg"
+    <AdminModal title={`Share "${item.name}"`} subtitle={item.kind === 'folder' ? 'Everything inside this folder is shared too' : 'Share with other admins'} icon={<Ico i={I.userPlus} className="h-5 w-5" />} onClose={onClose} width="max-w-lg"
       footer={<button type="button" onClick={onClose} className={`${primaryBtn} px-5 py-2.5 text-sm`}>Done</button>}>
       {canManage && (
         <div className="flex flex-wrap gap-2">
@@ -357,7 +358,7 @@ export const ShareDialog: React.FC<{
                 <div className="w-32"><SelectMenu placeholder="Choose" title="Access" value={s.role} onChange={v => setRole(s.user_id, v as ShareRole)} options={ROLE_OPTIONS} /></div>
                 <button type="button" onClick={() => setRole(s.user_id, null)} disabled={busy === s.user_id} title="Remove access" aria-label={`Remove ${adminName(s.user_id, admins, me)}`}
                   className="flex h-9 w-9 items-center justify-center rounded-xl text-gray-500 ring-1 ring-inset ring-white/10 transition hover:bg-rose-500/10 hover:text-rose-300">
-                  <Svg d={ICONS.close} className="h-3.5 w-3.5" />
+                  <Ico i={I.close} className="h-3.5 w-3.5" />
                 </button>
               </div>
             ) : <span className="text-xs font-semibold text-gray-400">{s.role === 'editor' ? 'Can edit' : 'Can view'}</span>}
@@ -372,7 +373,7 @@ export const ShareDialog: React.FC<{
       <div className="mt-5 rounded-2xl bg-white/[0.03] p-4 ring-1 ring-inset ring-white/[0.07] light:bg-gray-950">
         <div className="flex items-center gap-3">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-400/10 text-emerald-300 ring-1 ring-inset ring-emerald-400/25">
-            <Svg d={team ? I.globe : I.lock} className="h-4 w-4" />
+            <Ico i={team ? I.globe : I.lock} className="h-4 w-4" />
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-white">Admin team</p>
@@ -387,7 +388,7 @@ export const ShareDialog: React.FC<{
       {item.kind === 'file' && canManage && (
         <div className="mt-3 rounded-2xl bg-white/[0.03] p-4 ring-1 ring-inset ring-white/[0.07] light:bg-gray-950">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-400/10 text-sky-300 ring-1 ring-inset ring-sky-400/25"><Svg d={I.link} className="h-4 w-4" /></span>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-400/10 text-sky-300 ring-1 ring-inset ring-sky-400/25"><Ico i={I.link} className="h-4 w-4" /></span>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold text-white">Download link</p>
               <p className="text-xs text-gray-500">For people outside Atlas — anyone with it can download until it expires</p>
@@ -399,7 +400,7 @@ export const ShareDialog: React.FC<{
             <div className="mt-3 flex items-center gap-2">
               <input readOnly value={link.url} onFocus={e => e.currentTarget.select()} className={`${inputCls} h-10 font-mono text-[11px]`} aria-label="Download link" />
               <button type="button" onClick={copy} className={`${copied ? secondaryBtn : primaryBtn} h-10 shrink-0 px-3.5 text-xs`}>
-                <Svg d={copied ? ICONS.check : I.copy} className="h-3.5 w-3.5" />{copied ? 'Copied' : 'Copy'}
+                <Ico i={copied ? I.check : I.copy} className="h-3.5 w-3.5" />{copied ? 'Copied' : 'Copy'}
               </button>
             </div>
           )}

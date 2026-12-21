@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ICONS, PageHeader, Svg, primaryBtn, secondaryBtn } from '../../../../../components/ui/admin';
+import { PageHeader, primaryBtn, secondaryBtn } from '../../../../../components/ui/admin';
 import { AdminAvatar, AvatarStack, FileGlyph, I, MenuItems, StarSolid, Toast, useMenu } from './FileParts';
+import { Ico, IconComp } from './icons';
 import { ConfirmDialog, MoveDialog, NameDialog, ShareDialog } from './FileDialogs';
 import FilePreview from './FilePreview';
 import DetailsPanel from './DetailsPanel';
@@ -17,12 +18,12 @@ type Section = 'mine' | 'shared' | 'recent' | 'starred' | 'trash';
 type SortKey = 'name' | 'updated' | 'size' | 'type';
 type View = 'grid' | 'list';
 
-const SECTIONS: { id: Section; label: string; icon: string }[] = [
+const SECTIONS: { id: Section; label: string; icon: IconComp }[] = [
   { id: 'mine', label: 'My files', icon: I.home },
   { id: 'shared', label: 'Shared with me', icon: I.share },
   { id: 'recent', label: 'Recent', icon: I.clock },
   { id: 'starred', label: 'Starred', icon: I.star },
-  { id: 'trash', label: 'Trash', icon: ICONS.trash },
+  { id: 'trash', label: 'Trash', icon: I.trash },
 ];
 
 const SEEN_KEY = 'atlas-files-shared-seen';
@@ -70,11 +71,15 @@ const FilesPage: React.FC = () => {
   const folderInput = useRef<HTMLInputElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const menu = useMenu();
-  const coarse = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
+  const busyOps = useRef(0);
+  const loadSeq = useRef(0);
 
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
     try {
       const next = await filesApi.load();
+      // Skip results that are already out of date: a newer refresh is coming, or a change is still on its way to the server.
+      if (seq !== loadSeq.current || busyOps.current > 0) return;
       setData(next);
       setSetupNeeded(false);
       setLoadError(null);
@@ -173,6 +178,7 @@ const FilesPage: React.FC = () => {
   // Where uploads / new folders go from the current screen.
   const uploadTarget = useMemo(() => {
     if (!searching && currentFolder && (section === 'mine' || section === 'shared')) {
+      if (currentFolder.id.startsWith('pending-')) return { id: null, label: currentFolder.name, ok: false };
       return currentFolder.role !== 'viewer' ? { id: currentFolder.id as string | null, label: currentFolder.name, ok: true } : { id: null, label: currentFolder.name, ok: false };
     }
     return { id: null, label: 'My files', ok: true };
@@ -212,20 +218,56 @@ const FilesPage: React.FC = () => {
     setSearch('');
   };
   const open = (item: FileItem) => {
+    if (item.id.startsWith('pending-') && item.kind === 'folder') { setFolderId(item.id); setSection('mine'); return; }
     if (item.in_trash) return setDetails(item);
     if (item.kind === 'folder') openFolder(item);
     else setPreview(item);
   };
 
-  const run = async (work: () => Promise<unknown>, success?: string, action?: { label: string; run: () => void }) => {
-    try {
-      await work();
-      await load();
-      if (success) say(success, 'ok', action);
-    } catch (err) {
-      say(messageOf(err), 'error');
-      load();
-    }
+  /** Change items on screen right away; the server result replaces this on the next refresh. */
+  const patch = (ids: string[], change: (i: FileItem) => Partial<FileItem>) => {
+    const set = new Set(ids);
+    setData(d => d && { ...d, items: d.items.map(i => (set.has(i.id) ? { ...i, ...change(i) } : i)) });
+  };
+  /** Items below these folders, so trashing or moving a folder updates its contents too. */
+  const withDescendants = (ids: string[]) => {
+    const out = new Set(ids);
+    let grew = true;
+    while (grew) { grew = false; for (const i of items) if (i.parent_id && out.has(i.parent_id) && !out.has(i.id)) { out.add(i.id); grew = true; } }
+    return [...out];
+  };
+
+  // Optimistic: the screen updates first, the server confirms in the background,
+  // and anything it rejects is put back with an error message.
+  const run = (work: () => Promise<unknown>, success?: string, action?: { label: string; run: () => void }, optimistic?: () => void) => {
+    optimistic?.();
+    if (success) say(success, 'ok', action);
+    busyOps.current++;
+    const done = () => { busyOps.current--; load(); };
+    return work().then(done, err => { say(messageOf(err), 'error'); done(); });
+  };
+
+  const createFolder = (name: string, color: string | null) => {
+    const parent = uploadTarget.ok ? uploadTarget.id : null;
+    const taken = new Set(live.filter(i => i.parent_id === parent && (parent || i.owner_id === me)).map(i => i.name.toLowerCase()));
+    let finalName = name;
+    for (let n = 2; taken.has(finalName.toLowerCase()); n++) finalName = `${name} (${n})`;
+    const now = new Date().toISOString();
+    const tempId = `pending-${Date.now()}`;
+    const temp: FileItem = {
+      id: tempId, kind: 'folder', name: finalName, parent_id: parent, owner_id: me, mime_type: null, size_bytes: 0, description: '',
+      color, team_access: null, trashed_at: null, trashed_by: null, created_at: now, updated_at: now, role: 'owner', in_trash: false,
+    } as FileItem;
+    setData(d => d && { ...d, items: [...d.items, temp] });
+    say(`Created "${finalName}"`);
+    busyOps.current++;
+    filesApi.createFolder(name, parent, color).finally(() => { busyOps.current--; }).then(
+      real => {
+        setData(d => d && { ...d, items: d.items.map(i => (i.id === tempId ? { ...real, role: 'owner', in_trash: false } : i)) });
+        setFolderId(f => (f === tempId ? real.id : f));
+      },
+      err => { setData(d => d && { ...d, items: d.items.filter(i => i.id !== tempId) }); say(messageOf(err), 'error'); },
+    );
   };
 
   const download = async (list: FileItem[]) => {
@@ -249,19 +291,28 @@ const FilesPage: React.FC = () => {
     Promise.all(list.map(i => filesApi.star(i.id, makeStarred))).catch(err => { say(messageOf(err), 'error'); load(); });
   };
 
-  const moveTo = (ids: string[], parentId: string | null, label: string) =>
-    run(() => filesApi.move(ids, parentId), `Moved ${ids.length === 1 ? `"${byId.get(ids[0])?.name}"` : `${ids.length} items`} to ${label}`);
+  const moveTo = (ids: string[], parentId: string | null, label: string) => {
+    setSelected(new Set());
+    return run(() => filesApi.move(ids, parentId), `Moved ${ids.length === 1 ? `"${byId.get(ids[0])?.name}"` : `${ids.length} items`} to ${label}`, undefined,
+      () => patch(ids, () => ({ parent_id: parentId, updated_at: new Date().toISOString() })));
+  };
 
   const trash = (list: FileItem[]) => {
     const ids = list.map(i => i.id);
+    const now = new Date().toISOString();
+    const below = withDescendants(ids).filter(id => !ids.includes(id));
     return run(() => filesApi.trash(ids), `${ids.length === 1 ? `"${list[0].name}"` : `${ids.length} items`} moved to the trash`, {
-      label: 'Undo', run: () => run(() => filesApi.restore(ids), 'Restored'),
-    });
+      label: 'Undo', run: () => restore(ids.map(id => byId.get(id)!).filter(Boolean), 'Restored'),
+    }, () => { patch(ids, () => ({ trashed_at: now, trashed_by: me, in_trash: true })); patch(below, () => ({ in_trash: true })); });
   };
 
-  const restore = (list: FileItem[]) => run(() => filesApi.restore(list.map(i => i.id)), `Restored ${list.length === 1 ? `"${list[0].name}"` : `${list.length} items`}`);
+  const restore = (list: FileItem[], message?: string) => {
+    const ids = list.map(i => i.id);
+    return run(() => filesApi.restore(ids), message || `Restored ${list.length === 1 ? `"${list[0].name}"` : `${list.length} items`}`, undefined,
+      () => { patch(ids, () => ({ trashed_at: null, trashed_by: null, in_trash: false })); patch(withDescendants(ids), i => (i.trashed_at ? {} : { in_trash: false })); setSelected(new Set()); });
+  };
 
-  const copy = (item: FileItem) => run(() => filesApi.copy(item.id), `Made a copy of "${item.name}"`);
+  const copy = (item: FileItem) => run(() => filesApi.copy(item.id), `Copying "${item.name}"…`);
 
   const startUpload = (picked: ReturnType<typeof filesFromInput>) => {
     if (!picked.length || !data) return;
@@ -276,7 +327,7 @@ const FilesPage: React.FC = () => {
         { label: 'Restore', icon: I.restore, onSelect: () => restore([item]), disabled: !canRestore },
         { label: 'Details', icon: I.info, onSelect: () => setDetails(item) },
         'divider',
-        { label: 'Delete forever', icon: ICONS.trash, tone: 'danger', onSelect: () => setDialog({ kind: 'delete', items: [item] }), disabled: item.role !== 'owner' },
+        { label: 'Delete forever', icon: I.trash, tone: 'danger', onSelect: () => setDialog({ kind: 'delete', items: [item] }), disabled: item.role !== 'owner' },
       ];
     }
     const edit = item.role !== 'viewer';
@@ -291,20 +342,20 @@ const FilesPage: React.FC = () => {
     );
     if (edit) {
       out.push(
-        { label: item.kind === 'folder' ? 'Rename & colour' : 'Rename', icon: ICONS.edit, onSelect: () => setDialog({ kind: 'rename', item }), hint: 'F2' },
+        { label: item.kind === 'folder' ? 'Rename & colour' : 'Rename', icon: I.edit, onSelect: () => setDialog({ kind: 'rename', item }), hint: 'F2' },
         { label: 'Move to…', icon: I.move, onSelect: () => setDialog({ kind: 'move', items: [item] }) },
       );
     }
     if (item.kind === 'file') out.push({ label: 'Make a copy', icon: I.copy, onSelect: () => copy(item) });
     out.push({ label: 'Details', icon: I.info, onSelect: () => setDetails(item) });
-    if (edit) out.push('divider', { label: 'Move to trash', icon: ICONS.trash, tone: 'danger', onSelect: () => setDialog({ kind: 'trash', items: [item] }), hint: 'Del' });
+    if (edit) out.push('divider', { label: 'Move to trash', icon: I.trash, tone: 'danger', onSelect: () => setDialog({ kind: 'trash', items: [item] }), hint: 'Del' });
     return out;
   };
 
   const newMenu: MenuItems = [
     { label: 'New folder', icon: I.folderPlus, onSelect: () => setDialog({ kind: 'folder' }) },
     'divider',
-    { label: 'Upload files', icon: ICONS.upload, onSelect: () => fileInput.current?.click() },
+    { label: 'Upload files', icon: I.upload, onSelect: () => fileInput.current?.click() },
     { label: 'Upload a folder', icon: I.folderUp, onSelect: () => folderInput.current?.click() },
   ];
 
@@ -312,17 +363,17 @@ const FilesPage: React.FC = () => {
   // Selection, keyboard, drag and drop
   // ---------------------------------------------------------------------------
 
+  // One click opens (folders open, files preview). Selecting is done with the tick box,
+  // or Ctrl/Cmd/Shift-click; once something is selected, clicks add to the selection.
   const onItemClick = (e: React.MouseEvent, item: FileItem) => {
-    if (coarse && !selected.size) return open(item);
+    if (!selected.size && !e.shiftKey && !e.metaKey && !e.ctrlKey) return open(item);
     const ids = listing.map(i => i.id);
     if (e.shiftKey && anchor.current && ids.includes(anchor.current)) {
       const [a, b] = [ids.indexOf(anchor.current), ids.indexOf(item.id)].sort((x, y) => x - y);
       setSelected(new Set(ids.slice(a, b + 1)));
       return;
     }
-    if (e.metaKey || e.ctrlKey || (coarse && selected.size)) {
-      setSelected(s => { const n = new Set(s); n.has(item.id) ? n.delete(item.id) : n.add(item.id); return n; });
-    } else setSelected(new Set([item.id]));
+    setSelected(s => { const n = new Set(s); n.has(item.id) ? n.delete(item.id) : n.add(item.id); return n; });
     anchor.current = item.id;
   };
   const toggleOne = (item: FileItem) => {
@@ -356,7 +407,6 @@ const FilesPage: React.FC = () => {
     draggable: !item.in_trash && item.role !== 'viewer',
     onDragStart: (e: React.DragEvent) => {
       const ids = selected.has(item.id) ? [...selected] : [item.id];
-      if (!selected.has(item.id)) setSelected(new Set([item.id]));
       e.dataTransfer.setData(DRAG_TYPE, JSON.stringify(ids));
       e.dataTransfer.effectAllowed = 'move';
     },
@@ -425,23 +475,27 @@ const FilesPage: React.FC = () => {
 
   const check = (item: FileItem, className = '') => (
     <button type="button" role="checkbox" aria-checked={selected.has(item.id)} aria-label={`Select ${item.name}`}
-      onClick={e => { e.stopPropagation(); toggleOne(item); }} onDoubleClick={e => e.stopPropagation()}
+      onClick={e => { e.stopPropagation(); toggleOne(item); }}
       className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md ring-1 ring-inset transition ${selected.has(item.id) ? 'bg-emerald-400 text-gray-950 ring-emerald-400' : 'bg-black/30 text-transparent ring-white/25 hover:ring-white/50 light:bg-paper light:ring-gray-600'} ${className}`}>
-      <Svg d={ICONS.check} className="h-3 w-3" />
+      <Ico i={I.check} className="h-3 w-3" />
     </button>
   );
 
-  const moreBtn = (item: FileItem) => (
-    <button type="button" aria-label={`Actions for ${item.name}`} onClick={e => menu.fromButton(e, itemMenu(item))} onDoubleClick={e => e.stopPropagation()}
+  const moreBtn = (item: FileItem) => item.id.startsWith('pending-') ? (
+    <span className="flex h-8 w-8 shrink-0 items-center justify-center" aria-label="Creating…">
+      <span className="h-4 w-4 animate-spin rounded-full border-2 border-emerald-400/30 border-t-emerald-400" />
+    </span>
+  ) : (
+    <button type="button" aria-label={`Actions for ${item.name}`} onClick={e => menu.fromButton(e, itemMenu(item))}
       className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-gray-400 transition hover:bg-white/[0.08] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60">
-      <Svg d={I.dots} className="h-5 w-5" />
+      <Ico i={I.dots} className="h-5 w-5" />
     </button>
   );
 
   const badges = (item: FileItem) => (
     <>
       {stars.has(item.id) && <StarSolid className="h-3.5 w-3.5 shrink-0 text-amber-300" />}
-      {isShared(item) && <span title="Shared"><Svg d={I.share} className="h-3.5 w-3.5 shrink-0 text-gray-500" /></span>}
+      {isShared(item) && <span title="Shared"><Ico i={I.share} className="h-3.5 w-3.5 shrink-0 text-gray-500" /></span>}
     </>
   );
 
@@ -457,9 +511,12 @@ const FilesPage: React.FC = () => {
 
   const commonProps = (item: FileItem) => ({
     onClick: (e: React.MouseEvent) => onItemClick(e, item),
-    onDoubleClick: () => open(item),
-    onContextMenu: (e: React.MouseEvent) => { if (!selected.has(item.id)) setSelected(new Set([item.id])); menu.fromPointer(e, itemMenu(item)); },
-    onKeyDown: (e: React.KeyboardEvent) => { if (e.key === ' ' && e.target === e.currentTarget) { e.preventDefault(); toggleOne(item); } },
+    onContextMenu: (e: React.MouseEvent) => { if (!item.id.startsWith('pending-')) menu.fromPointer(e, itemMenu(item)); else e.preventDefault(); },
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.target !== e.currentTarget) return;
+      if (e.key === ' ') { e.preventDefault(); toggleOne(item); }
+      else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); open(item); }
+    },
     tabIndex: 0,
     'aria-selected': selected.has(item.id),
     ...dragProps(item),
@@ -497,7 +554,7 @@ const FilesPage: React.FC = () => {
           <div className="min-w-0 flex-1">
             <p className="truncate text-[13px] font-semibold text-white" title={item.name}>{item.name}</p>
             <p className="flex items-center gap-1 truncate text-[11px] text-gray-500">
-              {isShared(item) && <Svg d={I.share} className="h-3 w-3 shrink-0" />}
+              {isShared(item) && <Ico i={I.share} className="h-3 w-3 shrink-0" />}
               {searching || section === 'starred' || section === 'recent' ? locationOf(item) : section === 'trash' && item.trashed_at ? `Trashed ${timeAgo(item.trashed_at)}` : owner ? `${adminName(item.owner_id, admins, me)} · ${formatBytes(item.size_bytes)}` : sub(item)}
             </p>
           </div>
@@ -511,7 +568,7 @@ const FilesPage: React.FC = () => {
     <button type="button" onClick={() => setSort(s => ({ key, dir: s.key === key ? (s.dir === 1 ? -1 : 1) : key === 'name' || key === 'type' ? 1 : -1 }))}
       className={`flex items-center gap-1 text-left text-[10px] font-black uppercase tracking-[0.16em] transition hover:text-white ${sort.key === key ? 'text-gray-200' : 'text-gray-500'} ${className}`}>
       {label}
-      {sort.key === key && <Svg d={I.chevronDown} className={`h-3 w-3 transition-transform ${sort.dir === 1 ? 'rotate-180' : ''}`} />}
+      {sort.key === key && <Ico i={I.chevronDown} className={`h-3 w-3 transition-transform ${sort.dir === 1 ? 'rotate-180' : ''}`} />}
     </button>
   );
 
@@ -576,14 +633,14 @@ const FilesPage: React.FC = () => {
       ? currentFolder?.name || SECTIONS.find(s => s.id === section)!.label
       : SECTIONS.find(s => s.id === section)!.label;
 
-  const emptyText: Record<Section, { title: string; body: string; icon: string }> = {
-    mine: { title: currentFolder ? 'This folder is empty' : 'Your file space is ready', body: 'Drag files or folders here, or use New to upload.', icon: ICONS.upload },
+  const emptyText: Record<Section, { title: string; body: string; icon: IconComp }> = {
+    mine: { title: currentFolder ? 'This folder is empty' : 'Your file space is ready', body: 'Drag files or folders here, or use New to upload.', icon: I.upload },
     shared: { title: currentFolder ? 'This folder is empty' : 'Nothing shared with you yet', body: currentFolder ? (uploadTarget.ok ? 'Drag files here to add them.' : 'Files added by its owner will show here.') : 'When another admin shares a file or folder with you, it appears here.', icon: I.share },
     recent: { title: 'No recent files', body: 'Files you and other admins add or change show up here.', icon: I.clock },
     starred: { title: 'No starred items', body: 'Star files and folders you use often to find them quickly.', icon: I.star },
-    trash: { title: 'Trash is empty', body: `Items in the trash are deleted for good after ${data?.trash_days || 30} days.`, icon: ICONS.trash },
+    trash: { title: 'Trash is empty', body: `Items in the trash are deleted for good after ${data?.trash_days || 30} days.`, icon: I.trash },
   };
-  const empty = searching ? { title: 'No matches', body: 'Try a different name, or clear the type filter.', icon: ICONS.search } : emptyText[section];
+  const empty = searching ? { title: 'No matches', body: 'Try a different name, or clear the type filter.', icon: I.search } : emptyText[section];
 
   const bulkEdit = selectedItems.length > 0 && selectedItems.every(i => i.role !== 'viewer');
 
@@ -595,8 +652,8 @@ const FilesPage: React.FC = () => {
         subtitle="Upload, organise and share files with other admins"
         aside={
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => fileInput.current?.click()} className={`${secondaryBtn} h-11 px-4 text-sm`}><Svg d={ICONS.upload} /> Upload</button>
-            <button type="button" onClick={e => menu.fromButton(e, newMenu)} className={`${primaryBtn} h-11 px-5 text-sm`}><Svg d={ICONS.plus} /> New</button>
+            <button type="button" onClick={() => fileInput.current?.click()} className={`${secondaryBtn} h-11 px-4 text-sm`}><Ico i={I.upload} /> Upload</button>
+            <button type="button" onClick={e => menu.fromButton(e, newMenu)} className={`${primaryBtn} h-11 px-5 text-sm`}><Ico i={I.plus} /> New</button>
           </div>
         }
       />
@@ -614,7 +671,7 @@ const FilesPage: React.FC = () => {
                 <button key={s.id} type="button" onClick={() => goSection(s.id)} {...(s.id === 'mine' ? dropProps(null, 'My files', '__root') : {})}
                   aria-current={active ? 'page' : undefined}
                   className={`relative flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${dropTarget === '__root' && s.id === 'mine' ? 'bg-emerald-400/15 text-white ring-2 ring-emerald-400' : active ? 'bg-emerald-400/10 text-emerald-200 ring-1 ring-inset ring-emerald-400/25 light:bg-brand-pale light:text-brand-deep' : 'text-gray-400 hover:bg-white/[0.04] hover:text-white light:hover:bg-gray-950'}`}>
-                  <Svg d={s.icon} className="h-[18px] w-[18px]" />
+                  <Ico i={s.icon} className="h-[18px] w-[18px]" />
                   <span className="flex-1 text-left">{s.label}</span>
                   {count > 0 && <span className={`min-w-[1.25rem] rounded-full px-1.5 text-center text-[10px] font-black leading-5 ${s.id === 'shared' ? 'bg-emerald-400 text-gray-950' : 'bg-white/10 text-gray-300'}`}>{count}</span>}
                 </button>
@@ -651,11 +708,11 @@ const FilesPage: React.FC = () => {
           {/* Toolbar */}
           <div className="flex flex-wrap items-center gap-3">
             <div className="relative min-w-0 flex-[1_1_14rem]">
-              <Svg d={ICONS.search} className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
+              <Ico i={I.search} className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
               <input ref={searchRef} value={search} onChange={e => setSearch(e.target.value)} placeholder={section === 'trash' ? 'Search the trash' : 'Search all files and folders'}
                 className="h-11 w-full rounded-xl bg-black/25 pl-10 pr-16 text-sm text-white placeholder-gray-500 outline-none ring-1 ring-inset ring-white/10 transition focus:ring-2 focus:ring-emerald-400/50 light:bg-paper light:ring-field-line/40" aria-label="Search files" />
               {search
-                ? <button type="button" onClick={() => setSearch('')} aria-label="Clear search" className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-gray-400 hover:bg-white/10 hover:text-white"><Svg d={ICONS.close} className="h-3.5 w-3.5" /></button>
+                ? <button type="button" onClick={() => setSearch('')} aria-label="Clear search" className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-gray-400 hover:bg-white/10 hover:text-white"><Ico i={I.close} className="h-3.5 w-3.5" /></button>
                 : <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-semibold text-gray-500 ring-1 ring-inset ring-white/10">/</kbd>}
             </div>
             <button type="button" onClick={e => menu.fromButton(e, [
@@ -664,14 +721,14 @@ const FilesPage: React.FC = () => {
               'divider',
               { label: sort.dir === 1 ? 'Ascending' : 'Descending', icon: I.chevronDown, onSelect: () => setSort(s => ({ ...s, dir: s.dir === 1 ? -1 : 1 })) },
             ])} disabled={section === 'recent' && !searching} className={`${secondaryBtn} h-11 px-3.5 text-xs`}>
-              <Svg d="M3 7.5L7.5 3m0 0L12 7.5M7.5 3v13.5m13.5 0L16.5 21m0 0L12 16.5m4.5 4.5V7.5" />
+              <Ico i={I.sort} />
               <span className="hidden sm:inline">{({ name: 'Name', updated: 'Modified', size: 'Size', type: 'Type' } as Record<SortKey, string>)[sort.key]}</span>
             </button>
             <div className="flex rounded-xl bg-black/25 p-1 ring-1 ring-inset ring-white/10 light:bg-gray-950 light:ring-gray-700" role="group" aria-label="Layout">
               {(['grid', 'list'] as View[]).map(v => (
                 <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v} aria-label={v === 'grid' ? 'Grid view' : 'List view'}
                   className={`flex h-9 w-9 items-center justify-center rounded-lg transition ${view === v ? 'bg-white/10 text-white shadow light:bg-paper' : 'text-gray-500 hover:text-white'}`}>
-                  <Svg d={v === 'grid' ? I.grid : I.list} />
+                  <Ico i={v === 'grid' ? I.grid : I.list} />
                 </button>
               ))}
             </div>
@@ -697,10 +754,10 @@ const FilesPage: React.FC = () => {
                 </button>
                 {trail.map((f, i) => (
                   <React.Fragment key={f.id}>
-                    <Svg d={I.chevronRight} className="h-3.5 w-3.5 text-gray-600" />
+                    <Ico i={I.chevronRight} className="h-3.5 w-3.5 text-gray-600" />
                     {i === trail.length - 1 ? (
                       <button type="button" onClick={e => menu.fromButton(e, itemMenu(f))} className="flex items-center gap-1 rounded-lg px-2 py-1 text-lg font-bold text-white transition hover:bg-white/[0.06]">
-                        {f.name}<Svg d={I.chevronDown} className="h-4 w-4 text-gray-500" />
+                        {f.name}<Ico i={I.chevronDown} className="h-4 w-4 text-gray-500" />
                       </button>
                     ) : (
                       <button type="button" onClick={() => setFolderId(f.id)} {...dropProps(f, f.name, `crumb-${f.id}`)}
@@ -724,20 +781,20 @@ const FilesPage: React.FC = () => {
             {/* Selection bar */}
             {selectedItems.length > 0 && (
               <div className="absolute inset-0 z-20 flex items-center gap-2 overflow-x-auto rounded-2xl bg-atlas-raised px-3 py-1.5 shadow-[inset_0_0_0_100px_rgba(16,185,129,0.08)] ring-1 ring-inset ring-emerald-400/40 animate-menu-in light:bg-brand-pale light:shadow-none">
-                <button type="button" onClick={() => setSelected(new Set())} aria-label="Clear selection" className="flex h-8 w-8 items-center justify-center rounded-lg text-emerald-200 hover:bg-emerald-400/15 light:text-brand-deep"><Svg d={ICONS.close} /></button>
+                <button type="button" onClick={() => setSelected(new Set())} aria-label="Clear selection" className="flex h-8 w-8 items-center justify-center rounded-lg text-emerald-200 hover:bg-emerald-400/15 light:text-brand-deep"><Ico i={I.close} /></button>
                 <span className="mr-auto text-sm font-bold text-emerald-100 light:text-brand-deep">{selectedItems.length} selected</span>
                 {section === 'trash' ? (
                   <>
-                    <button type="button" onClick={() => restore(selectedItems)} className={`${secondaryBtn} h-9 px-3 text-xs`}><Svg d={I.restore} /> Restore</button>
-                    <button type="button" disabled={!selectedItems.every(i => i.role === 'owner')} onClick={() => setDialog({ kind: 'delete', items: selectedItems })} className={`${secondaryBtn} h-9 px-3 text-xs text-rose-300`}><Svg d={ICONS.trash} /> Delete forever</button>
+                    <button type="button" onClick={() => restore(selectedItems)} className={`${secondaryBtn} h-9 px-3 text-xs`}><Ico i={I.restore} /> Restore</button>
+                    <button type="button" disabled={!selectedItems.every(i => i.role === 'owner')} onClick={() => setDialog({ kind: 'delete', items: selectedItems })} className={`${secondaryBtn} h-9 px-3 text-xs text-rose-300`}><Ico i={I.trash} /> Delete forever</button>
                   </>
                 ) : (
                   <>
-                    {selectedItems.some(i => i.kind === 'file') && <button type="button" onClick={() => download(selectedItems)} className={`${secondaryBtn} h-9 px-3 text-xs`}><Svg d={I.download} /><span className="hidden sm:inline">Download</span></button>}
-                    {selectedItems.length === 1 && <button type="button" onClick={() => setDialog({ kind: 'share', item: selectedItems[0] })} className={`${secondaryBtn} h-9 px-3 text-xs`}><Svg d={I.userPlus} /><span className="hidden sm:inline">Share</span></button>}
-                    <button type="button" onClick={() => toggleStar(selectedItems)} className={`${secondaryBtn} h-9 px-3 text-xs`}><Svg d={I.star} /><span className="hidden sm:inline">{selectedItems.every(i => stars.has(i.id)) ? 'Unstar' : 'Star'}</span></button>
-                    {bulkEdit && <button type="button" onClick={() => setDialog({ kind: 'move', items: selectedItems })} className={`${secondaryBtn} h-9 px-3 text-xs`}><Svg d={I.move} /><span className="hidden sm:inline">Move</span></button>}
-                    {bulkEdit && <button type="button" onClick={() => setDialog({ kind: 'trash', items: selectedItems })} className={`${secondaryBtn} h-9 px-3 text-xs text-rose-300`}><Svg d={ICONS.trash} /><span className="hidden sm:inline">Trash</span></button>}
+                    {selectedItems.some(i => i.kind === 'file') && <button type="button" onClick={() => download(selectedItems)} className={`${secondaryBtn} h-9 px-3 text-xs`}><Ico i={I.download} /><span className="hidden sm:inline">Download</span></button>}
+                    {selectedItems.length === 1 && <button type="button" onClick={() => setDialog({ kind: 'share', item: selectedItems[0] })} className={`${secondaryBtn} h-9 px-3 text-xs`}><Ico i={I.userPlus} /><span className="hidden sm:inline">Share</span></button>}
+                    <button type="button" onClick={() => toggleStar(selectedItems)} className={`${secondaryBtn} h-9 px-3 text-xs`}><Ico i={I.star} /><span className="hidden sm:inline">{selectedItems.every(i => stars.has(i.id)) ? 'Unstar' : 'Star'}</span></button>
+                    {bulkEdit && <button type="button" onClick={() => setDialog({ kind: 'move', items: selectedItems })} className={`${secondaryBtn} h-9 px-3 text-xs`}><Ico i={I.move} /><span className="hidden sm:inline">Move</span></button>}
+                    {bulkEdit && <button type="button" onClick={() => setDialog({ kind: 'trash', items: selectedItems })} className={`${secondaryBtn} h-9 px-3 text-xs text-rose-300`}><Ico i={I.trash} /><span className="hidden sm:inline">Trash</span></button>}
                   </>
                 )}
               </div>
@@ -761,14 +818,14 @@ const FilesPage: React.FC = () => {
               <div className="flex flex-col items-center px-6 py-16 text-center">
                 <span className="relative mb-5 flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-emerald-400/20 to-emerald-600/5 text-emerald-300 ring-1 ring-inset ring-emerald-400/25">
                   <span className="absolute inset-0 rounded-3xl bg-emerald-400/10 blur-2xl" />
-                  <Svg d={empty.icon} className="relative h-9 w-9" />
+                  <Ico i={empty.icon} className="relative h-9 w-9" />
                 </span>
                 <p className="text-base font-bold text-white">{empty.title}</p>
                 <p className="mt-1 max-w-sm text-sm text-gray-500">{empty.body}</p>
                 {!searching && section === 'mine' && (
                   <div className="mt-5 flex gap-2">
-                    <button type="button" onClick={() => fileInput.current?.click()} className={`${primaryBtn} px-5 py-2.5 text-sm`}><Svg d={ICONS.upload} /> Upload files</button>
-                    <button type="button" onClick={() => setDialog({ kind: 'folder' })} className={`${secondaryBtn} px-4 py-2.5 text-sm`}><Svg d={I.folderPlus} /> New folder</button>
+                    <button type="button" onClick={() => fileInput.current?.click()} className={`${primaryBtn} px-5 py-2.5 text-sm`}><Ico i={I.upload} /> Upload files</button>
+                    <button type="button" onClick={() => setDialog({ kind: 'folder' })} className={`${secondaryBtn} px-4 py-2.5 text-sm`}><Ico i={I.folderPlus} /> New folder</button>
                   </div>
                 )}
               </div>
@@ -806,7 +863,7 @@ const FilesPage: React.FC = () => {
           {dropping && (
             <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center rounded-3xl bg-emerald-400/[0.08] ring-2 ring-inset ring-emerald-400 backdrop-blur-[2px] animate-fade-in">
               <div className="flex flex-col items-center gap-3 rounded-3xl bg-gray-950/90 px-10 py-8 text-center shadow-2xl ring-1 ring-emerald-400/40 light:bg-paper">
-                <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-400 text-gray-950 animate-bounce"><Svg d={ICONS.upload} className="h-7 w-7" /></span>
+                <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-400 text-gray-950 animate-bounce"><Ico i={I.upload} className="h-7 w-7" /></span>
                 <p className="text-base font-bold text-white">{uploadTarget.ok ? `Drop to upload to ${uploadTarget.label}` : `You can only view ${uploadTarget.label}`}</p>
                 <p className="text-xs text-gray-400">Files and whole folders · up to {formatBytes(data?.usage.max_file_bytes || 0)} each</p>
               </div>
@@ -847,27 +904,23 @@ const FilesPage: React.FC = () => {
       )}
 
       {dialog?.kind === 'folder' && (
-        <NameDialog title="New folder" subtitle={`In ${uploadTarget.ok ? uploadTarget.label : 'My files'}`} icon={I.folderPlus} initial="Untitled folder" confirmLabel="Create" withColor
-          onSubmit={async (name, color) => { await filesApi.createFolder(name, uploadTarget.ok ? uploadTarget.id : null, color); await load(); say(`Created "${name}"`); }}
+        <NameDialog title="New folder" subtitle={`In ${uploadTarget.ok ? uploadTarget.label : 'My files'}`} icon={<Ico i={I.folderPlus} className="h-5 w-5" />} initial="Untitled folder" confirmLabel="Create" withColor
+          onSubmit={async (name, color) => createFolder(name, color)}
           onClose={() => setDialog(null)} />
       )}
       {dialog?.kind === 'rename' && (
-        <NameDialog title={dialog.item.kind === 'folder' ? 'Rename folder' : 'Rename file'} icon={ICONS.edit} initial={dialog.item.name} confirmLabel="Save"
+        <NameDialog title={dialog.item.kind === 'folder' ? 'Rename folder' : 'Rename file'} icon={<Ico i={I.edit} className="h-5 w-5" />} initial={dialog.item.name} confirmLabel="Save"
           withColor={dialog.item.kind === 'folder'} initialColor={dialog.item.color} selectBase={dialog.item.kind === 'file'}
           onSubmit={async (name, color) => {
-            await filesApi.update(dialog.item.id, dialog.item.kind === 'folder' ? { name, color } : { name });
-            await load();
+            const item = dialog.item;
+            const changes = item.kind === 'folder' ? { name, color } : { name };
+            run(() => filesApi.update(item.id, changes), undefined, undefined, () => patch([item.id], () => ({ ...changes, updated_at: new Date().toISOString() })));
           }}
           onClose={() => setDialog(null)} />
       )}
       {dialog?.kind === 'move' && (
         <MoveDialog moving={dialog.items} items={items} me={me}
-          onMove={async parentId => {
-            await filesApi.move(dialog.items.map(i => i.id), parentId);
-            await load();
-            setSelected(new Set());
-            say(`Moved to ${parentId ? byId.get(parentId)?.name : 'My files'}`);
-          }}
+          onMove={async parentId => { moveTo(dialog.items.map(i => i.id), parentId, parentId ? byId.get(parentId)?.name || 'folder' : 'My files'); }}
           onClose={() => setDialog(null)} />
       )}
       {dialog?.kind === 'share' && byId.get(dialog.item.id) && (() => {
@@ -888,7 +941,7 @@ const FilesPage: React.FC = () => {
             <p className="mt-2 text-gray-500">You can restore it from Trash for {data?.trash_days || 30} days.</p>
           </>}
           confirmLabel="Move to trash"
-          onConfirm={async () => { await trash(dialog.items); setSelected(new Set()); }}
+          onConfirm={async () => { trash(dialog.items); setSelected(new Set()); }}
           onClose={() => setDialog(null)} />
       )}
       {dialog?.kind === 'delete' && (
@@ -896,14 +949,22 @@ const FilesPage: React.FC = () => {
           title={dialog.items.length === 1 ? `Delete "${dialog.items[0].name}" forever?` : `Delete ${dialog.items.length} items forever?`}
           body={<p>This can't be undone. {dialog.items.some(i => i.kind === 'folder') ? 'Folders are deleted with everything inside them.' : ''}</p>}
           confirmLabel="Delete forever"
-          onConfirm={async () => { await filesApi.remove(dialog.items.map(i => i.id)); await load(); setSelected(new Set()); say('Deleted for good'); }}
+          onConfirm={async () => {
+            const ids = withDescendants(dialog.items.map(i => i.id));
+            setSelected(new Set());
+            run(() => filesApi.remove(dialog.items.map(i => i.id)), 'Deleted for good', undefined,
+              () => setData(d => d && { ...d, items: d.items.filter(i => !ids.includes(i.id)) }));
+          }}
           onClose={() => setDialog(null)} />
       )}
       {dialog?.kind === 'empty' && (
         <ConfirmDialog danger title="Empty the trash?"
           body={<p>Everything you own in the trash is deleted for good. This can't be undone.</p>}
           confirmLabel="Empty trash"
-          onConfirm={async () => { const n = await filesApi.emptyTrash(); await load(); say(`Deleted ${n} item${n === 1 ? '' : 's'} for good`); }}
+          onConfirm={async () => {
+            const gone = withDescendants(items.filter(i => i.trashed_at && i.role === 'owner').map(i => i.id));
+            run(() => filesApi.emptyTrash(), 'Trash emptied', undefined, () => setData(d => d && { ...d, items: d.items.filter(i => !gone.includes(i.id)) }));
+          }}
           onClose={() => setDialog(null)} />
       )}
     </div>

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import ModalPortal from '../../../../../components/ModalPortal';
-import { ICONS, Svg } from '../../../../../components/ui/admin';
 import { FileGlyph, I } from './FileParts';
+import { Ico } from './icons';
 import { FileItem, filesApi, formatBytes, messageOf, uploadFile } from './fileModel';
 
 // Upload queue (3 at a time, straight to storage) and the progress tray in the corner.
@@ -163,17 +163,17 @@ export const UploadTray: React.FC<{ uploads: ReturnType<typeof useUploads> }> = 
       <div className="fixed bottom-4 right-4 z-[70] w-[min(380px,calc(100vw-2rem))] overflow-hidden rounded-2xl bg-atlas-raised/95 shadow-[0_30px_70px_-20px_rgb(var(--shadow-rgb)/calc(0.95*var(--shadow-k)))] ring-1 ring-white/10 backdrop-blur-xl animate-rise-in light:bg-paper light:ring-gray-700">
         <div className="flex items-center gap-3 px-4 py-3">
           <span className={`flex h-9 w-9 items-center justify-center rounded-xl ring-1 ring-inset ${failed && !busy ? 'bg-rose-500/10 text-rose-300 ring-rose-400/30' : 'bg-emerald-400/10 text-emerald-300 ring-emerald-400/30'}`}>
-            {busy ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-emerald-400/30 border-t-emerald-400" /> : <Svg d={failed ? ICONS.warning : ICONS.check} />}
+            {busy ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-emerald-400/30 border-t-emerald-400" /> : <Ico i={failed ? I.warning : I.check} className="h-4 w-4" />}
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-bold text-white">{title}</p>
             <p className="text-[11px] text-gray-500">{busy ? `${pct}% · ${formatBytes(sentBytes)} of ${formatBytes(totalBytes)}` : 'Files are in place'}</p>
           </div>
           <button type="button" onClick={() => setOpen(o => !o)} aria-label={open ? 'Collapse' : 'Expand'} className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 hover:bg-white/[0.06] hover:text-white">
-            <Svg d={I.chevronDown} className={`h-4 w-4 transition-transform ${open ? '' : 'rotate-180'}`} />
+            <Ico i={I.chevronDown} className={`h-4 w-4 transition-transform ${open ? '' : 'rotate-180'}`} />
           </button>
           <button type="button" onClick={busy ? cancelAll : clear} aria-label={busy ? 'Cancel all uploads' : 'Close'} title={busy ? 'Cancel all' : 'Close'} className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 hover:bg-white/[0.06] hover:text-white">
-            <Svg d={ICONS.close} className="h-4 w-4" />
+            <Ico i={I.close} className="h-4 w-4" />
           </button>
         </div>
         {busy && <div className="h-0.5 bg-white/[0.06]"><div className="h-full bg-gradient-to-r from-emerald-500 to-emerald-300 transition-[width] duration-300" style={{ width: `${pct}%` }} /></div>}
@@ -194,11 +194,11 @@ export const UploadTray: React.FC<{ uploads: ReturnType<typeof useUploads> }> = 
                     </p>
                   )}
                 </div>
-                {job.status === 'done' && <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-400 text-gray-950"><Svg d={ICONS.check} className="h-3.5 w-3.5" /></span>}
+                {job.status === 'done' && <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-400 text-gray-950"><Ico i={I.check} className="h-3.5 w-3.5" /></span>}
                 {job.status === 'error' && <button type="button" onClick={() => retry(job.id)} className="rounded-lg px-2 py-1 text-xs font-bold text-emerald-300 hover:bg-emerald-400/10">Retry</button>}
                 {(job.status === 'uploading' || job.status === 'queued') && (
                   <button type="button" onClick={() => cancel(job.id)} aria-label={`Cancel ${job.file.name}`} className="flex h-7 w-7 items-center justify-center rounded-lg text-gray-500 hover:bg-white/[0.06] hover:text-white">
-                    <Svg d={ICONS.close} className="h-3.5 w-3.5" />
+                    <Ico i={I.close} className="h-3.5 w-3.5" />
                   </button>
                 )}
               </li>

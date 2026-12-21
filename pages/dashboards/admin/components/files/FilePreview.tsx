@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import ModalPortal from '../../../../../components/ModalPortal';
-import { ICONS, Svg, primaryBtn } from '../../../../../components/ui/admin';
+import { primaryBtn } from '../../../../../components/ui/admin';
 import { FileGlyph, I } from './FileParts';
+import { Ico } from './icons';
 import { CATEGORY_META, FileItem, categoryOf, filesApi, formatBytes, messageOf, previewKind, timeAgo } from './fileModel';
 
 // Full-screen viewer: images (zoom), PDFs, video, audio and text; ← → move between files.
@@ -81,7 +82,7 @@ export const FilePreview: React.FC<{
           <p className="mt-1 text-sm text-gray-400">{CATEGORY_META[categoryOf(item)].label} · {formatBytes(item.size_bytes)}</p>
         </div>
         <p className="max-w-sm text-sm text-gray-400">This type of file can't be shown here. Download it to open it on your computer.</p>
-        <button type="button" onClick={() => onDownload(item)} className={`${primaryBtn} px-5 py-2.5 text-sm`}><Svg d={I.download} /> Download</button>
+        <button type="button" onClick={() => onDownload(item)} className={`${primaryBtn} px-5 py-2.5 text-sm`}><Ico i={I.download} /> Download</button>
       </div>
     );
   } else if (!url) body = <span className="h-8 w-8 animate-spin rounded-full border-2 border-white/20 border-t-emerald-400" />;
@@ -116,21 +117,21 @@ export const FilePreview: React.FC<{
           </div>
           {kind === 'image' && url && (
             <div className="hidden items-center gap-1 sm:flex">
-              <button type="button" onClick={() => setZoom(z => Math.max(0.5, z - 0.25))} className={headBtn} aria-label="Zoom out"><Svg d={I.zoomOut} /></button>
+              <button type="button" onClick={() => setZoom(z => Math.max(0.5, z - 0.25))} className={headBtn} aria-label="Zoom out"><Ico i={I.zoomOut} /></button>
               <span className="w-12 text-center text-xs font-semibold tabular-nums text-gray-300">{Math.round(zoom * 100)}%</span>
-              <button type="button" onClick={() => setZoom(z => Math.min(4, z + 0.25))} className={headBtn} aria-label="Zoom in"><Svg d={I.zoomIn} /></button>
+              <button type="button" onClick={() => setZoom(z => Math.min(4, z + 0.25))} className={headBtn} aria-label="Zoom in"><Ico i={I.zoomIn} /></button>
             </div>
           )}
-          {url && <a href={url} target="_blank" rel="noopener noreferrer" className={`${headBtn} hidden sm:flex`} title="Open in a new tab"><Svg d={I.external} /></a>}
-          <button type="button" onClick={() => onDetails(item)} className={headBtn} title="Details"><Svg d={I.info} /><span className="hidden md:inline">Details</span></button>
-          {onShare && <button type="button" onClick={() => onShare(item)} className={headBtn} title="Share"><Svg d={I.userPlus} /><span className="hidden md:inline">Share</span></button>}
-          <button type="button" onClick={() => onDownload(item)} className={headBtn} title="Download"><Svg d={I.download} /><span className="hidden md:inline">Download</span></button>
-          <button type="button" onClick={onClose} className={headBtn} aria-label="Close preview"><Svg d={ICONS.close} /></button>
+          {url && <a href={url} target="_blank" rel="noopener noreferrer" className={`${headBtn} hidden sm:flex`} title="Open in a new tab"><Ico i={I.external} /></a>}
+          <button type="button" onClick={() => onDetails(item)} className={headBtn} title="Details"><Ico i={I.info} /><span className="hidden md:inline">Details</span></button>
+          {onShare && <button type="button" onClick={() => onShare(item)} className={headBtn} title="Share"><Ico i={I.userPlus} /><span className="hidden md:inline">Share</span></button>}
+          <button type="button" onClick={() => onDownload(item)} className={headBtn} title="Download"><Ico i={I.download} /><span className="hidden md:inline">Download</span></button>
+          <button type="button" onClick={onClose} className={headBtn} aria-label="Close preview"><Ico i={I.close} /></button>
         </header>
         <div className="relative flex min-h-0 flex-1 items-center justify-center p-4 sm:p-8" onMouseDown={e => e.target === e.currentTarget && onClose()}>
-          {prev && <button type="button" onClick={() => onNavigate(prev)} className={`${arrow} left-3 sm:left-6`} aria-label={`Previous: ${prev.name}`}><Svg d={I.chevronLeft} className="h-5 w-5" /></button>}
+          {prev && <button type="button" onClick={() => onNavigate(prev)} className={`${arrow} left-3 sm:left-6`} aria-label={`Previous: ${prev.name}`}><Ico i={I.chevronLeft} className="h-5 w-5" /></button>}
           {body}
-          {next && <button type="button" onClick={() => onNavigate(next)} className={`${arrow} right-3 sm:right-6`} aria-label={`Next: ${next.name}`}><Svg d={I.chevronRight} className="h-5 w-5" /></button>}
+          {next && <button type="button" onClick={() => onNavigate(next)} className={`${arrow} right-3 sm:right-6`} aria-label={`Next: ${next.name}`}><Ico i={I.chevronRight} className="h-5 w-5" /></button>}
         </div>
       </div>
     </ModalPortal>
