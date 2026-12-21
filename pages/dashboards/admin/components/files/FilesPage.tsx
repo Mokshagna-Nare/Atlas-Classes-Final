@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PageHeader, primaryBtn, secondaryBtn } from '../../../../../components/ui/admin';
 import { AdminAvatar, AvatarStack, FileGlyph, I, MenuItems, StarSolid, Toast, useMenu } from './FileParts';
 import { Ico, IconComp } from './icons';
+import { pdfThumb } from './pdfThumbs';
 import { ConfirmDialog, MoveDialog, NameDialog, ShareDialog } from './FileDialogs';
 import FilePreview from './FilePreview';
 import DetailsPanel from './DetailsPanel';
@@ -190,6 +191,18 @@ const FilesPage: React.FC = () => {
     if (!want.length) return;
     want.forEach(i => thumbRequested.current.add(i.id));
     filesApi.urls(want.map(i => i.id)).then(urls => setThumbs(t => ({ ...t, ...urls }))).catch(() => want.forEach(i => thumbRequested.current.delete(i.id)));
+  }, [listing]);
+
+  // First-page thumbnails for PDFs on screen (drawn in the browser, cached on this device).
+  useEffect(() => {
+    const want = listing.filter(i => i.kind === 'file' && previewKind(i) === 'pdf' && !i.in_trash && i.size_bytes < 80 * 1024 * 1024 && !thumbRequested.current.has(i.id)).slice(0, 60);
+    if (!want.length) return;
+    want.forEach(i => thumbRequested.current.add(i.id));
+    let signed: Promise<Record<string, string>> | null = null; // one batch of links, only if something isn't cached
+    const urlFor = (id: string) => () => (signed ??= filesApi.urls(want.map(i => i.id))).then(u => { if (!u[id]) throw new Error('no link'); return u[id]; });
+    for (const item of want) {
+      pdfThumb(item.id, item.updated_at, urlFor(item.id)).then(url => { if (url) setThumbs(t => ({ ...t, [item.id]: url })); });
+    }
   }, [listing]);
 
   // Selection is per screen.
@@ -545,7 +558,12 @@ const FilesPage: React.FC = () => {
         {check(item, `absolute left-2.5 top-2.5 z-10 shadow ${selected.size || selected.has(item.id) ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus:opacity-100'}`)}
         <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-gradient-to-br from-white/[0.04] to-transparent light:from-gray-950 light:to-gray-900">
           {thumb
-            ? <img src={thumb} alt="" loading="lazy" className="keep-original-colors h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+            ? previewKind(item) === 'pdf'
+              ? <>
+                  <img src={thumb} alt="" loading="lazy" className="keep-original-colors absolute inset-x-4 top-4 w-[calc(100%-2rem)] rounded-t-md bg-white object-cover object-top shadow-[0_10px_30px_-10px_rgba(0,0,0,0.6)] ring-1 ring-black/10 transition-transform duration-500 group-hover:-translate-y-1" style={{ height: 'calc(100% - 1rem)' }} />
+                  <span className="absolute bottom-2 left-2 rounded-md bg-rose-500 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-white shadow">PDF</span>
+                </>
+              : <img src={thumb} alt="" loading="lazy" className="keep-original-colors h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
             : <FileGlyph item={item} size="lg" />}
           {stars.has(item.id) && <span className="absolute right-2.5 top-2.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/50 backdrop-blur"><StarSolid className="h-3.5 w-3.5 text-amber-300" /></span>}
         </div>
