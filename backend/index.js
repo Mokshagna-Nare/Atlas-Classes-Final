@@ -24,6 +24,7 @@ const corsOptions = {
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
+  maxAge: 7200, // browsers may reuse the preflight answer, saving a round trip per call
 };
 
 

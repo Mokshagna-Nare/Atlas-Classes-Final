@@ -34,6 +34,7 @@ import { warmUpQuestionsGenerator } from "./components/questionsGenerator/api";
 import { TasksProvider, useTasks } from "./components/tasks/TasksContext";
 import TasksPage from "./components/tasks/TasksPage";
 import FilesPage from "./components/files/FilesPage";
+import { prefetchFiles } from "./components/files/fileModel";
 import QuickAdd from "./components/tasks/QuickAdd";
 import TaskDrawer from "./components/tasks/TaskDrawer";
 import ProfileSettings from "./components/profile/ProfileSettings";
@@ -118,6 +119,12 @@ const AdminConsole: React.FC = () => {
   const { user, logout } = useAuth()!;
   const navigate = useNavigate();
   const { counts: taskCounts, refresh: refreshTasks } = useTasks();
+
+  // Fetch the file list once the console has settled, so Files opens straight away.
+  useEffect(() => {
+    const t = window.setTimeout(prefetchFiles, 800);
+    return () => window.clearTimeout(t);
+  }, []);
 
   // Sidebar with the open-task count on "Tasks" (red when something is overdue).
   const navGroups = useMemo(

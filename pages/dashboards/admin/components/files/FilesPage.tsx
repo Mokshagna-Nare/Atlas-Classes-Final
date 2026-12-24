@@ -2,14 +2,14 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PageHeader, primaryBtn, secondaryBtn } from '../../../../../components/ui/admin';
 import { AdminAvatar, AvatarStack, FileGlyph, I, MenuItems, StarSolid, Toast, useMenu } from './FileParts';
 import { Ico, IconComp } from './icons';
-import { pdfThumb } from './pdfThumbs';
+import { fillMissing, hasThumb, thumbOf } from './thumbs';
 import { ConfirmDialog, MoveDialog, NameDialog, ShareDialog } from './FileDialogs';
 import FilePreview from './FilePreview';
 import DetailsPanel from './DetailsPanel';
 import { UploadTray, filesFromDrop, filesFromInput, useUploads } from './UploadTray';
 import {
-  CATEGORY_META, Category, FileItem, FilesState, Share, TYPE_FILTERS, adminName, categoryOf, filesApi, formatBytes, isSetupError, messageOf,
-  previewKind, timeAgo, triggerDownload,
+  CATEGORY_META, Category, FileItem, FilesState, Share, TYPE_FILTERS, adminName, categoryOf, filesApi, firstLoad, formatBytes, isSetupError, messageOf,
+  previewKind, rememberFiles, rememberedFiles, timeAgo, triggerDownload,
 } from './fileModel';
 
 // The Files section: a private file space for admins with folders, uploads, previews,
@@ -44,8 +44,8 @@ type Dialog =
   | { kind: 'empty' };
 
 const FilesPage: React.FC = () => {
-  const [data, setData] = useState<FilesState | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState<FilesState | null>(rememberedFiles);
+  const [loading, setLoading] = useState(() => !rememberedFiles());
   const [setupNeeded, setSetupNeeded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -75,10 +75,10 @@ const FilesPage: React.FC = () => {
   const busyOps = useRef(0);
   const loadSeq = useRef(0);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (first = false) => {
     const seq = ++loadSeq.current;
     try {
-      const next = await filesApi.load();
+      const next = await (first ? firstLoad() : filesApi.load());
       // Skip results that are already out of date: a newer refresh is coming, or a change is still on its way to the server.
       if (seq !== loadSeq.current || busyOps.current > 0) return;
       setData(next);
@@ -92,11 +92,12 @@ const FilesPage: React.FC = () => {
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(true); }, [load]);
+  useEffect(() => { if (data) rememberFiles(data); }, [data]);
   useEffect(() => { try { localStorage.setItem('atlas-files-view', view); } catch { /* ignore */ } }, [view]);
 
   const say = useCallback((message: string, tone: 'ok' | 'error' = 'ok', action?: { label: string; run: () => void }) => setToast({ message, tone, action }), []);
-  const uploads = useUploads(load, useCallback((m: string) => say(m, 'error'), [say]));
+  const uploads = useUploads(useCallback(() => { load(); }, [load]), useCallback((m: string) => say(m, 'error'), [say]));
 
   // ---------------------------------------------------------------------------
   // Derived data
@@ -185,25 +186,21 @@ const FilesPage: React.FC = () => {
     return { id: null, label: 'My files', ok: true };
   }, [searching, currentFolder, section]);
 
-  // Thumbnails for images on screen.
+  // Small previews for the images and PDFs on screen (see thumbs.ts).
   useEffect(() => {
-    const want = listing.filter(i => i.kind === 'file' && previewKind(i) === 'image' && i.size_bytes < 15 * 1024 * 1024 && !thumbRequested.current.has(i.id)).slice(0, 60);
-    if (!want.length) return;
-    want.forEach(i => thumbRequested.current.add(i.id));
-    filesApi.urls(want.map(i => i.id)).then(urls => setThumbs(t => ({ ...t, ...urls }))).catch(() => want.forEach(i => thumbRequested.current.delete(i.id)));
-  }, [listing]);
-
-  // First-page thumbnails for PDFs on screen (drawn in the browser, cached on this device).
-  useEffect(() => {
-    const want = listing.filter(i => i.kind === 'file' && previewKind(i) === 'pdf' && !i.in_trash && i.size_bytes < 80 * 1024 * 1024 && !thumbRequested.current.has(i.id)).slice(0, 60);
-    if (!want.length) return;
-    want.forEach(i => thumbRequested.current.add(i.id));
-    let signed: Promise<Record<string, string>> | null = null; // one batch of links, only if something isn't cached
-    const urlFor = (id: string) => () => (signed ??= filesApi.urls(want.map(i => i.id))).then(u => { if (!u[id]) throw new Error('no link'); return u[id]; });
-    for (const item of want) {
-      pdfThumb(item.id, item.updated_at, urlFor(item.id)).then(url => { if (url) setThumbs(t => ({ ...t, [item.id]: url })); });
+    for (const item of listing.filter(i => hasThumb(i) && !i.in_trash && !thumbRequested.current.has(i.id)).slice(0, 100)) {
+      thumbRequested.current.add(item.id);
+      thumbOf(item).then(url => { if (url) setThumbs(t => ({ ...t, [item.id]: url })); });
     }
   }, [listing]);
+
+  // Then, after a moment, previews for older files in other folders.
+  const ready = !!data;
+  useEffect(() => {
+    if (!ready) return;
+    const t = window.setTimeout(() => { const now = rememberedFiles(); if (now) fillMissing(now.items, now.me); }, 6000);
+    return () => window.clearTimeout(t);
+  }, [ready]);
 
   // Selection is per screen.
   useEffect(() => { setSelected(new Set()); anchor.current = null; }, [section, folderId, search, typeFilter]);

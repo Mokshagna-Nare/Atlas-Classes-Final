@@ -15,7 +15,9 @@
  *   POST   /api/files/:id/copy           duplicate a file
  *   PUT    /api/files/:id/shares         share / change / stop { user_id, role|null }
  *   GET    /api/files/:id/url            short-lived link to open or download (?download=1)
- *   POST   /api/files/urls               short-lived links for thumbnails { ids }
+ *   POST   /api/files/urls               short-lived links to files { ids }
+ *   POST   /api/files/thumbs             short-lived links to small previews { ids }
+ *   PUT    /api/files/:id/thumb          save the small preview { image: base64 JPEG }
  *   POST   /api/files/:id/link           download link for people outside Atlas { expires_in }
  *   GET    /api/files/:id/activity       history of an item
  *
@@ -42,6 +44,9 @@ const RANK = { viewer: 1, editor: 2, owner: 3 };
 const COLORS = ['emerald', 'sky', 'violet', 'amber', 'rose', 'cyan', 'gray'];
 const LINK_EXPIRY = [3600, 86400, 604800]; // 1 hour, 1 day, 7 days
 const MAX_IDS = 200;
+const MAX_THUMB_BYTES = 400 * 1024;
+/** Where a file's small preview lives in the bucket. */
+const thumbPath = id => `t/${id}.jpg`;
 
 class Invalid extends Error {}
 class Forbidden extends Error {}
@@ -257,7 +262,7 @@ async function destroy(state, ids) {
     all.set(item.id, item);
     for (const d of state.descendants(id)) all.set(d.id, d);
   }
-  const paths = [...all.values()].map(i => i.storage_path).filter(Boolean);
+  const paths = [...all.values()].filter(i => i.storage_path).flatMap(i => [i.storage_path, thumbPath(i.id)]);
   for (let i = 0; i < ids.length; i += 100) {
     const { error } = await supabaseAdmin.from('admin_files').delete().in('id', ids.slice(i, i + 100));
     if (error) throw error;
@@ -603,6 +608,30 @@ router.post('/urls', handle(async (req, res) => {
   if (error) throw error;
   const byPath = new Map((data || []).filter(d => d.signedUrl).map(d => [d.path, d.signedUrl]));
   res.json({ urls: Object.fromEntries(files.map(f => [f.id, byPath.get(f.storage_path)]).filter(([, url]) => url)) });
+}));
+
+router.post('/thumbs', handle(async (req, res) => {
+  const ids = idList(req.body?.ids);
+  const state = await loadState(req.auth.userId);
+  const files = ids.filter(id => state.byId.get(id)?.kind === 'file' && state.roleOf(id));
+  if (!files.length) return res.json({ urls: {} });
+  const { data, error } = await supabaseAdmin.storage.from(BUCKET).createSignedUrls(files.map(thumbPath), 3600);
+  if (error) throw error;
+  // Previews that were never saved come back with an error instead of a link.
+  const byPath = new Map((data || []).filter(d => d.signedUrl && !d.error).map(d => [d.path, d.signedUrl]));
+  res.json({ urls: Object.fromEntries(files.map(id => [id, byPath.get(thumbPath(id))]).filter(([, url]) => url)) });
+}));
+
+router.put('/:id/thumb', handle(async (req, res) => {
+  const image = typeof req.body?.image === 'string' ? Buffer.from(req.body.image, 'base64') : Buffer.alloc(0);
+  if (image.length > MAX_THUMB_BYTES) throw new Invalid('That preview is too large.');
+  if (image.length < 4 || image[0] !== 0xff || image[1] !== 0xd8 || image[2] !== 0xff) throw new Invalid('A preview must be a JPEG image.');
+  const state = await loadState(req.auth.userId);
+  const { item } = need(state, req.params.id, 'editor');
+  if (item.kind !== 'file') throw new Invalid('Only files have previews.');
+  const { error } = await supabaseAdmin.storage.from(BUCKET).upload(thumbPath(item.id), image, { contentType: 'image/jpeg', cacheControl: '31536000', upsert: true });
+  if (error) throw error;
+  res.json({ ok: true });
 }));
 
 router.post('/:id/link', handle(async (req, res) => {

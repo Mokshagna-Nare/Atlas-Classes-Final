@@ -63,9 +63,48 @@ export const filesApi = {
     api.put<{ shares: Share[] }>(`/files/${id}/shares`, { user_id, role }).then(r => r.data.shares),
   url: (id: string, download = false) => api.get<{ url: string }>(`/files/${id}/url`, { params: download ? { download: 1 } : {} }).then(r => r.data.url),
   urls: (ids: string[]) => api.post<{ urls: Record<string, string> }>('/files/urls', { ids }).then(r => r.data.urls),
+  /** Links to the saved small previews; ids without one are left out. */
+  thumbs: (ids: string[]) => api.post<{ urls: Record<string, string> }>('/files/thumbs', { ids }).then(r => r.data.urls),
+  saveThumb: async (id: string, jpeg: Blob) => {
+    const image = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result).split(',')[1]);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(jpeg);
+    });
+    await api.put(`/files/${id}/thumb`, { image });
+  },
   link: (id: string, expires_in: number) => api.post<{ url: string; expires_at: string }>(`/files/${id}/link`, { expires_in }).then(r => r.data),
   activity: (id: string) => api.get<{ activity: Activity[] }>(`/files/${id}/activity`).then(r => r.data.activity),
 };
+
+// The last list seen, kept in memory only, so Files opens at once while a fresh copy loads.
+let remembered: FilesState | null = null;
+let early: Promise<FilesState> | null = null;
+let session = 0;
+const forget = () => { remembered = null; early = null; session++; };
+let sessionUser: string | null | undefined;
+supabase.auth.onAuthStateChange((_event, s) => {
+  const id = s?.user?.id ?? null;
+  if (sessionUser !== undefined && id !== sessionUser) forget(); // someone else, or signed out
+  sessionUser = id;
+});
+
+export const rememberedFiles = () => remembered;
+export const rememberFiles = (state: FilesState) => { remembered = state; };
+
+/** Fetch the list before Files is opened (called when the admin console starts). */
+export function prefetchFiles() {
+  if (remembered || early) return;
+  const mine = session;
+  const request = filesApi.load();
+  early = request;
+  request
+    .then(state => { if (mine === session) remembered ??= state; }, () => { /* Files shows the error when opened */ })
+    .finally(() => { if (early === request) early = null; });
+}
+/** The early request when it's still on its way, otherwise a new one. */
+export const firstLoad = () => early ?? filesApi.load();
 
 /**
  * Upload one file straight to storage (the backend only signs the request), reporting progress.

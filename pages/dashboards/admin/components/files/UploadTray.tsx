@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import ModalPortal from '../../../../../components/ModalPortal';
 import { FileGlyph, I } from './FileParts';
 import { Ico } from './icons';
+import { thumbOf } from './thumbs';
 import { FileItem, filesApi, formatBytes, messageOf, uploadFile } from './fileModel';
 
 // Upload queue (3 at a time, straight to storage) and the progress tray in the corner.
@@ -74,7 +75,7 @@ export function useUploads(onUploaded: () => void, onError: (message: string) =>
       const controller = new AbortController();
       patch(job.id, { status: 'uploading', controller, progress: 0 });
       uploadFile(job.file, job.parentId, p => patch(job.id, { progress: p }), controller.signal)
-        .then(() => { patch(job.id, { status: 'done', progress: 1, controller: undefined }); scheduleRefresh(); })
+        .then(item => { void thumbOf({ ...item, role: 'owner', in_trash: false }, job.file); patch(job.id, { status: 'done', progress: 1, controller: undefined }); scheduleRefresh(); })
         .catch(err => {
           if (err?.cancelled || err?.name === 'CanceledError') patch(job.id, { status: 'cancelled', controller: undefined });
           else patch(job.id, { status: 'error', error: messageOf(err, 'Upload failed.'), controller: undefined });
