@@ -46,18 +46,23 @@ export const messageOf = (error: any, fallback = 'Something went wrong. Please t
 
 export const isSetupError = (error: any) => error?.response?.data?.code === 'files_setup';
 
+/** The server takes up to 200 items per request, so bigger selections go in parts. */
+const inParts = async (ids: string[], send: (part: string[]) => Promise<unknown>) => {
+  for (let i = 0; i < ids.length; i += 200) await send(ids.slice(i, i + 200));
+};
+
 export const filesApi = {
   load: () => api.get<FilesState>('/files').then(r => r.data),
   createFolder: (name: string, parent_id: string | null, color?: string | null) =>
     api.post<{ item: FileItem }>('/files/folders', { name, parent_id, color }).then(r => r.data.item),
   update: (id: string, changes: Partial<Pick<FileItem, 'name' | 'description' | 'color' | 'team_access'>>) =>
     api.patch<{ item: FileItem }>(`/files/${id}`, changes).then(r => r.data.item),
-  move: (ids: string[], parent_id: string | null) => api.post('/files/move', { ids, parent_id }),
-  trash: (ids: string[]) => api.post('/files/trash', { ids }),
-  restore: (ids: string[]) => api.post('/files/restore', { ids }),
-  remove: (ids: string[]) => api.post('/files/delete', { ids }),
+  move: (ids: string[], parent_id: string | null) => inParts(ids, part => api.post('/files/move', { ids: part, parent_id })),
+  trash: (ids: string[]) => inParts(ids, part => api.post('/files/trash', { ids: part })),
+  restore: (ids: string[]) => inParts(ids, part => api.post('/files/restore', { ids: part })),
+  remove: (ids: string[]) => inParts(ids, part => api.post('/files/delete', { ids: part })),
   emptyTrash: () => api.post<{ deleted: number }>('/files/empty-trash').then(r => r.data.deleted),
-  star: (id: string, starred: boolean) => api.post(`/files/${id}/star`, { starred }),
+  star: (ids: string[], starred: boolean) => inParts(ids, part => api.post('/files/star', { ids: part, starred })),
   copy: (id: string) => api.post<{ item: FileItem }>(`/files/${id}/copy`).then(r => r.data.item),
   share: (id: string, user_id: string, role: ShareRole | null) =>
     api.put<{ shares: Share[] }>(`/files/${id}/shares`, { user_id, role }).then(r => r.data.shares),

@@ -298,7 +298,10 @@ const FilesPage: React.FC = () => {
     const makeStarred = list.some(i => !stars.has(i.id));
     // Show it at once; the server catches up.
     setData(d => d && { ...d, stars: makeStarred ? [...new Set([...d.stars, ...list.map(i => i.id)])] : d.stars.filter(id => !list.some(i => i.id === id)) });
-    Promise.all(list.map(i => filesApi.star(i.id, makeStarred))).catch(err => { say(messageOf(err), 'error'); load(); });
+    busyOps.current++;
+    filesApi.star(list.map(i => i.id), makeStarred)
+      .catch(err => say(messageOf(err), 'error'))
+      .finally(() => { busyOps.current--; load(); });
   };
 
   const moveTo = (ids: string[], parentId: string | null, label: string) => {
@@ -391,6 +394,25 @@ const FilesPage: React.FC = () => {
     anchor.current = item.id;
   };
 
+  // Select all: everything on this screen (respects the search and type filter), or one kind of it.
+  const selectable = listing.filter(i => !i.id.startsWith('pending-'));
+  const selectOnly = (list: FileItem[]) => { setSelected(new Set(list.map(i => i.id))); anchor.current = null; };
+  const allSelected = selectable.length > 0 && selectable.every(i => selected.has(i.id));
+  const toggleAll = () => selectOnly(allSelected ? [] : selectable);
+  const selectMenu = (): MenuItems => {
+    const kinds = new Map<Category, FileItem[]>();
+    for (const i of selectable) kinds.set(categoryOf(i), [...(kinds.get(categoryOf(i)) || []), i]);
+    const onlyFiles = selectable.filter(i => i.kind === 'file');
+    const out: MenuItems = [{ label: 'Everything here', icon: I.check, hint: String(selectable.length), onSelect: () => selectOnly(selectable) }];
+    if (kinds.size > 1) {
+      out.push('divider');
+      if (kinds.has('folder') && kinds.size > 2) out.push({ label: 'All files', icon: I.other, hint: String(onlyFiles.length), onSelect: () => selectOnly(onlyFiles) });
+      for (const [kind, list] of kinds) out.push({ label: CATEGORY_META[kind].plural, icon: CATEGORY_META[kind].icon, hint: String(list.length), onSelect: () => selectOnly(list) });
+    }
+    if (selected.size) out.push('divider', { label: 'Clear selection', icon: I.close, onSelect: () => selectOnly([]) });
+    return out;
+  };
+
   const blocked = !!(dialog || preview || details);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -400,7 +422,7 @@ const FilesPage: React.FC = () => {
       if (e.key === '/' && !typing) { e.preventDefault(); searchRef.current?.focus(); return; }
       if (typing) return;
       const sel = listing.filter(i => selected.has(i.id));
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'a') { e.preventDefault(); setSelected(new Set(listing.map(i => i.id))); }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'a') { e.preventDefault(); selectOnly(selectable); }
       else if (e.key === 'Escape' && sel.length) setSelected(new Set());
       else if (e.key === 'Enter' && sel.length === 1) open(sel[0]);
       else if (e.key === 'F2' && sel.length === 1 && sel[0].role !== 'viewer' && !sel[0].in_trash) setDialog({ kind: 'rename', item: sel[0] });
@@ -489,6 +511,22 @@ const FilesPage: React.FC = () => {
       className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md ring-1 ring-inset transition ${selected.has(item.id) ? 'bg-emerald-400 text-gray-950 ring-emerald-400' : 'bg-black/30 text-transparent ring-white/25 hover:ring-white/50 light:bg-paper light:ring-gray-600'} ${className}`}>
       <Ico i={I.check} className="h-3 w-3" />
     </button>
+  );
+
+  const selectAllBtn = (
+    <span className="flex shrink-0 items-center rounded-xl ring-1 ring-inset ring-white/10 light:ring-gray-700">
+      <button type="button" role="checkbox" aria-checked={allSelected ? true : selected.size ? 'mixed' : false} onClick={toggleAll}
+        className="flex h-9 items-center gap-2 rounded-l-xl pl-2.5 pr-2 text-xs font-semibold text-gray-300 transition hover:bg-white/[0.06] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60">
+        <span className={`flex h-[18px] w-[18px] items-center justify-center rounded-md ring-1 ring-inset transition ${selected.size ? 'bg-emerald-400 text-gray-950 ring-emerald-400' : 'bg-black/30 text-transparent ring-white/25 light:bg-paper light:ring-gray-600'}`}>
+          {selected.size && !allSelected ? <span className="h-0.5 w-2 rounded-full bg-gray-950" /> : <Ico i={I.check} className="h-3 w-3" />}
+        </span>
+        Select all
+      </button>
+      <button type="button" aria-label="Choose what to select" aria-haspopup="menu" onClick={e => menu.fromButton(e, selectMenu())}
+        className="flex h-9 w-7 items-center justify-center rounded-r-xl border-l border-white/10 text-gray-400 transition hover:bg-white/[0.06] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 light:border-gray-700">
+        <Ico i={I.chevronDown} className="h-4 w-4" />
+      </button>
+    </span>
   );
 
   const moreBtn = (item: FileItem) => item.id.startsWith('pending-') ? (
@@ -790,6 +828,7 @@ const FilesPage: React.FC = () => {
               <h3 className="px-2 text-lg font-bold text-white">{heading}</h3>
             )}
             {!loading && <span className="ml-auto text-xs text-gray-500">{listing.length} item{listing.length === 1 ? '' : 's'}</span>}
+            {!loading && selectable.length > 0 && <span className="ml-2">{selectAllBtn}</span>}
             {section === 'trash' && !searching && listing.some(i => i.role === 'owner') && (
               <button type="button" onClick={() => setDialog({ kind: 'empty' })} className="ml-2 rounded-lg px-2.5 py-1.5 text-xs font-bold text-rose-300 transition hover:bg-rose-500/10">Empty trash</button>
             )}
@@ -797,7 +836,8 @@ const FilesPage: React.FC = () => {
             {selectedItems.length > 0 && (
               <div className="absolute inset-0 z-20 flex items-center gap-2 overflow-x-auto rounded-2xl bg-atlas-raised px-3 py-1.5 shadow-[inset_0_0_0_100px_rgba(16,185,129,0.08)] ring-1 ring-inset ring-emerald-400/40 animate-menu-in light:bg-brand-pale light:shadow-none">
                 <button type="button" onClick={() => setSelected(new Set())} aria-label="Clear selection" className="flex h-8 w-8 items-center justify-center rounded-lg text-emerald-200 hover:bg-emerald-400/15 light:text-brand-deep"><Ico i={I.close} /></button>
-                <span className="mr-auto text-sm font-bold text-emerald-100 light:text-brand-deep">{selectedItems.length} selected</span>
+                <span className="mr-auto whitespace-nowrap text-sm font-bold text-emerald-100 light:text-brand-deep">{selectedItems.length} selected</span>
+                {selectAllBtn}
                 {section === 'trash' ? (
                   <>
                     <button type="button" onClick={() => restore(selectedItems)} className={`${secondaryBtn} h-9 px-3 text-xs`}><Ico i={I.restore} /> Restore</button>

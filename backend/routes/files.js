@@ -11,7 +11,8 @@
  *   POST   /api/files/restore            back out of trash     { ids }
  *   POST   /api/files/delete             delete for good       { ids }  (items in trash only)
  *   POST   /api/files/empty-trash        delete everything in my trash
- *   POST   /api/files/:id/star           star / unstar         { starred }
+ *   POST   /api/files/star               star / unstar         { ids, starred }
+ *   POST   /api/files/:id/star           the same for one item { starred }
  *   POST   /api/files/:id/copy           duplicate a file
  *   PUT    /api/files/:id/shares         share / change / stop { user_id, role|null }
  *   GET    /api/files/:id/url            short-lived link to open or download (?download=1)
@@ -514,6 +515,24 @@ router.post('/empty-trash', handle(async (req, res) => {
   const ids = state.items.filter(i => i.trashed_at && state.roleOf(i.id) === 'owner').map(i => i.id);
   const deleted = ids.length ? await destroy(state, ids) : 0;
   res.json({ deleted });
+}));
+
+router.post('/star', handle(async (req, res) => {
+  const me = req.auth.userId;
+  const ids = idList(req.body?.ids);
+  const starred = !!req.body?.starred;
+  const state = await loadState(me);
+  for (const id of ids) need(state, id, 'viewer');
+  if (starred) {
+    const { error } = await supabaseAdmin.from('admin_file_stars').upsert(ids.map(file_id => ({ user_id: me, file_id })), { onConflict: 'user_id,file_id' });
+    if (error) throw error;
+  } else {
+    for (let i = 0; i < ids.length; i += 100) {
+      const { error } = await supabaseAdmin.from('admin_file_stars').delete().eq('user_id', me).in('file_id', ids.slice(i, i + 100));
+      if (error) throw error;
+    }
+  }
+  res.json({ starred });
 }));
 
 router.post('/:id/star', handle(async (req, res) => {

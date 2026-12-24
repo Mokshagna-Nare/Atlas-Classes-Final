@@ -82,7 +82,7 @@ export const Menu: React.FC<{ at: { x: number; y: number; alignRight?: boolean }
     document.addEventListener('keydown', onKey, true);
     window.addEventListener('scroll', onScroll, true);
     window.addEventListener('resize', onClose);
-    ref.current?.querySelector<HTMLButtonElement>('button:not([disabled])')?.focus();
+    ref.current?.querySelector<HTMLButtonElement>('button:not([disabled])')?.focus({ preventScroll: true });
     return () => {
       document.removeEventListener('mousedown', onDown);
       document.removeEventListener('keydown', onKey, true);
