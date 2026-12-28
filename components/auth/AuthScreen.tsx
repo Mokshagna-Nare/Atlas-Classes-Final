@@ -17,6 +17,10 @@ interface AuthScreenProps {
   brand?: React.ReactNode;
   /** Replaces the built-in email/password form (the admin console brings its own sign-in steps). */
   panel?: React.ReactNode;
+  /** The Student / Institute tabs above the form. */
+  showTabs?: boolean;
+  /** Line under the form, e.g. "New to Atlas? Create an account". Keeps ?next= so test links still work. */
+  altLink?: { text: string; label: string; to: string };
 }
 
 const SWITCHABLE: { role: AuthRole; label: string; path: string }[] = [
@@ -41,7 +45,7 @@ const friendlyError = (raw: string, portal: string, role: AuthRole): string => {
 
 const DEFAULT_BRAND =<img src="https://i.postimg.cc/xdCpx0Kj/Logo-new-(1).png" alt="Atlas Classes" className="h-14 w-auto object-contain" />;
 
-const AuthScreen: React.FC<AuthScreenProps> = ({ role, portalLabel, title, subtitle, headline, features, emailPlaceholder, brand = DEFAULT_BRAND, panel }) => {
+const AuthScreen: React.FC<AuthScreenProps> = ({ role, portalLabel, title, subtitle, headline, features, emailPlaceholder, brand = DEFAULT_BRAND, panel, showTabs = true, altLink }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -121,7 +125,7 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ role, portalLabel, title, subti
         <div className="relative w-full max-w-md">
           <div className="lg:hidden flex justify-center mb-8 animate-auth-in">{brand}</div>
 
-          {role !== 'admin' ? (
+          {role !== 'admin' ? showTabs && (
             <div className="relative grid grid-cols-2 p-1 mb-8 rounded-2xl bg-white/[0.03] border border-white/5 light:bg-gray-800 light:border-gray-700 animate-auth-in" role="tablist" aria-label="Choose portal">
               <span
                 className="absolute top-1 bottom-1 left-1 rounded-xl bg-atlas-primary/15 border border-atlas-primary/30 light:bg-gray-100 light:border-transparent light:shadow-[0_4px_12px_-4px_rgba(16,24,40,0.35)] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
@@ -218,6 +222,9 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ role, portalLabel, title, subti
           </div>
 
           <div className="mt-8 flex flex-col items-center gap-3 text-sm animate-auth-in" style={{ animationDelay: '0.2s' }}>
+            {altLink && (
+              <p className="text-gray-500">{altLink.text} <Link to={`${altLink.to}${returnTo ? location.search : ''}`} className="font-bold text-atlas-primary hover:text-emerald-300 transition-colors">{altLink.label}</Link></p>
+            )}
             {role === 'admin' && (
               <p className="text-gray-500">Not an administrator? <Link to="/login/student" className="font-bold text-atlas-primary hover:text-emerald-300 transition-colors">Student &amp; institute sign-in</Link></p>
             )}

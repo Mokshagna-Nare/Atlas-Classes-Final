@@ -1,97 +1,79 @@
-
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { useAuth } from '../../contexts/AuthContext';
+import AuthScreen from '../../components/auth/AuthScreen';
+import AuthField, { AuthError, AuthSubmit } from '../../components/auth/AuthField';
+import { sendEnquiry } from '../../services/enquiries';
+import { AcademicCapIcon, ChartPieIcon, CheckCircleIcon, ClipboardCheckIcon, EnvelopeIcon, IdentificationIcon, PhoneIcon, UserPlusIcon } from '../../components/icons';
 
-const InstituteSignup: React.FC = () => {
-  const [instituteName, setInstituteName] = useState('');
+// Institute logins are created by the Atlas team, so this page asks for one instead of making one.
+const RequestPanel: React.FC = () => {
+  const [institute, setInstitute] = useState('');
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [localError, setLocalError] = useState('');
-  const navigate = useNavigate();
-  const auth = useAuth();
+  const [website, setWebsite] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password !== confirmPassword) {
-      setLocalError('Passwords do not match.');
-      return;
-    }
-    
+    if (busy) return;
+    setError('');
+    setBusy(true);
     try {
-        await auth?.signup({ name: instituteName, email, password, role: 'institute' });
-        // After signup, attempt login automatically or redirect to login page
-        await auth?.login({ email, password }, 'institute');
-        navigate('/dashboard/institute');
+      await sendEnquiry({ source: 'institute', institute_name: institute, name, phone, email, message: '', website });
+      setSent(true);
     } catch (err: any) {
-        setLocalError(err.response?.data?.message || 'Signup failed');
+      setError(err.message);
+    } finally {
+      setBusy(false);
     }
   };
 
-  return (
-    <div className="min-h-screen bg-atlas-black flex items-center justify-center">
-      <div className="bg-atlas-gray p-8 rounded-lg shadow-lg w-full max-w-md">
-        <h2 className="text-3xl font-bold text-center text-atlas-orange mb-6">Institute Sign Up</h2>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="text-sm font-bold text-gray-300 block mb-2">Institute Name</label>
-            <input
-              type="text"
-              value={instituteName}
-              onChange={(e) => setInstituteName(e.target.value)}
-              className="w-full p-3 bg-atlas-black border border-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-atlas-orange"
-              placeholder="e.g., ABC School"
-              required
-            />
-          </div>
-          <div>
-            <label className="text-sm font-bold text-gray-300 block mb-2">Email</label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full p-3 bg-atlas-black border border-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-atlas-orange"
-              placeholder="e.g., admin@abcschool.com"
-              required
-            />
-          </div>
-          <div>
-            <label className="text-sm font-bold text-gray-300 block mb-2">Password</label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full p-3 bg-atlas-black border border-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-atlas-orange"
-              placeholder="••••••••"
-              required
-            />
-          </div>
-           <div>
-            <label className="text-sm font-bold text-gray-300 block mb-2">Confirm Password</label>
-            <input
-              type="password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full p-3 bg-atlas-black border border-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-atlas-orange"
-              placeholder="••••••••"
-              required
-            />
-          </div>
-          {localError && <p className="text-red-500 text-sm">{localError}</p>}
-          <button type="submit" disabled={auth?.isLoading} className="w-full bg-atlas-orange text-on-accent font-bold py-3 px-6 rounded-md hover:bg-orange-600 transition duration-300 disabled:opacity-50">
-            {auth?.isLoading ? 'Creating Account...' : 'Register Institute'}
-          </button>
-        </form>
-        <p className="text-center text-gray-400 mt-4 text-sm">
-            Already registered? <Link to="/login/institute" className="text-atlas-orange hover:underline">Login here</Link>
-        </p>
-         <p className="text-center text-gray-400 mt-2 text-sm">
-            Go back to <Link to="/" className="text-atlas-orange hover:underline">Home</Link>
-        </p>
+  if (sent) {
+    return (
+      <div role="status" className="py-6 text-center">
+        <CheckCircleIcon className="mx-auto h-14 w-14 text-atlas-primary" />
+        <h2 className="mt-5 text-2xl font-black tracking-tight">Request sent</h2>
+        <p className="mt-2 text-sm text-gray-400">Thank you, {name.trim()}. The Atlas team will contact you to set up the login for {institute.trim()}.</p>
       </div>
-    </div>
+    );
+  }
+
+  return (
+    <>
+      <h2 className="text-2xl font-black tracking-tight sm:text-3xl">Bring Atlas to your institute</h2>
+      <p className="mt-2 text-sm text-gray-500">Tell us who you are. Our team will contact you and create your institute’s login.</p>
+      <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+        <AuthField label="Institute name" icon={AcademicCapIcon} value={institute} onChange={setInstitute} autoComplete="organization" placeholder="Your school, college or coaching centre" required maxLength={160} autoFocus />
+        <AuthField label="Your name" icon={IdentificationIcon} value={name} onChange={setName} autoComplete="name" placeholder="Who should we ask for?" required maxLength={120} />
+        <AuthField label="Phone" icon={PhoneIcon} type="tel" inputMode="tel" value={phone} onChange={setPhone} autoComplete="tel" placeholder="+91 98765 43210" required maxLength={30} />
+        <AuthField label="Email address" icon={EnvelopeIcon} type="email" value={email} onChange={setEmail} autoComplete="email" placeholder="you@example.com" required maxLength={200} />
+        <input type="text" name="website" value={website} onChange={e => setWebsite(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-px w-px opacity-0" />
+        {error && <AuthError key={error}>{error}</AuthError>}
+        <AuthSubmit busy={busy} busyLabel="Sending…">Request access</AuthSubmit>
+      </form>
+    </>
   );
 };
+
+const InstituteSignup: React.FC = () => (
+  <AuthScreen
+    role="institute"
+    portalLabel="Institute Portal"
+    title=""
+    subtitle=""
+    emailPlaceholder=""
+    showTabs={false}
+    altLink={{ text: 'Already have a login?', label: 'Sign in', to: '/login/institute' }}
+    headline={<>Your whole institute, <span className="bg-gradient-to-r from-emerald-300 to-atlas-primary bg-clip-text text-transparent">on one platform.</span></>}
+    features={[
+      { icon: UserPlusIcon, title: 'Manage your students', text: 'Classes, roll numbers and logins in one place.' },
+      { icon: ClipboardCheckIcon, title: 'Run online tests', text: 'Tests assigned class by class and taken in the browser.' },
+      { icon: ChartPieIcon, title: 'See who needs help', text: 'Results by student, subject and topic.' },
+    ]}
+    panel={<RequestPanel />}
+  />
+);
 
 export default InstituteSignup;

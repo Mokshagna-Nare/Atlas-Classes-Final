@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { supabaseAdmin, createAnonClient } = require('../supabaseClient');
 const { requireAuth, identify } = require('../middleware/requireAuth');
+const { limitPerIp } = require('../middleware/limitPerIp');
 
 // Institutes may only act on their own students; admins on any institute's.
 // Returns the institute to use, or false when an institute asks for another institute.
@@ -215,6 +216,43 @@ router.delete('/delete-institute/:id', requireAuth('admin'), async (req, res) =>
   } catch (err) {
     console.error("Delete Error:", err.message);
     res.status(400).json({ message: err.message || 'Failed to delete institute' });
+  }
+});
+
+// ---------------------------------------------------------
+// 2b. STUDENT SIGN-UP (public): students who aren't with a partner institute.
+//     Always creates a student with no institute or class, whatever the request says.
+// ---------------------------------------------------------
+router.post('/signup', limitPerIp({ max: 60, windowMs: 60 * 60 * 1000 }), async (req, res) => {
+  const body = req.body || {};
+  const name = typeof body.name === 'string' ? body.name.trim().replace(/\s+/g, ' ') : '';
+  const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+  const password = typeof body.password === 'string' ? body.password : '';
+  if (body.role && body.role !== 'student') return res.status(403).json({ message: 'Institute accounts are created by the Atlas team. Please request access instead.' });
+  if (name.length < 2 || name.length > 120) return res.status(400).json({ message: 'Please enter your full name.' });
+  if (email.length > 200 || !/^\S+@\S+\.\S+$/.test(email)) return res.status(400).json({ message: 'Please enter a valid email address.' });
+  if (password.length < 8) return res.status(400).json({ message: 'Use at least 8 characters for your password.' });
+  if (Buffer.byteLength(password) > 72) return res.status(400).json({ message: 'That password is too long. Use 72 characters or fewer.' });
+
+  try {
+    const { data, error } = await supabaseAdmin.auth.admin.createUser({ email, password, email_confirm: true });
+    if (error) {
+      if (error.code === 'email_exists' || /already (been )?registered/i.test(error.message)) {
+        return res.status(409).json({ code: 'email_taken', message: 'An account with this email already exists. Please sign in instead.' });
+      }
+      if (error.code === 'weak_password') return res.status(400).json({ message: 'That password is too easy to guess. Please choose a stronger one.' });
+      throw error;
+    }
+    const { error: profileError } = await supabaseAdmin.from('users').insert([{ id: data.user.id, role: 'student', name, email, institute_id: null, class_id: null }]);
+    if (profileError) {
+      // Don't leave a login without a profile behind.
+      await supabaseAdmin.auth.admin.deleteUser(data.user.id).catch(() => {});
+      throw profileError;
+    }
+    res.status(201).json({ ok: true });
+  } catch (err) {
+    console.error('Signup Error:', err.message);
+    res.status(500).json({ message: 'We couldn’t create your account. Please try again.' });
   }
 });
 

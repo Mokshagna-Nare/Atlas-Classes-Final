@@ -7,6 +7,7 @@ const aiRoutes = require('./routes/ai');
 const testRoutes = require('./routes/tests');
 const taskRoutes = require('./routes/tasks');
 const fileRoutes = require('./routes/files');
+const enquiryRoutes = require('./routes/enquiries');
 
 const app = express();
 
@@ -48,6 +49,7 @@ app.use('/api/ai', aiRoutes);
 app.use('/api/tests', testRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/files', fileRoutes);
+app.use('/api/enquiries', enquiryRoutes);
 
 // Health Check
 app.get('/', (req, res) => {

@@ -101,7 +101,9 @@ const Tests: React.FC = () => {
                 <div className="bg-amber-500/5 border border-amber-500/20 rounded-2xl p-5 flex items-center gap-4">
                     <InformationCircleIcon className="h-6 w-6 text-amber-400 shrink-0" />
                     <p className="text-sm text-amber-200/80">
-                        You haven't been assigned to a class yet. Ask your institute to set your class in the Students panel — tests are released class-by-class.
+                        {user?.institute_id
+                            ? "You haven't been assigned to a class yet. Ask your institute to set your class in the Students panel — tests are released class-by-class."
+                            : 'You have an independent account, so no tests are assigned to you here. Open an Atlas test link while signed in, and your result will be saved under Results.'}
                     </p>
                 </div>
             )}

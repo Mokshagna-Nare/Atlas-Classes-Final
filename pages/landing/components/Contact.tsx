@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { EnvelopeIcon, GlobeAltIcon, MapPinIcon } from '../../../components/icons';
 import { Reveal, SectionHeading, SECTION_SPACING, prefersReducedMotion } from '../motion';
+import { CONTACT_EMAIL, sendEnquiry } from '../../../services/enquiries';
 import { buttonPrimary, buttonSecondary, cardHover, cardInteractive, fieldInput } from '../ui';
 
 /** Round icon badge on the contact cards. */
@@ -97,6 +98,9 @@ const Contact: React.FC<ContactProps> = ({ enquiry }) => {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [message, setMessage] = useState('');
+  const [website, setWebsite] = useState(''); // hidden from people; only bots fill it in
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const messageRef = useRef<HTMLTextAreaElement>(null);
   const formCardRef = useRef<HTMLDivElement>(null);
@@ -110,8 +114,19 @@ const Contact: React.FC<ContactProps> = ({ enquiry }) => {
     return () => window.clearTimeout(t);
   }, [enquiry]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (sending) return;
+    setError('');
+    setSending(true);
+    try {
+      await sendEnquiry({ source: 'contact', name, email, phone, message, website });
+    } catch (err: any) {
+      setError(err.message); // everything they typed stays in the form
+      return;
+    } finally {
+      setSending(false);
+    }
     setSubmitted(true);
     // Make sure the whole confirmation is on screen (the card may be partly under the navbar).
     const card = formCardRef.current;
@@ -135,7 +150,7 @@ const Contact: React.FC<ContactProps> = ({ enquiry }) => {
   };
 
   const contactLinks = [
-    { href: 'mailto:contact@atlasclasses.com', label: 'Email Us', value: 'contact@atlasclasses.com', Icon: EnvelopeIcon, external: false },
+    { href: `mailto:${CONTACT_EMAIL}`, label: 'Email Us', value: CONTACT_EMAIL, Icon: EnvelopeIcon, external: false },
     { href: 'https://www.atlasclasses.com', label: 'Visit Website', value: 'www.atlasclasses.com', Icon: GlobeAltIcon, external: true },
   ];
 
@@ -211,26 +226,30 @@ const Contact: React.FC<ContactProps> = ({ enquiry }) => {
                             <div className="grid sm:grid-cols-2 gap-5">
                                 <div className="space-y-2">
                                     <label htmlFor="contact-name" className="ml-1 text-xs font-bold uppercase text-gray-400 light:text-gray-300">Name</label>
-                                    <input id="contact-name" type="text" autoComplete="name" value={name} onChange={e => setName(e.target.value)} required className={fieldInput} placeholder="John Doe" />
+                                    <input id="contact-name" maxLength={120} type="text" autoComplete="name" value={name} onChange={e => setName(e.target.value)} required className={fieldInput} placeholder="John Doe" />
                                 </div>
                                 <div className="space-y-2">
                                     <label htmlFor="contact-phone" className="ml-1 text-xs font-bold uppercase text-gray-400 light:text-gray-300">Phone</label>
-                                    <input id="contact-phone" type="tel" autoComplete="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} required className={fieldInput} placeholder="+91 98765 43210" />
+                                    <input id="contact-phone" maxLength={30} type="tel" autoComplete="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} required className={fieldInput} placeholder="+91 98765 43210" />
                                 </div>
                             </div>
 
                             <div className="space-y-2">
                                 <label htmlFor="contact-email" className="ml-1 text-xs font-bold uppercase text-gray-400 light:text-gray-300">Email</label>
-                                <input id="contact-email" type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required className={fieldInput} placeholder="john@example.com" />
+                                <input id="contact-email" maxLength={200} type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required className={fieldInput} placeholder="john@example.com" />
                             </div>
 
                             <div className="space-y-2">
                                 <label htmlFor="contact-message" className="ml-1 text-xs font-bold uppercase text-gray-400 light:text-gray-300">Message</label>
-                                <textarea id="contact-message" ref={messageRef} rows={4} value={message} onChange={e => setMessage(e.target.value)} required className={`${fieldInput} resize-none`} placeholder="How can we help you?" />
+                                <textarea id="contact-message" maxLength={4000} ref={messageRef} rows={4} value={message} onChange={e => setMessage(e.target.value)} required className={`${fieldInput} resize-none`} placeholder="How can we help you?" />
                             </div>
 
-                            <button type="submit" className={`${buttonPrimary} w-full rounded-xl py-4 text-sm uppercase tracking-wider`}>
-                                Send Message
+                            <input type="text" name="website" value={website} onChange={e => setWebsite(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-px w-px opacity-0" />
+
+                            {error && <p role="alert" className="rounded-xl border border-red-500/25 bg-red-500/10 p-3.5 text-sm text-red-300">{error}</p>}
+
+                            <button type="submit" disabled={sending} className={`${buttonPrimary} w-full rounded-xl py-4 text-sm uppercase tracking-wider`}>
+                                {sending ? 'Sending…' : 'Send Message'}
                             </button>
                         </form>
                     </div>

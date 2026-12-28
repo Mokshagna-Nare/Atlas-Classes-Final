@@ -108,6 +108,7 @@ export const BUILTIN_AREAS: AreaTag[] = [
   { slug: 'flagged-attempts', label: 'Flagged Attempts', group: 'Admin console', aliases: ['flagged attempts', 'flagged attempt', 'proctoring', 'violations', 'cheating'] },
   { slug: 'analytics', label: 'Student Analytics', group: 'Admin console', aliases: ['student analytics', 'analytics', 'reports', 'performance report'] },
   { slug: 'institutes', label: 'Manage Institutes', group: 'Admin console', aliases: ['manage institutes', 'institutes', 'institute management', 'partner schools', 'schools'] },
+  { slug: 'enquiries', label: 'Enquiries', group: 'Admin console', aliases: ['enquiries', 'enquiry', 'inquiries', 'contact messages'] },
   { slug: 'student-portal', label: 'Student portal', group: 'Other parts of Atlas', aliases: ['student portal', 'student dashboard', 'student side', 'students side', 'student app', 'student page', 'student panel', 'take test page', 'student test page', 'student test', 'test page', 'exam page', 'test screen'] },
   { slug: 'institute-portal', label: 'Institute portal', group: 'Other parts of Atlas', aliases: ['institute portal', 'institute dashboard', 'institute side', 'institute panel'] },
   { slug: 'public-website', label: 'Public website', group: 'Other parts of Atlas', aliases: ['public website', 'website', 'home page', 'homepage', 'landing page', 'public site', 'careers page', 'contact form', 'navbar', 'footer'] },

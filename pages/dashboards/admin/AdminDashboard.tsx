@@ -14,6 +14,7 @@ import {
   DocumentDuplicateIcon,
   CheckCircleIcon,
   FolderIcon,
+  EnvelopeIcon,
 } from "../../../components/icons";
 import DashboardShell, { ShellNavGroup } from "../../../components/shell/DashboardShell";
 import BackgroundTaskBar, { BackgroundTaskEntry } from "../../../components/shell/BackgroundTaskBar";
@@ -34,6 +35,7 @@ import { warmUpQuestionsGenerator } from "./components/questionsGenerator/api";
 import { TasksProvider, useTasks } from "./components/tasks/TasksContext";
 import TasksPage from "./components/tasks/TasksPage";
 import FilesPage from "./components/files/FilesPage";
+import EnquiriesPage, { fetchEnquiries } from "./components/enquiries/EnquiriesPage";
 import { prefetchFiles } from "./components/files/fileModel";
 import QuickAdd from "./components/tasks/QuickAdd";
 import TaskDrawer from "./components/tasks/TaskDrawer";
@@ -53,7 +55,8 @@ type DashboardView =
   | "flagged-attempts"
   | "questions-generator"
   | "tasks"
-  | "files";
+  | "files"
+  | "enquiries";
 
 const NAV: ShellNavGroup<DashboardView>[] = [
   {
@@ -61,6 +64,7 @@ const NAV: ShellNavGroup<DashboardView>[] = [
     items: [
       { view: "tasks", label: "Tasks", subtitle: "Bugs, changes and to-dos for Atlas", icon: CheckCircleIcon, hasOwnHeading: true },
       { view: "files", label: "Files", subtitle: "Upload and share files with admins", icon: FolderIcon, hasOwnHeading: true },
+      { view: "enquiries", label: "Enquiries", subtitle: "Messages from the website", icon: EnvelopeIcon, hasOwnHeading: true },
     ],
   },
   {
@@ -126,15 +130,24 @@ const AdminConsole: React.FC = () => {
     return () => window.clearTimeout(t);
   }, []);
 
+  // New website enquiries, for the sidebar badge: once the console settles, then every few minutes.
+  const [newEnquiries, setNewEnquiries] = useState(0);
+  useEffect(() => {
+    const check = () => { if (document.visibilityState === "visible") fetchEnquiries().then(d => setNewEnquiries(d.new_count)).catch(() => {}); };
+    const first = window.setTimeout(check, 1500);
+    const timer = window.setInterval(check, 5 * 60 * 1000);
+    return () => { window.clearTimeout(first); window.clearInterval(timer); };
+  }, []);
+
   // Sidebar with the open-task count on "Tasks" (red when something is overdue).
   const navGroups = useMemo(
     () => NAV.map(group => ({
       ...group,
       items: group.items.map(item => item.view === "tasks"
         ? { ...item, badge: taskCounts.active || null, badgeTone: taskCounts.overdue ? ("alert" as const) : ("default" as const) }
-        : item),
+        : item.view === "enquiries" ? { ...item, badge: newEnquiries || null } : item),
     })),
-    [taskCounts.active, taskCounts.overdue]
+    [taskCounts.active, taskCounts.overdue, newEnquiries]
   );
 
   const report = useCallback<TaskReporter>((view, id, info) => {
@@ -275,6 +288,8 @@ const AdminConsole: React.FC = () => {
         return <TasksPage />;
       case "files":
         return <FilesPage />;
+      case "enquiries":
+        return <EnquiriesPage onNewCount={setNewEnquiries} />;
       default:
         return <AIPaperGenerator />;
     }
