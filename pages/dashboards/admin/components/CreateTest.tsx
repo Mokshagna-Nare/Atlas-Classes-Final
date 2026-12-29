@@ -978,7 +978,7 @@ const CreateTest: React.FC = () => {
             <div className="max-h-96 overflow-y-auto rounded-2xl ring-1 ring-inset ring-white/[0.07] custom-scrollbar">
               <table className="w-full text-left">
                 <thead className="sticky top-0 z-10 bg-gray-900/95 backdrop-blur">
-                  <tr className="text-[10px] font-black uppercase tracking-[0.15em] text-gray-500">
+                  <tr className="text-[11px] font-black uppercase tracking-[0.15em] text-gray-500">
                     <th className="w-12 p-3 text-center">#</th>
                     <th className="p-3">Question</th>
                     <th className="p-3 text-right">Subject · Difficulty</th>
@@ -987,7 +987,7 @@ const CreateTest: React.FC = () => {
                 <tbody className="divide-y divide-white/[0.05]">
                   {previewQuestions.map((q, index) => (
                     <tr key={q.id} className="transition-colors hover:bg-white/[0.02]">
-                      <td className="p-3 text-center font-mono text-xs text-gray-500">{index + 1}</td>
+                      <td className="p-3 text-center tabular-nums text-xs text-gray-500">{index + 1}</td>
                       <td className="p-3 text-sm text-gray-200">{q.question?.trim() ? <RichMathText text={q.question} /> : <span className="italic text-gray-500">[Image question]</span>}</td>
                       <td className="whitespace-nowrap p-3 text-right text-xs text-gray-400">
                         <span className="inline-flex items-center gap-1.5">

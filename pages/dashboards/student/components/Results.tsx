@@ -192,7 +192,7 @@ const Results: React.FC<ResultsProps> = ({ initialSelectedTestId, onClearSelecti
                                                     {idx + 1}
                                                 </div>
                                                 <div className="flex-1">
-                                                    <div className="text-xl font-bold text-white mb-6 leading-relaxed prose prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: markersToHtml(replacePlaceholdersWithImages(q.question, q.inline_images)) }} />
+                                                    <div className="qtext font-question text-[22px] font-semibold text-white mb-6 leading-relaxed prose prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: markersToHtml(replacePlaceholdersWithImages(q.question, q.inline_images)) }} />
                                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                                         <div className={`p-5 rounded-2xl border ${q.isCorrect ? 'bg-emerald-500/10 border-emerald-500/20' : 'bg-atlas-dark border-gray-800'}`}>
                                                             <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2">Student Response</p>

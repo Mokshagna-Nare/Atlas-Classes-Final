@@ -799,8 +799,8 @@ const QuestionPaperGenerator: React.FC = () => {
                           <span className={`text-sm leading-tight transition-colors duration-200 pt-0.5 ${isSelected ? 'text-green-400 font-bold' : 'text-gray-300 font-medium group-hover:text-white'}`}>{item}</span>
                           {subj && (
                             <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
-                              <span className={`text-[9px] px-1.5 py-0.5 rounded border uppercase tracking-wider font-bold text-gray-400 border-gray-600 bg-gray-700`}>{subj}</span>
-                              {topc && (<><span className="text-gray-600 text-[10px] font-black">/</span><span className="text-[9px] truncate max-w-[120px] text-gray-500">{topc}</span></>)}
+                              <span className={`text-[10px] px-1.5 py-0.5 rounded border uppercase tracking-wider font-bold text-gray-400 border-gray-600 bg-gray-700`}>{subj}</span>
+                              {topc && (<><span className="text-gray-600 text-[10px] font-black">/</span><span className="text-[10px] truncate max-w-[120px] text-gray-500">{topc}</span></>)}
                             </div>
                           )}
                         </div>
@@ -999,7 +999,7 @@ const QuestionPaperGenerator: React.FC = () => {
                               className={`flex justify-between items-center p-2.5 rounded-lg border-2 cursor-pointer transition-all ${currentTarget === `${subj}|track1` ? 'border-green-500 bg-green-500/10 scale-[1.02] shadow-lg shadow-green-900/20' : 'border-gray-700 hover:border-gray-500 bg-gray-800/50'}`}
                             >
                               <span className={`text-xs font-bold ${currentTarget === `${subj}|track1` ? 'text-green-400' : 'text-gray-400'}`}>Track 1</span>
-                              <span className={`text-xs font-mono font-bold ${(questionAllocations[subj]?.track1?.length || 0) === t1Req ? 'text-green-400' : 'text-yellow-400'}`}>{questionAllocations[subj]?.track1?.length || 0} / {t1Req}</span>
+                              <span className={`text-xs tabular-nums font-bold ${(questionAllocations[subj]?.track1?.length || 0) === t1Req ? 'text-green-400' : 'text-yellow-400'}`}>{questionAllocations[subj]?.track1?.length || 0} / {t1Req}</span>
                             </div>
                           )}
                           {tracksEnabled && t2Req > 0 && (
@@ -1008,7 +1008,7 @@ const QuestionPaperGenerator: React.FC = () => {
                               className={`flex justify-between items-center p-2.5 rounded-lg border-2 cursor-pointer transition-all ${currentTarget === `${subj}|track2` ? 'border-green-500 bg-green-500/10 scale-[1.02] shadow-lg shadow-green-900/20' : 'border-gray-700 hover:border-gray-500 bg-gray-800/50'}`}
                             >
                               <span className={`text-xs font-bold ${currentTarget === `${subj}|track2` ? 'text-green-400' : 'text-gray-400'}`}>Track 2</span>
-                              <span className={`text-xs font-mono font-bold ${(questionAllocations[subj]?.track2?.length || 0) === t2Req ? 'text-green-400' : 'text-yellow-400'}`}>{questionAllocations[subj]?.track2?.length || 0} / {t2Req}</span>
+                              <span className={`text-xs tabular-nums font-bold ${(questionAllocations[subj]?.track2?.length || 0) === t2Req ? 'text-green-400' : 'text-yellow-400'}`}>{questionAllocations[subj]?.track2?.length || 0} / {t2Req}</span>
                             </div>
                           )}
                         </div>
@@ -1068,8 +1068,8 @@ const QuestionPaperGenerator: React.FC = () => {
                     <div className="h-px w-full bg-gradient-to-r from-transparent via-gray-700 to-transparent opacity-50 my-8" />
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
-                      {renderSearchableList('Topics', availableTopics, selectedTopics, setSelectedTopics, topicSearch, setTopicSearch, false, '', loadingPool, (item) => <span className="bg-gray-800/80 border border-gray-700 text-gray-400 text-[10px] font-mono px-2 py-0.5 rounded-md">{availableTopicsMap[item]?.count || 0}</span>, undefined, (item) => availableTopicsMap[item]?.subject)}
-                      {renderSearchableList('Sub-Topics', availableSubTopics, selectedSubTopics, setSelectedSubTopics, subTopicSearch, setSubTopicSearch, selectedTopics.length === 0, 'Select at least one Topic first', loadingPool, (item) => <span className="bg-gray-800/80 border border-gray-700 text-gray-400 text-[10px] font-mono px-2 py-0.5 rounded-md">{availableSubTopicsMap[item]?.total || 0}</span>, renderSubTopicConfig, (item) => availableSubTopicsMap[item]?.subject, (item) => availableSubTopicsMap[item]?.topic)}
+                      {renderSearchableList('Topics', availableTopics, selectedTopics, setSelectedTopics, topicSearch, setTopicSearch, false, '', loadingPool, (item) => <span className="bg-gray-800/80 border border-gray-700 text-gray-400 text-[10px] tabular-nums px-2 py-0.5 rounded-md">{availableTopicsMap[item]?.count || 0}</span>, undefined, (item) => availableTopicsMap[item]?.subject)}
+                      {renderSearchableList('Sub-Topics', availableSubTopics, selectedSubTopics, setSelectedSubTopics, subTopicSearch, setSubTopicSearch, selectedTopics.length === 0, 'Select at least one Topic first', loadingPool, (item) => <span className="bg-gray-800/80 border border-gray-700 text-gray-400 text-[10px] tabular-nums px-2 py-0.5 rounded-md">{availableSubTopicsMap[item]?.total || 0}</span>, renderSubTopicConfig, (item) => availableSubTopicsMap[item]?.subject, (item) => availableSubTopicsMap[item]?.topic)}
                     </div>
 
                     <div className="border border-gray-700/80 rounded-2xl p-6 bg-gray-800/40 shadow-inner mt-8">
@@ -1456,18 +1456,18 @@ const QuestionPaperGenerator: React.FC = () => {
                       <div className="flex items-start justify-between gap-4">
                         <div className="text-[15px] text-gray-200 font-medium leading-relaxed flex-1 prose prose-invert max-w-none">
                           <span className="text-green-500 font-bold mr-2 select-none">Q{idx + 1}.</span>
-                          <span dangerouslySetInnerHTML={{ __html: markersToHtml(q.question) }} />
+                          <span className="qtext font-question" dangerouslySetInnerHTML={{ __html: markersToHtml(q.question) }} />
                         </div>
                         <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
                           <span className={`text-[10px] px-2 py-0.5 rounded border font-bold uppercase tracking-wider ${q.difficulty === 'Easy' ? 'bg-green-500/10 text-green-400 border-green-500/20' : q.difficulty === 'Medium' ? 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20' : q.difficulty === 'Hard' ? 'bg-red-500/10 text-red-400 border-red-500/20' : 'bg-gray-700/30 text-gray-400 border-gray-600/50'}`}>{q.difficulty || 'N/A'}</span>
-                          <span className="text-[10px] px-2 py-0.5 rounded bg-gray-900/50 border border-gray-700 text-gray-400 font-mono">{q.type}</span>
+                          <span className="text-[10px] px-2 py-0.5 rounded bg-gray-900/50 border border-gray-700 text-gray-400">{q.type}</span>
                         </div>
                       </div>
                       {q.type === 'Multiple Choice' && Array.isArray(q.options) && q.options.length > 0 && (
                         <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-3">
                           {q.options.map((opt: string, i: number) => (
                             <div key={`${q.id}-opt-${i}`} className="text-sm text-gray-300 bg-gray-900/50 border border-gray-700/50 rounded-xl px-4 py-3 flex items-start gap-3">
-                              <span className="text-gray-500 font-bold font-mono bg-gray-800 w-6 h-6 flex items-center justify-center rounded-md flex-shrink-0">{String.fromCharCode(65 + i)}</span><span className="mt-0.5"><RichMathText text={opt} /></span>
+                              <span className="text-gray-500 font-bold bg-gray-800 w-6 h-6 flex items-center justify-center rounded-md flex-shrink-0">{String.fromCharCode(65 + i)}</span><span className="mt-0.5"><RichMathText text={opt} /></span>
                             </div>
                           ))}
                         </div>

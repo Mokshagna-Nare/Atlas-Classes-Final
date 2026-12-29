@@ -4,6 +4,7 @@ import { ChecklistTile } from '../../../../components/icons8';
 import { supabase } from '../../../../services/supabase';
 import { InformationCircleIcon, TrashIcon, ChartBarIcon, DownloadIcon, LinkIcon, XIcon } from '../../../../components/icons8Line';
 import ModalPortal from '../../../../components/ModalPortal';
+import { formatDateTime } from '../../../../utils/dates';
 
 const ManageTests: React.FC = () => {
   const [tests, setTests] = useState<any[]>([]);
@@ -154,12 +155,12 @@ const ManageTests: React.FC = () => {
         <table className="w-full text-left">
           <thead className="bg-gray-800/50 border-b border-gray-800">
             <tr>
-              <th className="p-5 text-[10px] font-bold text-gray-500 uppercase tracking-widest">Test Title</th>
-              <th className="p-5 text-[10px] font-bold text-gray-500 uppercase tracking-widest">Time Window</th>
-              <th className="p-5 text-[10px] font-bold text-gray-500 uppercase tracking-widest text-center">Questions</th>
-              <th className="p-5 text-[10px] font-bold text-gray-500 uppercase tracking-widest">Assigned To</th>
-              <th className="p-5 text-[10px] font-bold text-gray-500 uppercase tracking-widest">Status</th>
-              <th className="p-5 text-[10px] font-bold text-gray-500 uppercase tracking-widest text-right">Actions</th>
+              <th className="p-5 text-[11px] font-bold text-gray-500 uppercase tracking-widest">Test Title</th>
+              <th className="p-5 text-[11px] font-bold text-gray-500 uppercase tracking-widest">Time Window</th>
+              <th className="p-5 text-[11px] font-bold text-gray-500 uppercase tracking-widest text-center">Questions</th>
+              <th className="p-5 text-[11px] font-bold text-gray-500 uppercase tracking-widest">Assigned To</th>
+              <th className="p-5 text-[11px] font-bold text-gray-500 uppercase tracking-widest">Status</th>
+              <th className="p-5 text-[11px] font-bold text-gray-500 uppercase tracking-widest text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-800/50">
@@ -171,19 +172,27 @@ const ManageTests: React.FC = () => {
               tests.map(test => {
                 const status = getTestStatus(test.start_window, test.end_window);
                 const isCopied = copiedId === test.id;
+                const startsAt = formatDateTime(test.start_window);
+                const endsAt = formatDateTime(test.end_window);
 
                 return (
                   <tr key={test.id} className="hover:bg-white/[0.02] transition-colors group">
                     <td className="p-5">
                       <p className="text-sm font-bold text-gray-200">{test.title}</p>
-                      <p className="text-xs text-gray-500 mt-1">ID: {test.id.substring(0, 8)}...</p>
+                      <p className="text-xs text-gray-500 mt-1">ID: <span className="font-mono">{test.id.substring(0, 8)}…</span></p>
                     </td>
                     <td className="p-5">
-                      <p className="text-xs text-gray-300">Starts: {new Date(test.start_window).toLocaleString()}</p>
-                      <p className="text-xs text-gray-500 mt-1">Ends: {new Date(test.end_window).toLocaleString()}</p>
+                      {startsAt || endsAt ? (
+                        <>
+                          <p className="text-xs text-gray-300 tabular-nums">Starts: {startsAt ?? 'Not set'}</p>
+                          <p className="text-xs text-gray-500 mt-1 tabular-nums">Ends: {endsAt ?? 'Not set'}</p>
+                        </>
+                      ) : (
+                        <p className="text-xs text-gray-500">No dates set</p>
+                      )}
                     </td>
                     <td className="p-5 text-center">
-                      <span className="text-sm font-mono text-gray-300 bg-gray-800 px-3 py-1 rounded-lg border border-gray-700">
+                      <span className="text-sm font-medium tabular-nums text-gray-300 bg-gray-800 px-3 py-1 rounded-lg border border-gray-700">
                         {test.question_ids ? test.question_ids.length : 0} Qs
                       </span>
                     </td>
@@ -191,11 +200,11 @@ const ManageTests: React.FC = () => {
                       {assignmentsByTest[test.id]?.length ? (
                         <div className="flex flex-wrap gap-1.5 max-w-[180px]">
                           {assignmentsByTest[test.id].map((name, i) => (
-                            <span key={i} className="px-2 py-0.5 bg-green-500/10 text-green-400 border border-green-500/20 text-[9px] font-black rounded uppercase tracking-widest">{name}</span>
+                            <span key={i} className="px-2 py-0.5 bg-green-500/10 text-green-400 border border-green-500/20 text-[10px] font-black rounded uppercase tracking-widest">{name}</span>
                           ))}
                         </div>
                       ) : (
-                        <span className="text-[10px] text-gray-600 italic">Public link only</span>
+                        <span className="text-xs text-gray-500 italic">Public link only</span>
                       )}
                     </td>
                     <td className="p-5">
@@ -268,11 +277,11 @@ const ManageTests: React.FC = () => {
                 <table className="w-full text-left">
                   <thead className="sticky top-0 bg-gray-900/95 backdrop-blur z-10 border-b border-gray-800">
                     <tr>
-                      <th className="p-4 text-[10px] font-bold text-gray-500 uppercase tracking-widest">Student</th>
-                      <th className="p-4 text-[10px] font-bold text-gray-500 uppercase tracking-widest">Email</th>
-                      <th className="p-4 text-[10px] font-bold text-gray-500 uppercase tracking-widest text-center">Score</th>
-                      <th className="p-4 text-[10px] font-bold text-gray-500 uppercase tracking-widest text-center">Correct / Wrong</th>
-                      <th className="p-4 text-[10px] font-bold text-gray-500 uppercase tracking-widest text-right">Completion Date</th>
+                      <th className="p-4 text-[11px] font-bold text-gray-500 uppercase tracking-widest">Student</th>
+                      <th className="p-4 text-[11px] font-bold text-gray-500 uppercase tracking-widest">Email</th>
+                      <th className="p-4 text-[11px] font-bold text-gray-500 uppercase tracking-widest text-center">Score</th>
+                      <th className="p-4 text-[11px] font-bold text-gray-500 uppercase tracking-widest text-center">Correct / Wrong</th>
+                      <th className="p-4 text-[11px] font-bold text-gray-500 uppercase tracking-widest text-right">Completion Date</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-800 bg-gray-800/20">
@@ -280,7 +289,7 @@ const ManageTests: React.FC = () => {
                       <tr key={attempt.id} className="hover:bg-gray-800/50 transition">
                         <td className="p-4 text-sm font-bold text-white">
                           {attempt.guest_name || attempt.users?.name || 'Unknown'}
-                          {attempt.student_id && <span className="ml-2 text-[9px] font-black uppercase tracking-widest text-green-500 bg-green-500/10 px-2 py-0.5 rounded">Enrolled</span>}
+                          {attempt.student_id && <span className="ml-2 text-[10px] font-black uppercase tracking-widest text-green-500 bg-green-500/10 px-2 py-0.5 rounded">Enrolled</span>}
                         </td>
                         <td className="p-4 text-sm text-gray-400">{attempt.guest_email || attempt.users?.email}</td>
                         <td className="p-4 text-center">
@@ -288,11 +297,11 @@ const ManageTests: React.FC = () => {
                             {attempt.score}%
                           </span>
                         </td>
-                        <td className="p-4 text-center text-sm font-mono text-gray-300">
+                        <td className="p-4 text-center text-sm font-medium tabular-nums text-gray-300">
                           <span className="text-green-400">{attempt.total_correct}</span> / <span className="text-red-400">{attempt.total_wrong}</span>
                         </td>
                         <td className="p-4 text-right text-xs text-gray-500">
-                          {new Date(attempt.end_time).toLocaleString()}
+                          {formatDateTime(attempt.end_time) ?? '—'}
                         </td>
                       </tr>
                     ))}

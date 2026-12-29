@@ -263,7 +263,7 @@ const OverallView: React.FC<{ results: StudentResult[]; analytics: StudentAnalyt
         <div className="overflow-x-auto -mx-2">
           <table className="w-full text-left min-w-[560px]">
             <thead>
-              <tr className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-500">
+              <tr className="text-[11px] font-black uppercase tracking-[0.2em] text-gray-500">
                 <th className="px-2 pb-3">Test</th><th className="px-2 pb-3 text-center">Score</th><th className="px-2 pb-3 text-center">Rank</th><th className="px-2 pb-3 text-right">Percentile</th>
               </tr>
             </thead>

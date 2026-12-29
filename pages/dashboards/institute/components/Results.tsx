@@ -92,7 +92,7 @@ const TestDetail: React.FC<{ test: InstituteTestStat; onBack: () => void }> = ({
           <div className="overflow-x-auto -mx-2">
             <table className="w-full text-left min-w-[620px]">
               <thead>
-                <tr className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-500">
+                <tr className="text-[11px] font-black uppercase tracking-[0.2em] text-gray-500">
                   <th className="px-2 pb-3 w-12">Rank</th><th className="px-2 pb-3">Student</th><th className="px-2 pb-3">Class</th>
                   <th className="px-2 pb-3 text-center">Score</th><th className="px-2 pb-3 text-center">Correct / Wrong</th><th className="px-2 pb-3 text-right">Integrity</th>
                 </tr>
@@ -107,7 +107,7 @@ const TestDetail: React.FC<{ test: InstituteTestStat; onBack: () => void }> = ({
                     </td>
                     <td className="px-2 py-3 text-xs text-gray-400">{r.className || '—'}</td>
                     <td className={`px-2 py-3 text-center text-base font-black ${perfText(r.score)}`}>{r.score}%</td>
-                    <td className="px-2 py-3 text-center text-sm font-mono"><span className="text-emerald-400">{r.correct}</span><span className="text-gray-600"> / </span><span className="text-red-400">{r.wrong}</span></td>
+                    <td className="px-2 py-3 text-center text-sm tabular-nums"><span className="text-emerald-400">{r.correct}</span><span className="text-gray-600"> / </span><span className="text-red-400">{r.wrong}</span></td>
                     <td className="px-2 py-3 text-right">
                       {r.flagged
                         ? <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-400 text-[10px] font-bold uppercase tracking-wider" title={`${r.tabSwitches} tab switches · ${r.fullscreenExits} fullscreen exits`}><ShieldCheckIcon className="h-3 w-3" /> Flagged</span>

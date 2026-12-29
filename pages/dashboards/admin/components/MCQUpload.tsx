@@ -107,7 +107,7 @@ export const SafeImage = ({ src, alt, className }: { src: string; alt: string; c
           <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
           <path d="M9 10h6" /><path d="M12 7v6" />
         </svg>
-        <span className="text-[9px] font-bold uppercase tracking-wider">Formula</span>
+        <span className="text-[10px] font-bold uppercase tracking-wider">Formula</span>
       </div>
     );
   }
@@ -533,7 +533,7 @@ const MCQUpload: React.FC<MCQUploadProps> = ({ editingMcq, onFinished }) => {
               {showPreview && (
                 <div className="rounded-xl bg-emerald-400/[0.04] p-4 ring-1 ring-inset ring-emerald-400/15 animate-fade-in">
                   <p className="mb-2 text-[10px] font-black uppercase tracking-[0.2em] text-emerald-400/80">Preview</p>
-                  <RichMathText as="div" text={question} className="text-[15px] text-gray-100" />
+                  <RichMathText as="div" text={question} className="text-[17px] text-gray-100" />
                 </div>
               )}
 

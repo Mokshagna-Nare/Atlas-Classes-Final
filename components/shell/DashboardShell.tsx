@@ -71,8 +71,8 @@ const LiveClock: React.FC = () => {
     >
       <span>{istDate(now)}</span>
       <span className="h-3 w-px bg-white/10" aria-hidden="true" />
-      <span className="tabular-nums text-white">{IST_TIME.format(now).replace(/\b(am|pm)\b/, m => m.toUpperCase())}</span>
-      <span className="rounded bg-emerald-400/10 px-1.5 py-0.5 text-[9px] font-black tracking-wider text-emerald-300">IST</span>
+      <span className="font-mono text-white">{IST_TIME.format(now).replace(/\b(am|pm)\b/, m => m.toUpperCase())}</span>
+      <span className="rounded bg-emerald-400/10 px-1.5 py-0.5 text-[10px] font-black tracking-wider text-emerald-300">IST</span>
     </span>
   );
 };

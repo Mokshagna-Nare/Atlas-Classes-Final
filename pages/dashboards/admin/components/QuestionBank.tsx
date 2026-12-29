@@ -889,7 +889,7 @@ const QuestionBank: React.FC<QuestionBankProps> = ({ onEdit }) => {
                   </label>
                 </div>
               </th>
-              <th className="p-5 text-[10px] font-bold text-gray-500 uppercase tracking-widest w-[45%]">
+              <th className="p-5 text-[11px] font-bold text-gray-500 uppercase tracking-widest w-[45%]">
                 <div className="flex items-center gap-3">
                   <button
                     onClick={toggleAllRows}
@@ -912,13 +912,13 @@ const QuestionBank: React.FC<QuestionBankProps> = ({ onEdit }) => {
                   <span>Question</span>
                 </div>
               </th>
-              <th className="p-5 text-[10px] font-bold text-gray-500 uppercase tracking-widest w-[20%]">
+              <th className="p-5 text-[11px] font-bold text-gray-500 uppercase tracking-widest w-[20%]">
                 Metadata
               </th>
-              <th className="p-5 text-[10px] font-bold text-gray-500 uppercase tracking-widest w-[15%]">
+              <th className="p-5 text-[11px] font-bold text-gray-500 uppercase tracking-widest w-[15%]">
                 Status
               </th>
-              <th className="p-5 text-[10px] font-bold text-gray-500 uppercase tracking-widest text-right w-[15%]">
+              <th className="p-5 text-[11px] font-bold text-gray-500 uppercase tracking-widest text-right w-[15%]">
                 Actions
               </th>
             </tr>
@@ -1295,9 +1295,9 @@ const QuestionBank: React.FC<QuestionBankProps> = ({ onEdit }) => {
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex-1">
                       <div className="text-xs text-gray-400 mb-1">Question {index + 1}</div>
-                      <RichMathText as="div" className="text-sm text-white font-medium prose prose-invert max-w-none" text={q.question} />
+                      <RichMathText as="div" className="text-base text-white font-medium prose prose-invert max-w-none" text={q.question} />
                     </div>
-                    <div className="text-xs text-gray-500 bg-gray-900 px-2 py-1 rounded-lg">
+                    <div className="font-mono text-xs text-gray-500 bg-gray-900 px-2 py-1 rounded-lg">
                       {q.question_code || 'No Code'}
                     </div>
                   </div>

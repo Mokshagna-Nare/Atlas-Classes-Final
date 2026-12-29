@@ -113,10 +113,12 @@
             },
             /* theme-colors:end */
             fontFamily: {
-              /* Noto Sans Math only supplies glyphs Inter lacks (ℝ ∈ ∪ ≤ √ …) so maths symbols match */
-              sans: ['Inter', 'Noto Sans Math', 'sans-serif'],
-              /* Headings and big figures (applied in styles.css); Inter fills in letters DM Sans lacks, e.g. Greek */
+              /* The whole interface. Inter fills in letters DM Sans lacks (e.g. Greek), Noto Sans Math the maths symbols (ℝ ∈ ∪ ≤ √ …) */
+              sans: ['"DM Sans"', 'Inter', 'Noto Sans Math', 'sans-serif'],
+              /* Same family; marks heading-like text for the weight and spacing rules in styles.css */
               heading: ['"DM Sans"', 'Inter', 'Noto Sans Math', 'sans-serif'],
+              /* Question codes, IDs, passwords, timers */
+              mono: ['"DM Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
               /* Question and option text: textbook serif with clear formula digits */
               question: ['"STIX Two Text"', '"Noto Sans Math"', 'serif'],
             },
@@ -252,7 +254,7 @@
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,500..800&family=Inter:wght@300;400;500;600;700;800;900&family=Noto+Sans+Math&family=STIX+Two+Text:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:ital,opsz,wght@0,9..40,300..900;1,9..40,400..700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Math&family=STIX+Two+Text:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
   <script type="importmap">
 {
   "imports": {

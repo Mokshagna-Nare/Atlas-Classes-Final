@@ -386,7 +386,7 @@ const StudentRoster: React.FC<{
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[820px] text-left text-sm">
-            <thead className="text-[10px] font-black uppercase tracking-[0.18em] text-gray-500">
+            <thead className="text-[11px] font-black uppercase tracking-[0.18em] text-gray-500">
               <tr className="border-b border-white/[0.06]">
                 {canManage && (
                   <th className="w-12 px-4 py-3">

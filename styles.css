@@ -108,12 +108,13 @@ html {
 body {
     background-color: var(--bg-body);
     color: var(--text-main);
-    font-family: 'Inter', 'Noto Sans Math', sans-serif;
+    font-family: 'DM Sans', 'Inter', 'Noto Sans Math', sans-serif;
+    font-optical-sizing: auto;
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
 }
 
-/* Headings, card titles and big figures use DM Sans; everything else stays Inter. */
+/* The interface is DM Sans; codes use DM Mono (font-mono) and question text STIX Two Text (.qtext). */
 h1, h2, h3, h4,
 .font-heading,
 :is(p, span, div):is(.text-2xl, .text-3xl, .text-4xl, .text-5xl):is(.font-black, .font-bold):not(.font-mono, .font-question),
@@ -471,7 +472,17 @@ img.keep-original-colors[src] {
     margin: 0 2px !important;
 }
 
+/* DM Sans has no equal-width digits, so running clocks use font-mono instead of tabular-nums. */
+/* DM Mono stops at weight 500; show that instead of a smeared fake bold. */
+.font-mono { font-synthesis-weight: none; }
+
 /* --- Question / option reading text --- */
+/* STIX letters are smaller than DM Sans at the same size, so scale up unless a text-* size is set
+   (:where keeps this weaker than any utility class). */
+:where(.qtext) { font-size: 1.12em; }
+:where(.qtext .qtext) { font-size: 1em; }
+/* KaTeX's default 1.21em makes formulas taller than the STIX words around them. */
+.qtext .katex { font-size: 1.12em; }
 .qtext { font-variant-numeric: lining-nums; letter-spacing: 0.005em; }
 /* Larger, heavier formula digits than the default 0.72em, so they stay readable. */
 .qtext sub, .qtext sup { font-size: 0.78em !important; font-weight: 600; margin-left: 0.04em; }

@@ -1009,7 +1009,7 @@ const TakeTest: React.FC = () => {
           >
             <Icon d={ICONS.shield} className="h-4 w-4" />
             <div className="leading-tight">
-              <p className="text-[9px] font-black uppercase tracking-[0.2em] opacity-70">Proctoring</p>
+              <p className="text-[10px] font-black uppercase tracking-[0.2em] opacity-70">Proctoring</p>
               <p className="text-xs font-bold tabular-nums">{violations.length} / {MAX_VIOLATIONS} warnings</p>
             </div>
           </div>
@@ -1023,7 +1023,7 @@ const TakeTest: React.FC = () => {
           >
             <Icon d={ICONS.clock} className="h-4 w-4 opacity-70" />
             <div className="leading-tight">
-              <p className="text-[9px] font-black uppercase tracking-[0.2em] text-gray-500">Time left</p>
+              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-500">Time left</p>
               <p className="font-mono text-lg font-bold tabular-nums">{timeLeft !== null ? formatTime(timeLeft) : '--:--'}</p>
             </div>
           </div>
@@ -1094,7 +1094,7 @@ const TakeTest: React.FC = () => {
 
             <div key={currentQ.id} className="mt-5 rounded-3xl bg-gradient-to-b from-white/[0.05] to-white/[0.015] p-6 light:from-paper light:to-paper/90 sm:p-8 ring-1 ring-inset ring-white/[0.08] shadow-[0_30px_60px_-30px_rgb(var(--shadow-rgb)/calc(0.9*var(--shadow-k))),inset_0_1px_0_rgba(255,255,255,0.05)] animate-view-in">
               <div
-                className="text-lg sm:text-xl font-medium leading-relaxed text-gray-100 prose prose-invert max-w-none"
+                className="qtext font-question text-xl sm:text-[22px] font-medium leading-relaxed text-gray-100 prose prose-invert max-w-none"
                 dangerouslySetInnerHTML={{ __html: markersToHtml(replacePlaceholdersWithImages(currentQ.question, currentQ.inline_images)) }}
               />
 
@@ -1123,7 +1123,7 @@ const TakeTest: React.FC = () => {
                         {String.fromCharCode(65 + i)}
                       </span>
                       <span
-                        className={`flex-1 text-[15px] prose prose-invert max-w-none ${selected ? 'font-semibold text-white' : 'text-gray-300'}`}
+                        className={`qtext font-question flex-1 text-[17px] prose prose-invert max-w-none ${selected ? 'font-semibold text-white' : 'text-gray-300'}`}
                         dangerouslySetInnerHTML={{ __html: markersToHtml(replacePlaceholdersWithImages(opt || '[Image option]', optImages)) }}
                       />
                       <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ring-2 transition ${selected ? 'ring-emerald-400' : 'ring-white/15'}`}>
@@ -1251,7 +1251,7 @@ const TakeTest: React.FC = () => {
           <p className="mt-1 text-sm text-gray-400">You can't change your answers after submitting.</p>
           <div className="mt-5 overflow-hidden rounded-2xl ring-1 ring-inset ring-white/10">
             <table className="w-full text-sm">
-              <thead className="bg-white/[0.04] text-[10px] font-black uppercase tracking-[0.15em] text-gray-500">
+              <thead className="bg-white/[0.04] text-[11px] font-black uppercase tracking-[0.15em] text-gray-500">
                 <tr><th className="px-4 py-2.5 text-left">Section</th><th className="px-2 py-2.5">Answered</th><th className="px-2 py-2.5">Marked</th><th className="px-4 py-2.5">Unanswered</th></tr>
               </thead>
               <tbody>

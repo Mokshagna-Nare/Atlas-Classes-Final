@@ -253,7 +253,7 @@ const BankReviewList: React.FC<{
             ) : (
               <>
                 <div className="flex gap-4 p-4 sm:p-5">
-                  <span className="mt-0.5 w-7 shrink-0 text-right font-mono text-sm font-bold text-gray-500">{index + 1}.</span>
+                  <span className="mt-0.5 w-7 shrink-0 text-right tabular-nums text-sm font-bold text-gray-500">{index + 1}.</span>
                   <RowPreview row={row} />
                 </div>
                 <div className="flex flex-wrap items-center justify-end gap-2 border-t border-white/[0.06] px-4 py-3 sm:px-5 light:border-gray-700">

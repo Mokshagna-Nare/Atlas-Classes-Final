@@ -75,14 +75,14 @@ const PaperQuestionReview: React.FC<Props> = ({ questions, onRemove, onReplace, 
           return (
             <li key={`${id}-${index}`} className="rounded-2xl bg-gray-900/60 ring-1 ring-inset ring-white/[0.07] transition hover:ring-white/15 light:bg-paper light:ring-gray-700 light:shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
               <div className="flex gap-4 p-4 sm:p-5">
-                <span className="mt-0.5 w-7 shrink-0 text-right font-mono text-sm font-bold text-gray-500">{startNumber + index}.</span>
+                <span className="mt-0.5 w-7 shrink-0 text-right tabular-nums text-sm font-bold text-gray-500">{startNumber + index}.</span>
                 <div className="min-w-0 flex-1">
-                  <div className="prose prose-invert max-w-none text-[15px] font-medium leading-relaxed text-gray-100" dangerouslySetInnerHTML={{ __html: markersToHtml(q.question) }} />
+                  <div className="qtext font-question prose prose-invert max-w-none text-[17px] font-medium leading-relaxed text-gray-100" dangerouslySetInnerHTML={{ __html: markersToHtml(q.question) }} />
                   {qImages.length > 0 && <McqImageList images={qImages} alt="Question figure" className="mt-3 flex flex-wrap gap-2" />}
 
                   <div className="mt-3 flex flex-wrap items-center gap-1.5">
                     {q._trackContext && <Chip tone="sky">{q._trackContext}</Chip>}
-                    {q.question_code && <Chip>{q.question_code}</Chip>}
+                    {q.question_code && <Chip className="font-mono">{q.question_code}</Chip>}
                     {q.difficulty && <Chip tone={DIFFICULTY_TONE[q.difficulty.toLowerCase()] || 'gray'}>{q.difficulty}</Chip>}
                     {q.grade && <Chip>Grade {q.grade}</Chip>}
                     {q.topic && <Chip className="max-w-[220px]" title={q.topic}>{q.topic}</Chip>}
@@ -99,7 +99,7 @@ const PaperQuestionReview: React.FC<Props> = ({ questions, onRemove, onReplace, 
                             <div key={i} className={`flex items-start gap-3 rounded-xl p-3 ring-1 ring-inset ${isCorrect ? 'bg-emerald-500/10 ring-emerald-400/40 light:bg-brand-pale light:ring-brand-line' : 'bg-black/20 ring-white/[0.06] light:bg-gray-950 light:ring-gray-700'}`}>
                               <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-xs font-black ${isCorrect ? 'bg-emerald-400 text-gray-950' : 'bg-white/[0.06] text-gray-400 light:bg-paper light:ring-1 light:ring-gray-700'}`}>{LETTERS[i]}</span>
                               <div className="min-w-0 flex-1">
-                                <div className="prose prose-invert max-w-none text-sm text-gray-200" dangerouslySetInnerHTML={{ __html: markersToHtml(opt || '') }} />
+                                <div className="qtext font-question prose prose-invert max-w-none text-base text-gray-200" dangerouslySetInnerHTML={{ __html: markersToHtml(opt || '') }} />
                                 {optImages.length > 0 && <McqImageList images={optImages} alt={`Option ${LETTERS[i]}`} className="mt-2 flex flex-wrap gap-2" />}
                               </div>
                               {isCorrect && <Svg d={ICONS.check} className="h-4 w-4 shrink-0 text-emerald-300 light:text-brand-deep" />}
@@ -115,7 +115,7 @@ const PaperQuestionReview: React.FC<Props> = ({ questions, onRemove, onReplace, 
                       {q.explanation && (
                         <div className="rounded-xl bg-black/20 p-3 ring-1 ring-inset ring-white/[0.06] light:bg-gray-950 light:ring-gray-700">
                           <p className="mb-1 text-[10px] font-black uppercase tracking-[0.16em] text-gray-500">Explanation</p>
-                          <div className="prose prose-invert max-w-none text-sm text-gray-300" dangerouslySetInnerHTML={{ __html: markersToHtml(q.explanation) }} />
+                          <div className="qtext font-question prose prose-invert max-w-none text-base text-gray-300" dangerouslySetInnerHTML={{ __html: markersToHtml(q.explanation) }} />
                         </div>
                       )}
                     </div>

@@ -603,7 +603,7 @@ const FilesPage: React.FC = () => {
             ? previewKind(item) === 'pdf'
               ? <>
                   <img src={thumb} alt="" loading="lazy" className="keep-original-colors absolute inset-x-4 top-4 w-[calc(100%-2rem)] rounded-t-md bg-white object-cover object-top shadow-[0_10px_30px_-10px_rgba(0,0,0,0.6)] ring-1 ring-black/10 transition-transform duration-500 group-hover:-translate-y-1" style={{ height: 'calc(100% - 1rem)' }} />
-                  <span className="absolute bottom-2 left-2 rounded-md bg-rose-500 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-white shadow">PDF</span>
+                  <span className="absolute bottom-2 left-2 rounded-md bg-rose-500 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-white shadow">PDF</span>
                 </>
               : <img src={thumb} alt="" loading="lazy" className="keep-original-colors h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
             : <FileGlyph item={item} size="lg" />}

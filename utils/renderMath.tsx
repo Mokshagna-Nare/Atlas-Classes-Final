@@ -438,15 +438,20 @@ export const stripMathMarkers = (text: string): string => {
 // Entry point for stored question/option text
 // ---------------------------------------------------------------------------
 
+/** Classes for question, option and explanation text: textbook serif that matches the formulas. */
+export const QUESTION_TEXT = "qtext font-question";
+
 const looksLikeHtml = (text: string) => /<\/?[a-z][\s\S]*?>/i.test(text);
 
 /**
  * Renders stored question/option text in textbook format: stacked fractions, radicals with a
  * bar over the radicand, raised/lowered text and big operators with limits.
  * Content saved as HTML (e.g. tables) keeps its markup; plain text is never parsed as HTML.
+ * Always set in the question font (QUESTION_TEXT); add the same classes when using markersToHtml.
  */
-export const RichMathText: React.FC<MathTextProps & { as?: "span" | "div" }> = ({ text, className, as = "span" }) => {
+export const RichMathText: React.FC<MathTextProps & { as?: "span" | "div" }> = ({ text, className: extra, as = "span" }) => {
   if (!text) return null;
+  const className = extra ? `${QUESTION_TEXT} ${extra}` : QUESTION_TEXT;
   if (looksLikeHtml(text)) {
     const Tag = as;
     return <Tag className={className} style={{ lineHeight: 1.8 }} dangerouslySetInnerHTML={{ __html: markersToHtml(text) }} />;

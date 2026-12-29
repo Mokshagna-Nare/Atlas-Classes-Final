@@ -144,7 +144,7 @@ const AcademicsManager: React.FC<AcademicsManagerProps> = ({ initialTab }) => {
                     <div className="bg-atlas-soft border border-white/5 rounded-3xl overflow-hidden shadow-2xl">
                         <table className="w-full text-left">
                             <thead className="bg-atlas-black/50 border-b border-white/5">
-                                <tr className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-500">
+                                <tr className="text-[11px] font-black uppercase tracking-[0.2em] text-gray-500">
                                     <th className="p-6">Grade</th>
                                     <th className="p-6">Week</th>
                                     <th className="p-6">Subject</th>
@@ -195,7 +195,7 @@ const AcademicsManager: React.FC<AcademicsManagerProps> = ({ initialTab }) => {
                     <div className="bg-atlas-soft border border-white/5 rounded-3xl overflow-hidden shadow-2xl">
                         <table className="w-full text-left">
                             <thead className="bg-atlas-black/50 border-b border-white/5">
-                                <tr className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-500">
+                                <tr className="text-[11px] font-black uppercase tracking-[0.2em] text-gray-500">
                                     <th className="p-6">Test Identifier</th>
                                     <th className="p-6">Type</th>
                                     <th className="p-6">Schedule</th>
@@ -230,7 +230,7 @@ const AcademicsManager: React.FC<AcademicsManagerProps> = ({ initialTab }) => {
                                                 <span className="text-xs text-gray-400 font-medium whitespace-nowrap">{formatTestDate(test)}</span>
                                             </td>
                                             <td className="p-6">
-                                                <span className={`px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest ${
+                                                <span className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest ${
                                                     status === 'Live' ? 'bg-emerald-500/10 text-emerald-400' :
                                                     status === 'Completed' ? 'bg-atlas-primary/10 text-atlas-primary' :
                                                     'bg-sky-500/10 text-sky-300'

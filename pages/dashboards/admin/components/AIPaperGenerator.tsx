@@ -224,7 +224,7 @@ const AIPaperGenerator: React.FC = () => {
                                             <span className="bg-atlas-black text-atlas-primary font-bold w-8 h-8 flex items-center justify-center rounded-lg text-sm">{index + 1}</span>
                                             <span className="text-xs text-gray-500 uppercase tracking-wider">{q.type}</span>
                                         </div>
-                                        <div className="text-lg text-gray-200 font-medium mb-4 prose prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: markersToHtml(q.question) }} />
+                                        <div className="qtext font-question text-xl text-gray-200 font-medium mb-4 prose prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: markersToHtml(q.question) }} />
                                         
                                         {/* SVG Diagram Rendering */}
                                         {q.diagramSvg ? (
@@ -253,7 +253,7 @@ const AIPaperGenerator: React.FC = () => {
                                         
                                         <div className="flex items-center gap-2 text-sm mt-4 pt-4 border-t border-gray-700/50">
                                             <span className="text-gray-500 font-bold">Answer:</span>
-                                            <span className="text-emerald-400 font-mono">{q.answer}</span>
+                                            <RichMathText text={q.answer} className="text-emerald-400" />
                                         </div>
                                     </div>
                                 ))}

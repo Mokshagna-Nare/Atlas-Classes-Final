@@ -24,7 +24,7 @@ export const FileGlyph: React.FC<{ item: FileItem; size?: 'sm' | 'md' | 'lg' | '
     <span className={`relative flex ${box} shrink-0 items-center justify-center ring-1 ring-inset ${tintOf(item)}`}>
       <Ico i={meta.icon} className={icon} />
       {ext && (size === 'lg' || size === 'xl') && (
-        <span className="absolute -bottom-1.5 rounded-md bg-gray-950 px-1.5 py-px text-[9px] font-black uppercase tracking-wider text-gray-300 ring-1 ring-white/10 light:bg-paper light:ring-gray-700">{ext.slice(0, 5)}</span>
+        <span className="absolute -bottom-1.5 rounded-md bg-gray-950 px-1.5 py-px text-[10px] font-black uppercase tracking-wider text-gray-300 ring-1 ring-white/10 light:bg-paper light:ring-gray-700">{ext.slice(0, 5)}</span>
       )}
     </span>
   );

@@ -240,7 +240,7 @@ const RichMathEditor: React.FC<MathEditorProps> = ({ value, onChange, placeholde
         <span className="ml-auto hidden pr-1 text-[10px] text-gray-500 sm:inline">Click a formula to edit it</span>
       </div>
       <style>{EDITOR_CSS}</style>
-      <div className="qg-math-editor px-3.5 py-2.5 text-sm text-white" style={{ minHeight }}>
+      <div className="qg-math-editor qtext font-question px-3.5 py-2.5 text-base text-white" style={{ minHeight }}>
         <EditorContent editor={editor} />
       </div>
       {issues.length > 0 && (

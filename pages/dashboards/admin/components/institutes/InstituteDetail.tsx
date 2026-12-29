@@ -157,7 +157,7 @@ const InstituteDetail: React.FC<{ institute: Institute; onBack: () => void; onEd
         <Card key="classes" icon={ICONS.book} title="Classes" subtitle="Students and performance per class" className="animate-rise-in" bodyClassName="p-0">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-left text-sm">
-              <thead className="border-b border-white/[0.06] text-[10px] font-black uppercase tracking-[0.18em] text-gray-500">
+              <thead className="border-b border-white/[0.06] text-[11px] font-black uppercase tracking-[0.18em] text-gray-500">
                 <tr><th className="px-6 py-3">Class</th><th className="px-6 py-3">Subjects</th><th className="px-6 py-3 text-right">Students</th><th className="px-6 py-3 text-right">Active</th><th className="px-6 py-3">Average</th></tr>
               </thead>
               <tbody className="divide-y divide-white/[0.04]">
@@ -181,7 +181,7 @@ const InstituteDetail: React.FC<{ institute: Institute; onBack: () => void; onEd
         <Card key="tests" icon={ICONS.doc} title="Online tests" subtitle="Tests owned by or assigned to this institute" className="animate-rise-in" bodyClassName="p-0">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-left text-sm">
-              <thead className="border-b border-white/[0.06] text-[10px] font-black uppercase tracking-[0.18em] text-gray-500">
+              <thead className="border-b border-white/[0.06] text-[11px] font-black uppercase tracking-[0.18em] text-gray-500">
                 <tr><th className="px-6 py-3">Test</th><th className="px-6 py-3 text-right">Questions</th><th className="px-6 py-3 text-right">Attempts</th><th className="px-6 py-3">Participation</th><th className="px-6 py-3">Average</th><th className="px-6 py-3 text-right">Top / low</th><th className="px-6 py-3 text-right">Flagged</th></tr>
               </thead>
               <tbody className="divide-y divide-white/[0.04]">

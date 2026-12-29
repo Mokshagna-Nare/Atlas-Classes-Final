@@ -3,6 +3,7 @@ import { PageHeader } from '../../../../components/ui/admin';
 import { WarningShieldTile } from '../../../../components/icons8';
 import { supabase } from '../../../../services/supabase';
 import { ShieldCheckIcon, InformationCircleIcon, TrashIcon, CheckCircleIcon } from '../../../../components/icons8Line';
+import { formatDateTime } from '../../../../utils/dates';
 
 interface FlaggedAttempt {
     id: string;
@@ -59,13 +60,13 @@ const FlaggedAttempts: React.FC = () => {
                 <table className="w-full text-left">
                     <thead className="bg-gray-800/50 border-b border-gray-800">
                         <tr>
-                            <th className="p-5 text-[10px] font-bold text-gray-500 uppercase tracking-widest">Student</th>
-                            <th className="p-5 text-[10px] font-bold text-gray-500 uppercase tracking-widest">Test</th>
-                            <th className="p-5 text-[10px] font-bold text-gray-500 uppercase tracking-widest text-center">Score</th>
-                            <th className="p-5 text-[10px] font-bold text-gray-500 uppercase tracking-widest text-center">Tab Switches</th>
-                            <th className="p-5 text-[10px] font-bold text-gray-500 uppercase tracking-widest text-center">Fullscreen Exits</th>
-                            <th className="p-5 text-[10px] font-bold text-gray-500 uppercase tracking-widest">Completed</th>
-                            <th className="p-5 text-[10px] font-bold text-gray-500 uppercase tracking-widest text-right">Actions</th>
+                            <th className="p-5 text-[11px] font-bold text-gray-500 uppercase tracking-widest">Student</th>
+                            <th className="p-5 text-[11px] font-bold text-gray-500 uppercase tracking-widest">Test</th>
+                            <th className="p-5 text-[11px] font-bold text-gray-500 uppercase tracking-widest text-center">Score</th>
+                            <th className="p-5 text-[11px] font-bold text-gray-500 uppercase tracking-widest text-center">Tab Switches</th>
+                            <th className="p-5 text-[11px] font-bold text-gray-500 uppercase tracking-widest text-center">Fullscreen Exits</th>
+                            <th className="p-5 text-[11px] font-bold text-gray-500 uppercase tracking-widest">Completed</th>
+                            <th className="p-5 text-[11px] font-bold text-gray-500 uppercase tracking-widest text-right">Actions</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-800/50">
@@ -90,12 +91,12 @@ const FlaggedAttempts: React.FC = () => {
                                         <span className={`px-3 py-1 rounded-xl text-xs font-bold ${a.score >= 50 ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>{a.score}%</span>
                                     </td>
                                     <td className="p-5 text-center">
-                                        <span className={`font-mono text-sm font-bold ${a.tab_switch_count >= 3 ? 'text-amber-400' : 'text-gray-400'}`}>{a.tab_switch_count}</span>
+                                        <span className={`tabular-nums text-sm font-bold ${a.tab_switch_count >= 3 ? 'text-amber-400' : 'text-gray-400'}`}>{a.tab_switch_count}</span>
                                     </td>
                                     <td className="p-5 text-center">
-                                        <span className={`font-mono text-sm font-bold ${a.fullscreen_exit_count >= 3 ? 'text-amber-400' : 'text-gray-400'}`}>{a.fullscreen_exit_count}</span>
+                                        <span className={`tabular-nums text-sm font-bold ${a.fullscreen_exit_count >= 3 ? 'text-amber-400' : 'text-gray-400'}`}>{a.fullscreen_exit_count}</span>
                                     </td>
-                                    <td className="p-5 text-xs text-gray-500">{new Date(a.end_time).toLocaleString()}</td>
+                                    <td className="p-5 text-xs text-gray-500">{formatDateTime(a.end_time) ?? '—'}</td>
                                     <td className="p-5">
                                         <div className="flex items-center justify-end gap-2">
                                             <button

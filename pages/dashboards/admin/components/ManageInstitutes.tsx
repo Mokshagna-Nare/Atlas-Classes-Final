@@ -251,7 +251,7 @@ const ManageInstitutes: React.FC = () => {
         <Card key="overview" icon={ICONS.sparkles} title="Performance by institute" subtitle="Average share of questions answered correctly across all of a school's test attempts." className="animate-rise-in" bodyClassName="p-0">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-white/[0.06] text-[10px] font-black uppercase tracking-[0.2em] text-gray-500">
+              <thead className="border-b border-white/[0.06] text-[11px] font-black uppercase tracking-[0.2em] text-gray-500">
                 <tr>
                   <th className="px-6 py-4">#</th>
                   <th className="px-6 py-4">Institute</th>

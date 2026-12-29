@@ -182,7 +182,7 @@ export const BusyPanel: React.FC<{ title: string; detail?: React.ReactNode; comp
       <div role="status" aria-live="polite" className={`flex items-center gap-2.5 text-sm font-semibold text-green-300 ${className || ''}`}>
         {spinner}
         <span className="min-w-0 flex-1">{title}</span>
-        <span className="tabular-nums text-xs font-medium text-gray-400">{elapsed}</span>
+        <span className="font-mono text-xs font-medium text-gray-400">{elapsed}</span>
       </div>
     );
   }
@@ -196,7 +196,7 @@ export const BusyPanel: React.FC<{ title: string; detail?: React.ReactNode; comp
           <p className="text-sm font-bold text-white">{title}</p>
           {detail && <p className="mt-0.5 text-xs text-gray-300">{detail}</p>}
         </div>
-        <span className="rounded-md bg-black/30 px-2 py-0.5 text-xs font-bold tabular-nums text-green-300" title="Time elapsed">
+        <span className="rounded-md bg-black/30 px-2 py-0.5 text-xs font-mono text-green-300" title="Time elapsed">
           {elapsed}
         </span>
       </div>

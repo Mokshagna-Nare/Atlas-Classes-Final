@@ -143,7 +143,7 @@ const PublicCandidates: React.FC = () => {
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[860px] text-left text-sm">
-            <thead className="border-b border-white/[0.06] text-[10px] font-black uppercase tracking-[0.18em] text-gray-500">
+            <thead className="border-b border-white/[0.06] text-[11px] font-black uppercase tracking-[0.18em] text-gray-500">
               <tr><th className="px-5 py-3">Candidate</th><th className="px-5 py-3">Test</th><th className="px-5 py-3">Taken</th><th className="px-5 py-3">Answers</th><th className="px-5 py-3">Proctoring</th><th className="px-5 py-3 text-right">Score</th></tr>
             </thead>
             <tbody className="divide-y divide-white/[0.04]">
