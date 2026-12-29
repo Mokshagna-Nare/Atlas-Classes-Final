@@ -155,7 +155,7 @@ const DesktopNav: React.FC<{ activeSection: string; onNavigate: (href: string) =
             {active && (
                 <span
                     aria-hidden="true"
-                    className={`pointer-events-none absolute left-0 top-0 rounded-full bg-gradient-to-b from-emerald-400/20 to-emerald-500/[0.08] shadow-[inset_0_0_0_1px_rgba(52,211,153,0.4),0_0_12px_-2px_rgba(16,185,129,0.45)] light:from-gray-100 light:to-gray-200 light:shadow-[0_4px_12px_-4px_rgba(16,24,40,0.35)] ${glide}`}
+                    className={`pointer-events-none absolute left-0 top-0 rounded-full bg-gradient-to-b from-emerald-400/20 to-emerald-500/[0.08] shadow-[inset_0_0_0_1px_rgba(52,211,153,0.4),0_0_12px_-2px_rgba(16,185,129,0.45)] light:from-paper light:to-brand-pale light:shadow-[inset_0_0_0_1px_rgb(var(--c-emerald-500)/0.3),0_2px_6px_-2px_rgba(16,24,40,0.12)] ${glide}`}
                     style={pillStyle(active)}
                 >
                     <span className="absolute inset-0 rounded-full bg-gradient-to-b from-white/[0.07] to-transparent light:hidden" />
@@ -176,7 +176,7 @@ const DesktopNav: React.FC<{ activeSection: string; onNavigate: (href: string) =
                         }}
                         aria-current={isActive ? 'true' : undefined}
                         className={`relative z-10 min-h-[40px] whitespace-nowrap rounded-full px-4 xl:px-6 py-2.5 text-xs xl:text-sm font-medium transition-colors duration-300 ${focusRing} ${
-                            isActive ? 'text-white light:font-semibold light:text-on-accent' : 'text-gray-400 hover:text-white'
+                            isActive ? 'text-white light:font-semibold light:text-brand-deep' : 'text-gray-400 hover:text-white'
                         }`}
                     >
                         {link.name}

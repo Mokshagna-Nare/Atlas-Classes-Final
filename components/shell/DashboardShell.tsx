@@ -260,12 +260,12 @@ function DashboardShell<V extends string>({
                   type="button"
                   onClick={() => toggleFold(group.heading)}
                   aria-expanded={!isFolded}
-                  className="group/head mb-1 flex w-full items-center gap-3 rounded-lg px-3 py-1.5 md:[@media(max-height:950px)]:py-1 text-gray-400 outline-none transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-emerald-400 animate-fade-in"
+                  className="group/head mb-1 flex w-full items-center gap-3 rounded-lg px-3 py-1.5 md:[@media(max-height:950px)]:py-1 text-gray-400 light:text-gray-600 outline-none transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-emerald-400 animate-fade-in"
                 >
                   <span className="whitespace-nowrap text-[10px] font-black uppercase tracking-[0.25em]">{group.heading}</span>
                   <span className="h-px flex-1 bg-gradient-to-r from-white/10 to-transparent light:from-gray-700" aria-hidden="true" />
                   {hiddenCount > 0 && (
-                    <span className={`min-w-[1.25rem] rounded-full px-1.5 text-center text-[10px] font-black leading-[1.25rem] tabular-nums ${hiddenAlert ? 'bg-rose-500/20 text-rose-200 light:bg-rose-500 light:text-on-accent' : 'bg-emerald-400/15 text-emerald-200 light:bg-brand-pale light:text-brand-deep'}`} aria-label={`${hiddenCount} open`}>
+                    <span className={`min-w-[1.25rem] rounded-full px-1.5 text-center text-[10px] font-black leading-[1.25rem] tabular-nums ${hiddenAlert ? 'bg-rose-500/20 text-rose-200 light:bg-rose-500/[0.12] light:text-rose-300' : 'bg-emerald-400/15 text-emerald-200 light:bg-brand-pale light:text-brand-deep'}`} aria-label={`${hiddenCount} open`}>
                       {hiddenCount > 99 ? '99+' : hiddenCount}
                     </span>
                   )}
@@ -275,7 +275,7 @@ function DashboardShell<V extends string>({
                 </button>
               ) : (
                 <div className="mb-2 flex items-center gap-3 px-3 animate-fade-in">
-                  <p className="whitespace-nowrap text-[10px] font-black uppercase tracking-[0.25em] text-gray-400">{group.heading}</p>
+                  <p className="whitespace-nowrap text-[10px] font-black uppercase tracking-[0.25em] text-gray-400 light:text-gray-600">{group.heading}</p>
                   <span className="h-px flex-1 bg-gradient-to-r from-white/10 to-transparent light:from-gray-700" aria-hidden="true" />
                 </div>
               )}
@@ -295,10 +295,10 @@ function DashboardShell<V extends string>({
                       aria-current={isActive ? 'page' : undefined}
                       aria-label={rail ? `${label}${badge ? `, ${badge} open` : ''}` : undefined}
                       className={`group relative w-full flex items-center gap-3 rounded-2xl py-0.5 md:[@media(max-height:950px)]:py-0 text-sm font-semibold outline-none transition-all duration-200 focus-visible:ring-2 focus-visible:ring-emerald-400 active:scale-[0.98] motion-reduce:transition-none ${rail ? 'px-[9px]' : 'px-2.5'} ${
-                        isActive ? 'bg-gradient-to-r from-emerald-400/[0.18] via-emerald-400/[0.08] to-emerald-400/[0.03] text-white shadow-[inset_0_0_0_1px_rgba(52,211,153,0.22),0_12px_28px_-18px_rgba(16,185,129,0.9)] light:bg-none light:bg-gray-100 light:text-on-accent light:shadow-[0_6px_16px_-6px_rgba(16,24,40,0.4)]' : 'text-gray-300 hover:bg-white/[0.05] hover:text-white light:hover:bg-gray-800'
+                        isActive ? 'bg-gradient-to-r from-emerald-400/[0.18] via-emerald-400/[0.08] to-emerald-400/[0.03] text-white shadow-[inset_0_0_0_1px_rgba(52,211,153,0.22),0_12px_28px_-18px_rgba(16,185,129,0.9)] light:from-brand-pale light:via-brand-pale light:to-brand-pale/50 light:text-brand-deep light:shadow-[inset_0_0_0_1px_rgb(var(--c-brand-line))]' : 'text-gray-300 hover:bg-white/[0.05] hover:text-white light:hover:bg-gray-800'
                       }`}
                     >
-                      <span className={`absolute left-0 top-1/2 -translate-y-1/2 h-7 w-1 rounded-r-full bg-gradient-to-b from-emerald-300 to-atlas-primary shadow-[0_0_12px_rgba(52,211,153,0.8)] transition-all duration-300 light:hidden ${isActive ? 'opacity-100' : 'opacity-0 -translate-x-1'} ${rail ? '-left-3' : ''}`} />
+                      <span className={`absolute left-0 top-1/2 -translate-y-1/2 h-7 w-1 rounded-r-full bg-gradient-to-b from-emerald-300 to-atlas-primary shadow-[0_0_12px_rgba(52,211,153,0.8)] transition-all duration-300 light:from-brand-bright light:shadow-none ${isActive ? 'opacity-100' : 'opacity-0 -translate-x-1'} ${rail ? '-left-3' : ''}`} />
                       <span className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl md:[@media(max-height:950px)]:h-9`}>
                         <Icon tone={group.tone} className={`h-9 w-9 md:[@media(max-height:950px)]:h-8 md:[@media(max-height:950px)]:w-8 transition duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-0.5 group-hover:brightness-110 motion-reduce:transition-none ${isActive ? 'brightness-110' : ''}`} />
                         {rail && !!badge && (
@@ -309,7 +309,7 @@ function DashboardShell<V extends string>({
                       </span>
                       <span className={`truncate whitespace-nowrap ${fade}`}>{label}</span>
                       {!!badge && (
-                        <span className={`ml-auto min-w-[1.5rem] rounded-full px-1.5 py-0.5 text-center text-[11px] font-black tabular-nums ${fade} ${badgeTone === 'alert' ? 'bg-rose-500/20 text-rose-200 light:bg-rose-500 light:text-on-accent' : 'bg-emerald-400/15 text-emerald-200 light:bg-brand-pale light:text-brand-deep'}`}
+                        <span className={`ml-auto min-w-[1.5rem] rounded-full px-1.5 py-0.5 text-center text-[11px] font-black tabular-nums ${fade} ${badgeTone === 'alert' ? 'bg-rose-500/20 text-rose-200 light:bg-rose-500/[0.12] light:text-rose-300' : 'bg-emerald-400/15 text-emerald-200 light:bg-emerald-500/[0.14] light:text-brand-deep'}`}
                           aria-label={`${badge} open`}>
                           {badge > 99 ? '99+' : badge}
                         </span>

@@ -206,7 +206,7 @@ const ProfileSettings: React.FC<{ onClose: () => void; onLogout: () => void }> =
             <div className="grid grid-cols-3 gap-1 rounded-2xl bg-black/25 p-1 ring-1 ring-inset ring-white/[0.07] light:bg-gray-800 light:ring-gray-700" role="tablist">
               {tabs.map(t => (
                 <button key={t.value} type="button" role="tab" aria-selected={tab === t.value} onClick={() => { setTab(t.value); setError(null); }}
-                  className={`inline-flex items-center justify-center gap-2 rounded-xl py-2 text-sm font-bold transition ${tab === t.value ? 'bg-gradient-to-b from-emerald-400/25 to-emerald-500/10 text-white ring-1 ring-inset ring-emerald-400/40 light:from-gray-100 light:to-gray-100 light:text-on-accent light:ring-0' : 'text-gray-400 hover:text-white'}`}>
+                  className={`inline-flex items-center justify-center gap-2 rounded-xl py-2 text-sm font-bold transition ${tab === t.value ? 'bg-gradient-to-b from-emerald-400/25 to-emerald-500/10 text-white ring-1 ring-inset ring-emerald-400/40 light:from-paper light:to-brand-pale light:text-brand-deep light:ring-emerald-500/30' : 'text-gray-400 hover:text-white'}`}>
                   <Svg d={t.icon} className="h-4 w-4" /> {t.label}
                 </button>
               ))}

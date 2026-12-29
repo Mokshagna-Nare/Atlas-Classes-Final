@@ -88,7 +88,7 @@ const QuickAdd: React.FC<{ currentArea: string | null; onOpenBoard: () => void }
             <div className="grid flex-1 grid-cols-2 rounded-xl bg-black/30 p-1 ring-1 ring-inset ring-white/10 light:bg-gray-800 light:ring-gray-700" role="tablist">
               {(['voice', 'type'] as const).map(option => (
                 <button key={option} type="button" role="tab" aria-selected={mode === option} onClick={() => setMode(option)}
-                  className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition ${mode === option ? 'bg-emerald-400/20 text-white ring-1 ring-inset ring-emerald-400/40 light:bg-gray-100 light:text-on-accent light:ring-0' : 'text-gray-400 hover:text-white'}`}>
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition ${mode === option ? 'bg-emerald-400/20 text-white ring-1 ring-inset ring-emerald-400/40 light:bg-brand-pale light:text-brand-deep light:ring-emerald-500/30' : 'text-gray-400 hover:text-white'}`}>
                   <Svg d={option === 'voice' ? MIC : ICONS.edit} className="h-3.5 w-3.5" /> {option === 'voice' ? 'Speak' : 'Type'}
                 </button>
               ))}

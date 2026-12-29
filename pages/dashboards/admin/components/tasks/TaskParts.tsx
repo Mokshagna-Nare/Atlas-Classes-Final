@@ -359,7 +359,7 @@ export const TaskForm: React.FC<{
             const tone = priority === 'urgent' ? 'bg-rose-500/20 text-rose-200 ring-rose-400/50' : priority === 'high' ? 'bg-amber-500/20 text-amber-100 ring-amber-400/50' : priority === 'medium' ? 'bg-sky-500/20 text-sky-100 ring-sky-400/50' : 'bg-white/10 text-gray-100 ring-white/20';
             return (
               <button key={priority} type="button" role="radio" aria-checked={on} onClick={() => onChange({ priority })}
-                className={`rounded-lg px-1 py-1.5 text-[11px] font-bold transition ${on ? `${tone} ring-1 ring-inset light:ring-0 light:bg-gray-100 light:text-on-accent` : 'text-gray-500 hover:text-gray-200'}`}>
+                className={`rounded-lg px-1 py-1.5 text-[11px] font-bold transition ${on ? `${tone} ring-1 ring-inset` : 'text-gray-500 hover:text-gray-200'}`}>
                 {PRIORITY_META[priority].label}
               </button>
             );

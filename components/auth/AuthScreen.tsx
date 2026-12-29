@@ -130,7 +130,7 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ role, portalLabel, title, subti
           {role !== 'admin' ? showTabs && (
             <div className="relative grid grid-cols-2 p-1 mb-8 rounded-2xl bg-white/[0.03] border border-white/5 light:bg-gray-800 light:border-gray-700 animate-auth-in" role="tablist" aria-label="Choose portal">
               <span
-                className="absolute top-1 bottom-1 left-1 rounded-xl bg-atlas-primary/15 border border-atlas-primary/30 light:bg-gray-100 light:border-transparent light:shadow-[0_4px_12px_-4px_rgba(16,24,40,0.35)] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                className="absolute top-1 bottom-1 left-1 rounded-xl bg-atlas-primary/15 border border-atlas-primary/30 light:bg-brand-pale light:border-emerald-500/30 light:shadow-[0_2px_6px_-2px_rgba(16,24,40,0.12)] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
                 style={{ width: 'calc(50% - 0.25rem)', transform: `translateX(${switchIndex * 100}%)` }}
               />
               {SWITCHABLE.map(s => (
@@ -139,7 +139,7 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ role, portalLabel, title, subti
                   role="tab"
                   aria-selected={s.role === role}
                   onClick={() => s.role !== role && navigate(s.path)}
-                  className={`relative z-10 py-2.5 text-sm font-bold rounded-xl transition-colors ${s.role === role ? 'text-white light:text-on-accent' : 'text-gray-500 hover:text-gray-300'}`}
+                  className={`relative z-10 py-2.5 text-sm font-bold rounded-xl transition-colors ${s.role === role ? 'text-white light:text-brand-deep' : 'text-gray-500 hover:text-gray-300'}`}
                 >
                   {s.label}
                 </button>

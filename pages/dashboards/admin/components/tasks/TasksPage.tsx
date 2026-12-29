@@ -37,7 +37,7 @@ const TaskCard: React.FC<{ task: Task; draggable?: boolean }> = ({ task, draggab
       onKeyDown={e => { if (e.key === 'Enter' && e.target === e.currentTarget) openTask(task.id); }}
       tabIndex={0}
       aria-label={`${task.title}, ${STATUS_META[task.status].label}`}
-      className={`group cursor-pointer rounded-2xl bg-gray-900/70 p-3.5 ring-1 ring-inset transition hover:-translate-y-0.5 hover:ring-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 light:bg-paper light:shadow-[0_1px_2px_rgba(16,24,40,0.05)] light:hover:shadow-[0_8px_20px_-12px_rgba(16,24,40,0.25)] ${overdue ? 'ring-rose-400/40' : 'ring-white/[0.07] light:ring-gray-700'} ${draggable ? 'active:cursor-grabbing' : ''}`}
+      className={`group cursor-pointer rounded-2xl bg-gray-900/70 p-3.5 ring-1 ring-inset transition hover:-translate-y-0.5 hover:ring-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 light:bg-paper light:shadow-[0_1px_2px_rgba(16,24,40,0.05)] light:hover:shadow-[0_8px_20px_-12px_rgba(16,24,40,0.25)] ${overdue ? 'ring-rose-400/40 light:ring-rose-400/25' : 'ring-white/[0.07] light:ring-gray-700'} ${draggable ? 'active:cursor-grabbing' : ''}`}
     >
       <div className="mb-2 flex items-start gap-2">
         <p className={`min-w-0 flex-1 text-sm font-semibold leading-snug ${task.status === 'completed' || task.status === 'cancelled' ? 'text-gray-400 line-through decoration-gray-600' : 'text-white'}`}>{task.title}</p>
@@ -94,11 +94,11 @@ const TasksPage: React.FC = () => {
   const byStatus = (status: TaskStatus) => filtered.filter(task => task.status === status);
 
   const stats: { key: StatFilter; label: string; value: number; tone: string }[] = [
-    { key: 'todo', label: 'To do', value: tasks.filter(t => t.status === 'todo').length, tone: 'text-sky-300 light:text-sky-700' },
-    { key: 'in_progress', label: 'In progress', value: tasks.filter(t => t.status === 'in_progress').length, tone: 'text-amber-300 light:text-amber-700' },
-    { key: 'postponed', label: 'Postponed', value: tasks.filter(t => t.status === 'postponed').length, tone: 'text-violet-300 light:text-violet-700' },
-    { key: 'overdue', label: 'Overdue', value: counts.overdue, tone: counts.overdue ? 'text-rose-300 light:text-rose-700' : 'text-gray-400' },
-    { key: 'completed', label: 'Completed', value: tasks.filter(t => t.status === 'completed').length, tone: 'text-emerald-300 light:text-brand-deep' },
+    { key: 'todo', label: 'To do', value: tasks.filter(t => t.status === 'todo').length, tone: 'text-sky-300' },
+    { key: 'in_progress', label: 'In progress', value: tasks.filter(t => t.status === 'in_progress').length, tone: 'text-amber-300' },
+    { key: 'postponed', label: 'Postponed', value: tasks.filter(t => t.status === 'postponed').length, tone: 'text-violet-300' },
+    { key: 'overdue', label: 'Overdue', value: counts.overdue, tone: counts.overdue ? 'text-rose-300' : 'text-gray-400' },
+    { key: 'completed', label: 'Completed', value: tasks.filter(t => t.status === 'completed').length, tone: 'text-emerald-300' },
   ];
 
   const clearFilters = () => { setSearch(''); setArea(''); setType(''); setPriority(''); setAssignee(''); setStat(null); setScope('all'); };

@@ -86,6 +86,19 @@
     box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 12px 32px -12px rgba(16, 24, 40, 0.10);
 }
 
+/* Light theme: dots and bars carry no text, so they can be as bright as in the dark theme
+   (the palette's own 400 shades are darkened to stay readable as text). */
+[data-theme="light"] .bg-emerald-400:empty { background-color: #10b981; }
+[data-theme="light"] .bg-sky-400:empty     { background-color: #0ea5e9; }
+[data-theme="light"] .bg-amber-400:empty   { background-color: #f59e0b; }
+[data-theme="light"] .bg-violet-400:empty  { background-color: #8b5cf6; }
+[data-theme="light"] .bg-rose-400:empty    { background-color: #f43f5e; }
+[data-theme="light"] .bg-pink-400:empty    { background-color: #ec4899; }
+[data-theme="light"] .bg-cyan-400:empty    { background-color: #06b6d4; }
+[data-theme="light"] .bg-yellow-400:empty  { background-color: #eab308; }
+[data-theme="light"] .bg-orange-400:empty  { background-color: #f97316; }
+[data-theme="light"] .bg-fuchsia-400:empty { background-color: #d946ef; }
+
 /* Global Reset & Base Styles */
 html {
     scroll-behavior: smooth;

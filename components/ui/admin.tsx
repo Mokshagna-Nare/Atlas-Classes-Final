@@ -176,7 +176,7 @@ export function Segmented<T extends string>({ value, onChange, options }: { valu
     <div className="relative inline-grid rounded-xl bg-black/30 p-1 ring-1 ring-inset ring-white/10 light:bg-gray-800 light:ring-gray-700" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
       <span
         aria-hidden="true"
-        className="absolute top-1 bottom-1 left-1 rounded-lg bg-gradient-to-b from-emerald-400/25 to-emerald-500/10 ring-1 ring-inset ring-emerald-400/40 light:from-gray-100 light:to-gray-100 light:ring-transparent light:shadow-[0_4px_12px_-4px_rgba(16,24,40,0.35)] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+        className="absolute top-1 bottom-1 left-1 rounded-lg bg-gradient-to-b from-emerald-400/25 to-emerald-500/10 ring-1 ring-inset ring-emerald-400/40 light:from-paper light:to-brand-pale light:ring-emerald-500/30 light:shadow-[0_2px_6px_-2px_rgba(16,24,40,0.12)] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
         style={{ width: `calc((100% - 0.5rem) / ${options.length})`, transform: `translateX(${index * 100}%)` }}
       />
       {options.map(o => (
@@ -185,7 +185,7 @@ export function Segmented<T extends string>({ value, onChange, options }: { valu
           type="button"
           aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
-          className={`relative z-10 px-4 py-2 text-sm font-bold transition-colors ${o.value === value ? 'text-white light:text-on-accent' : 'text-gray-500 hover:text-gray-300'}`}
+          className={`relative z-10 px-4 py-2 text-sm font-bold transition-colors ${o.value === value ? 'text-white light:text-brand-deep' : 'text-gray-500 hover:text-gray-300'}`}
         >
           {o.label}
         </button>
