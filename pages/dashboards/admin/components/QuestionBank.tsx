@@ -3,7 +3,7 @@ import { BooksTile } from '../../../../components/icons8';
 import { useData } from '../../../../contexts/DataContext';
 import { MCQ } from '../../../../types';
 import { getCorrectOptionIndex } from '../../../../utils/mcqAnswer';
-import { FlagIcon, PencilSquareIcon, TrashIcon, FunnelIcon, InformationCircleIcon, PhotoIcon, MagnifyingGlassIcon } from '../../../../components/icons8Line';
+import { FlagIcon, PencilSquareIcon, TrashIcon, FunnelIcon, InformationCircleIcon, MagnifyingGlassIcon } from '../../../../components/icons8Line';
 import { getQuestionImages, getOptionImages, McqImageList } from '../../../../utils/mcqContent';
 import ModalPortal from '../../../../components/ModalPortal';
 import MultiSelectDropdown, { FilterOption } from '../../../../components/ui/MultiSelectDropdown';
@@ -34,6 +34,9 @@ const ActiveChip: React.FC<{ label: string; dot?: string; onRemove: () => void }
     </button>
   </span>
 );
+
+// One set of columns for the heading and every row, so question, code and options share a left edge.
+const ROW_GRID = 'grid grid-cols-[2.75rem_minmax(0,1fr)] xl:grid-cols-[3.75rem_minmax(0,1fr)_11.5rem_5.5rem_11rem]';
 
 const SUBJECT_COLORS: Record<string, string> = {
   Physics: 'text-sky-300 bg-sky-500/10 border-sky-500/25',
@@ -865,328 +868,251 @@ const QuestionBank: React.FC<QuestionBankProps> = ({ onEdit }) => {
       )}
 
       <div className="bg-gray-900/40 border border-gray-800 rounded-3xl overflow-hidden shadow-2xl">
-        <table className="w-full text-left table-fixed">
-          <thead>
-            <tr className="bg-gray-800/50 border-b border-gray-800">
-              <th className="p-5 w-14">
-                <div className="flex items-center justify-center">
-                  <label className="relative flex items-center cursor-pointer">
-                    <input type="checkbox" checked={isAllSelected} onChange={toggleSelectAll} className="peer sr-only" />
-                    <div className="w-5 h-5 border-2 border-gray-600 rounded bg-gray-800/80 peer-checked:bg-red-500 peer-checked:border-red-500 hover:border-gray-500 transition-all flex items-center justify-center relative">
-                      {isSomeSelected && !isAllSelected ? (
-                        <div className="w-2.5 h-0.5 bg-on-accent rounded-full"></div>
+        <div className={`${ROW_GRID} items-center border-b border-gray-800 bg-gray-800/50 text-[11px] font-bold uppercase tracking-widest text-gray-500`}>
+          <div className="flex justify-center py-4">
+            <label className="relative flex items-center cursor-pointer">
+              <input type="checkbox" checked={isAllSelected} onChange={toggleSelectAll} className="peer sr-only" />
+              <div className="w-5 h-5 border-2 border-gray-600 rounded bg-gray-800/80 peer-checked:bg-red-500 peer-checked:border-red-500 hover:border-gray-500 transition-all flex items-center justify-center relative">
+                {isSomeSelected && !isAllSelected ? (
+                  <div className="w-2.5 h-0.5 bg-on-accent rounded-full"></div>
+                ) : (
+                  <svg
+                    className="w-3 h-3 text-white opacity-0 peer-checked:opacity-100 transition-opacity"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                  </svg>
+                )}
+              </div>
+            </label>
+          </div>
+          <div className="flex items-center justify-between gap-3 py-3 pr-5 xl:justify-start xl:gap-4">
+            <span>Question</span>
+            {questions.length > 0 && (
+              <button
+                onClick={toggleAllRows}
+                aria-pressed={allVisibleExpanded}
+                className="flex items-center gap-1.5 rounded-lg border border-gray-700 bg-gray-800 px-2.5 py-1.5 text-[11px] font-semibold normal-case tracking-normal text-gray-300 transition hover:border-gray-600 hover:text-white"
+              >
+                {allVisibleExpanded ? 'Hide all options' : 'Show all options'}
+                <svg className={`h-3.5 w-3.5 transition-transform duration-300 ${allVisibleExpanded ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+            )}
+          </div>
+          <div className="hidden xl:block">Metadata</div>
+          <div className="hidden xl:block">Status</div>
+          <div className="hidden pr-5 text-right xl:block">Actions</div>
+        </div>
+
+        {!hasAnyFilter ? (
+          <div className="mx-auto max-w-md p-14 text-center">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-gray-800 flex items-center justify-center mb-4 border border-gray-700">
+              <FunnelIcon className="h-6 w-6 text-green-500" />
+            </div>
+            <h3 className="text-lg font-bold text-white mb-2">Start filtering to view questions</h3>
+            <p className="text-sm text-gray-400">
+              The question bank stays blank until you apply filters. Choose any filter above to load matching questions.
+            </p>
+          </div>
+        ) : loading && questions.length === 0 ? (
+          <div className="p-10 text-center text-gray-500">Loading questions...</div>
+        ) : questions.length === 0 ? (
+          <div className="p-10 text-center text-gray-500">No questions found matching your criteria.</div>
+        ) : (
+          <div className="divide-y divide-gray-800/60">
+            {questions.map(q => {
+              const isExpanded = expandedRows.has(q.id!);
+              const isSelected = selectedIds.has(q.id!);
+              const correctOptionIndex = getCorrectOptionIndex(q);
+              const questionImages = getQuestionImages(q as any);
+              const subjectChip = (
+                <span className={`px-2 py-0.5 text-[10px] font-bold rounded uppercase border ${SUBJECT_COLORS[q.subject] || 'bg-gray-800 text-gray-400'}`}>
+                  {q.subject}
+                </span>
+              );
+              const flagged = (
+                <span className="flex items-center gap-1.5 text-xs font-bold text-red-500 animate-pulse">
+                  <FlagIcon className="h-3.5 w-3.5" /> Flagged
+                </span>
+              );
+
+              return (
+                <div
+                  key={q.id}
+                  className={`group ${ROW_GRID} transition-colors ${
+                    isSelected ? 'bg-red-500/5' : isExpanded ? 'bg-gray-800/20' : 'hover:bg-white/[0.02]'
+                  }`}
+                >
+                  <div className="flex justify-center pt-[1.4rem]">
+                    <label className="relative flex h-5 cursor-pointer items-center">
+                      <input type="checkbox" checked={isSelected} onChange={() => toggleSelectOne(q.id!)} className="peer sr-only" aria-label={`Select question ${q.question_code || ''}`} />
+                      <div className="w-5 h-5 border-2 border-gray-600 rounded bg-gray-800/80 peer-checked:bg-red-500 peer-checked:border-red-500 hover:border-gray-500 transition-all flex items-center justify-center">
+                        <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                          {isSelected && <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />}
+                        </svg>
+                      </div>
+                    </label>
+                  </div>
+
+                  <div className="min-w-0 py-5 pr-4 xl:pr-5">
+                    <div
+                      className={`cursor-pointer text-base font-medium leading-relaxed text-gray-100 [overflow-wrap:anywhere] ${isExpanded ? '' : 'line-clamp-2'}`}
+                      onClick={() => toggleRowExpansion(q.id!)}
+                    >
+                      {q.question ? (
+                        <RichMathText text={q.question} />
                       ) : (
+                        <span className="italic text-gray-500">(Image-based question)</span>
+                      )}
+                    </div>
+
+                    {questionImages.length > 0 ? (
+                      <div className="mt-3">
+                        <McqImageList images={questionImages} alt="Question" className="flex flex-wrap gap-2" />
+                      </div>
+                    ) : null}
+
+                    <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+                      <span className="rounded border border-gray-700 bg-gray-800 px-1.5 py-0.5 font-mono text-[11px] text-gray-300">
+                        {q.question_code || 'No Code'}
+                      </span>
+                      <span className="flex items-center gap-2.5 xl:hidden">
+                        {subjectChip}
+                        {q.isFlagged && flagged}
+                      </span>
+                      {(q as any).source?.trim() && (
+                          <span title="Source" className="inline-flex items-center gap-1 rounded-md bg-emerald-400/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300 ring-1 ring-inset ring-emerald-400/25">
+                            <svg className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d={FILTER_ICONS.source} /></svg>
+                            {(q as any).source}
+                          </span>
+                        )}
+                      <span className="text-xs text-gray-400">
+                        {q.topic}
+                        {q.sub_topic && <span className="text-gray-500"> › {q.sub_topic}</span>}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="hidden flex-col items-start gap-1.5 py-5 pr-4 xl:flex">
+                    {subjectChip}
+                    <span className="text-[11px] leading-snug text-gray-400">
+                      G{q.grade} • {q.difficulty} • {q.question_type || 'Question Skill'}
+                    </span>
+                  </div>
+
+                  <div className="hidden py-5 xl:block">
+                    {q.isFlagged ? flagged : <span className="text-xs text-gray-500 font-medium">Clean</span>}
+                  </div>
+
+                  <div className="order-last col-start-2 pb-4 pr-4 xl:pr-5 xl:order-none xl:col-start-auto xl:pb-0 xl:pt-3.5">
+                    <div className="-ml-2 flex gap-1 transition-opacity xl:ml-0 xl:justify-end xl:opacity-60 xl:group-hover:opacity-100 xl:focus-within:opacity-100">
+                      <button
+                        onClick={() => toggleRowExpansion(q.id!)}
+                        className={`p-2 rounded-lg transition ${
+                          isExpanded ? 'bg-gray-800 text-white' : 'text-gray-500 hover:text-white hover:bg-white/5'
+                        }`}
+                        title={isExpanded ? 'Hide options' : 'Show options'}
+                        aria-expanded={isExpanded}
+                      >
                         <svg
-                          className="w-3 h-3 text-white opacity-0 peer-checked:opacity-100 transition-opacity"
+                          className={`w-4 h-4 transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`}
                           fill="none"
                           stroke="currentColor"
                           viewBox="0 0 24 24"
                         >
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                         </svg>
+                      </button>
+
+                      <button
+                        onClick={() => onEdit(q)}
+                        className="p-2 text-gray-500 hover:text-white hover:bg-white/5 rounded-lg transition"
+                        title="Edit"
+                      >
+                        <PencilSquareIcon className="h-4 w-4" />
+                      </button>
+
+                      <button
+                        onClick={() => (q.isFlagged ? handleUnflag(q.id!) : setFlaggingId(q.id!))}
+                        className="p-2 text-gray-500 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition"
+                        title="Flag"
+                      >
+                        <FlagIcon className="h-4 w-4" />
+                      </button>
+
+                      <button
+                        onClick={() => handleDelete(q.id!)}
+                        className="p-2 text-gray-500 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition"
+                        title="Delete"
+                      >
+                        <TrashIcon className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {isExpanded && (
+                    <div className="col-start-2 -col-end-1 pb-4 pr-4 xl:pb-6 xl:pr-5 animate-fade-in">
+                      {q.options && q.options.length > 0 ? (
+                        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                          {q.options.map((opt, idx) => {
+                            const optionImages = getOptionImages(q as any, idx);
+                            const hasTextOpt = !!String(opt ?? '').trim();
+                            // Image-only options are shown; options with neither text nor image are not.
+                            if (!hasTextOpt && optionImages.length === 0) return null;
+                            const isCorrect = correctOptionIndex === idx;
+
+                            return (
+                              <div
+                                key={idx}
+                                className={`flex gap-3 rounded-xl border px-3 py-2.5 sm:px-4 sm:py-3 ${optionImages.length ? 'items-start' : 'items-center'} ${
+                                  isCorrect ? 'border-green-500/70 bg-green-500/10' : 'border-gray-700/60 bg-gray-800/30'
+                                }`}
+                              >
+                                <span
+                                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${
+                                    isCorrect ? 'bg-green-500 text-on-accent' : 'bg-gray-700 text-gray-300'
+                                  }`}
+                                >
+                                  {String.fromCharCode(65 + idx)}
+                                </span>
+
+                                <div className={`min-w-0 flex-1 text-base leading-relaxed [overflow-wrap:anywhere] max-sm:overflow-x-auto max-sm:overflow-y-hidden max-sm:py-1 ${isCorrect ? 'text-white' : 'text-gray-200'}`}>
+                                  {hasTextOpt ? <RichMathText text={opt} /> : null}
+                                  {optionImages.length > 0 ? (
+                                    <McqImageList
+                                      images={optionImages}
+                                      alt={`Option ${String.fromCharCode(65 + idx)}`}
+                                      className={`flex flex-wrap gap-2 ${hasTextOpt ? 'mt-2' : ''}`}
+                                    />
+                                  ) : null}
+                                </div>
+
+                                {isCorrect && (
+                                  <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-green-400">
+                                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                                    </svg>
+                                    <span className="max-sm:sr-only">Correct</span>
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div className="text-sm italic text-gray-500">No options available for this question.</div>
                       )}
                     </div>
-                  </label>
+                  )}
                 </div>
-              </th>
-              <th className="p-5 text-[11px] font-bold text-gray-500 uppercase tracking-widest w-[45%]">
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={toggleAllRows}
-                    className={`w-8 h-8 rounded-lg flex items-center justify-center border transition-all ${
-                      allVisibleExpanded
-                        ? 'bg-green-500/15 border-green-500 text-green-400'
-                        : 'bg-gray-800 border-gray-700 text-gray-400 hover:text-white hover:border-gray-600'
-                    }`}
-                    title={allVisibleExpanded ? 'Collapse all visible questions' : 'Expand all visible questions'}
-                  >
-                    <svg
-                      className={`w-4 h-4 transition-transform duration-300 ${allVisibleExpanded ? 'rotate-180' : ''}`}
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 9l-7 7-7-7" />
-                    </svg>
-                  </button>
-                  <span>Question</span>
-                </div>
-              </th>
-              <th className="p-5 text-[11px] font-bold text-gray-500 uppercase tracking-widest w-[20%]">
-                Metadata
-              </th>
-              <th className="p-5 text-[11px] font-bold text-gray-500 uppercase tracking-widest w-[15%]">
-                Status
-              </th>
-              <th className="p-5 text-[11px] font-bold text-gray-500 uppercase tracking-widest text-right w-[15%]">
-                Actions
-              </th>
-            </tr>
-          </thead>
-
-          <tbody className="divide-y divide-gray-800/50">
-            {!hasAnyFilter ? (
-              <tr>
-                <td colSpan={5} className="p-14 text-center">
-                  <div className="max-w-md mx-auto">
-                    <div className="w-14 h-14 mx-auto rounded-2xl bg-gray-800 flex items-center justify-center mb-4 border border-gray-700">
-                      <FunnelIcon className="h-6 w-6 text-green-500" />
-                    </div>
-                    <h3 className="text-lg font-bold text-white mb-2">Start filtering to view questions</h3>
-                    <p className="text-sm text-gray-400">
-                      The question bank stays blank until you apply filters. Choose any filter above to load matching questions.
-                    </p>
-                  </div>
-                </td>
-              </tr>
-            ) : loading && questions.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="p-10 text-center text-gray-500">
-                  Loading questions...
-                </td>
-              </tr>
-            ) : questions.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="p-10 text-center text-gray-500">
-                  No questions found matching your criteria.
-                </td>
-              </tr>
-            ) : (
-              questions.map(q => {
-                const isExpanded = expandedRows.has(q.id!);
-                const correctOptionIndex = getCorrectOptionIndex(q);
-
-                return (
-                  <React.Fragment key={q.id}>
-                    <tr
-                      className={`group transition-colors ${
-                        selectedIds.has(q.id!) ? 'bg-red-500/5' : 'hover:bg-white/[0.02]'
-                      }`}
-                    >
-                      <td className="p-5 text-center align-top">
-                        <label className="relative inline-flex items-center cursor-pointer mt-1">
-                          <input
-                            type="checkbox"
-                            checked={selectedIds.has(q.id!)}
-                            onChange={() => toggleSelectOne(q.id!)}
-                            className="peer sr-only"
-                          />
-                          <div className="w-5 h-5 border-2 border-gray-600 rounded bg-gray-800/80 peer-checked:bg-red-500 peer-checked:border-red-500 hover:border-gray-500 transition-all flex items-center justify-center">
-                            <svg
-                              className="w-3 h-3 text-white opacity-0 peer-checked:opacity-100 transition-opacity"
-                              fill="none"
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
-                            >
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                            </svg>
-                          </div>
-                        </label>
-                      </td>
-
-                      <td className="p-5 align-top">
-                        <div className="flex gap-3">
-                          {q.imageUrl ? (
-                            <PhotoIcon className="h-5 w-5 text-green-500 shrink-0 mt-0.5" />
-                          ) : (
-                            <div className="w-5 shrink-0" />
-                          )}
-
-                          <div>
-                            <div
-                              className="text-sm text-gray-200 line-clamp-2 font-medium leading-relaxed cursor-pointer hover:text-green-400 transition-colors prose prose-invert max-w-none"
-                              onClick={() => toggleRowExpansion(q.id!)}
-                            >
-                              {q.question ? (
-                                <RichMathText text={q.question} />
-                              ) : (
-                                <span className="italic text-gray-500">(Image-based question)</span>
-                              )}
-                            </div>
-
-                            {getQuestionImages(q as any).length > 0 ? (
-                              <div className="mt-2">
-                                <McqImageList
-                                  images={getQuestionImages(q as any)}
-                                  alt="Question"
-                                  className="flex flex-wrap gap-2"
-                                />
-                              </div>
-                            ) : null}
-
-                            <div className="flex flex-wrap items-center gap-2 mt-2">
-                              <span className="bg-gray-800 text-[10px] text-gray-400 px-1.5 py-0.5 rounded font-mono border border-gray-700">
-                                {q.question_code || 'No Code'}
-                              </span>
-                              <span className="text-[10px] text-gray-500 font-medium tracking-wide">
-                                • {q.topic} {q.sub_topic && `> ${q.sub_topic}`}
-                              </span>
-                              {(q as any).source?.trim() && (
-                                <span title="Source" className="inline-flex items-center gap-1 rounded-md bg-emerald-400/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300 ring-1 ring-inset ring-emerald-400/25">
-                                  <svg className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d={FILTER_ICONS.source} /></svg>
-                                  {(q as any).source}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-
-                      <td className="p-5 align-top">
-                        <div className="flex flex-col gap-1.5 items-start">
-                          <span
-                            className={`px-2 py-0.5 text-[10px] font-bold rounded uppercase border ${
-                              SUBJECT_COLORS[q.subject] || 'bg-gray-800 text-gray-400'
-                            }`}
-                          >
-                            {q.subject}
-                          </span>
-                          <span className="text-[10px] text-gray-400 bg-gray-800/50 px-2 py-0.5 rounded-full border border-gray-700/50">
-                            G{q.grade} • {q.difficulty} • {q.question_type || 'Question Skill'}
-                          </span>
-                        </div>
-                      </td>
-
-                      <td className="p-5 align-top">
-                        {q.isFlagged ? (
-                          <span className="flex items-center gap-1.5 text-xs font-bold text-red-500 animate-pulse">
-                            <FlagIcon className="h-3.5 w-3.5" /> Flagged
-                          </span>
-                        ) : (
-                          <span className="text-xs text-gray-500 font-medium">Clean</span>
-                        )}
-                      </td>
-
-                      <td className="p-5 align-top text-right whitespace-nowrap">
-                        <div className="flex justify-end gap-1.5 opacity-60 group-hover:opacity-100 transition-opacity">
-                          <button
-                            onClick={() => toggleRowExpansion(q.id!)}
-                            className={`p-2 rounded-lg transition ${
-                              isExpanded ? 'bg-gray-800 text-white' : 'text-gray-500 hover:text-white hover:bg-white/5'
-                            }`}
-                            title="Preview Options"
-                          >
-                            <svg
-                              className={`w-4 h-4 transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`}
-                              fill="none"
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
-                            >
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                            </svg>
-                          </button>
-
-                          <button
-                            onClick={() => onEdit(q)}
-                            className="p-2 text-gray-500 hover:text-white hover:bg-white/5 rounded-lg transition"
-                            title="Edit"
-                          >
-                            <PencilSquareIcon className="h-4 w-4" />
-                          </button>
-
-                          <button
-                            onClick={() => (q.isFlagged ? handleUnflag(q.id!) : setFlaggingId(q.id!))}
-                            className="p-2 text-gray-500 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition"
-                            title="Flag"
-                          >
-                            <FlagIcon className="h-4 w-4" />
-                          </button>
-
-                          <button
-                            onClick={() => handleDelete(q.id!)}
-                            className="p-2 text-gray-500 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition"
-                            title="Delete"
-                          >
-                            <TrashIcon className="h-4 w-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-
-                    {isExpanded && (
-                      <tr className="bg-black/20 border-b border-gray-800/50">
-                        <td colSpan={5} className="px-5 pb-6 pt-2">
-                          <div className="ml-[3.25rem] max-w-4xl animate-scale-in">
-                            {q.options && q.options.length > 0 ? (
-                              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-2">
-                                {q.options.map((opt, idx) => {
-                                  // Keep consistent correctness + option highlighting even when option text is empty.
-                                  const optionText = opt;
-                                  const optionImages = getOptionImages(q as any, idx);
-                                  const hasTextOpt = !!String(optionText ?? '').trim();
-
-                                  // Keep text-only MCQ behavior, but do NOT hide image-only options.
-                                  if (!hasTextOpt && optionImages.length === 0) return null;
-
-                                  const isCorrect = correctOptionIndex === idx;
-
-                                  return (
-                                    <div
-                                      key={idx}
-                                      className={`relative flex flex-col p-3.5 rounded-xl border transition-all ${
-                                        isCorrect
-                                          ? 'bg-green-500/10 border-green-500 shadow-[0_0_15px_rgba(34,197,94,0.08)]'
-                                          : 'bg-gray-800/30 border-gray-700/50 hover:bg-gray-800/60'
-                                      }`}
-                                    >
-                                      <div className="flex items-start gap-3">
-                                        <span
-                                          className={`w-7 h-7 rounded flex items-center justify-center text-xs font-bold shrink-0 shadow-sm mt-1 ${
-                                            isCorrect ? 'bg-green-500 text-on-accent' : 'bg-gray-700 text-gray-300'
-                                          }`}
-                                        >
-                                          {String.fromCharCode(65 + idx)}
-                                        </span>
-
-                                        <div className="flex-1">
-                                          {hasTextOpt ? (
-                                            <span
-                                              className={`text-sm leading-relaxed block ${
-                                                isCorrect ? 'text-green-400 font-semibold' : 'text-gray-300'
-                                              }`}
-                                            >
-                                              <RichMathText text={optionText} />
-                                            </span>
-                                          ) : null}
-
-                                          {optionImages.length > 0 ? (
-                                            <McqImageList
-                                              images={optionImages}
-                                              alt={`Option ${String.fromCharCode(65 + idx)}`}
-                                              className="flex flex-wrap gap-2 mt-2"
-                                            />
-                                          ) : null}
-                                        </div>
-                                      </div>
-
-                                      {isCorrect && (
-                                        <svg
-                                          className="w-5 h-5 text-green-500 absolute right-4 top-4 drop-shadow-md"
-                                          fill="none"
-                                          stroke="currentColor"
-                                          viewBox="0 0 24 24"
-                                          aria-hidden="true"
-                                        >
-                                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-                                        </svg>
-                                      )}
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            ) : (
-                              <div className="mt-2 text-sm text-gray-500 italic">No options available for this question.</div>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    )}
-                  </React.Fragment>
-                );
-              })
-            )}
-          </tbody>
-        </table>
+              );
+            })}
+          </div>
+        )}
 
         {!loading && questions.length > 0 && hasMore && (
           <div ref={loadMoreRef} className="p-6 flex flex-col items-center gap-3 bg-gray-900/20 border-t border-gray-800">
