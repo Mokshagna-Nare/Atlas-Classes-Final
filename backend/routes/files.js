@@ -16,7 +16,7 @@
  *   POST   /api/files/:id/copy           duplicate a file
  *   PUT    /api/files/:id/shares         share / change / stop { user_id, role|null }
  *   GET    /api/files/:id/url            short-lived link to open or download (?download=1)
- *   POST   /api/files/urls               short-lived links to files { ids }
+ *   POST   /api/files/urls               short-lived links to files { ids, download? }
  *   POST   /api/files/thumbs             short-lived links to small previews { ids }
  *   PUT    /api/files/:id/thumb          save the small preview { image: base64 JPEG }
  *   POST   /api/files/:id/link           download link for people outside Atlas { expires_in }
@@ -626,7 +626,9 @@ router.post('/urls', handle(async (req, res) => {
   const { data, error } = await supabaseAdmin.storage.from(BUCKET).createSignedUrls(files.map(f => f.storage_path), 3600);
   if (error) throw error;
   const byPath = new Map((data || []).filter(d => d.signedUrl).map(d => [d.path, d.signedUrl]));
-  res.json({ urls: Object.fromEntries(files.map(f => [f.id, byPath.get(f.storage_path)]).filter(([, url]) => url)) });
+  const linked = files.filter(f => byPath.get(f.storage_path));
+  if (req.body?.download === true) await logMany(linked.map(f => ({ file_id: f.id, actor_id: me, action: 'downloaded', details: {} })));
+  res.json({ urls: Object.fromEntries(linked.map(f => [f.id, byPath.get(f.storage_path)])) });
 }));
 
 router.post('/thumbs', handle(async (req, res) => {

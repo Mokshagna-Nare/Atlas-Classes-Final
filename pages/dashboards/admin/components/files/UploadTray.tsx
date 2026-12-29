@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import ModalPortal from '../../../../../components/ModalPortal';
 import { FileGlyph, I } from './FileParts';
 import { Ico } from './icons';
 import { thumbOf } from './thumbs';
@@ -160,8 +159,7 @@ export const UploadTray: React.FC<{ uploads: ReturnType<typeof useUploads> }> = 
   const title = busy ? `Uploading ${done + 1 > active.length ? active.length : done + 1} of ${active.length}` : failed ? `${failed} upload${failed === 1 ? '' : 's'} failed` : `${done} upload${done === 1 ? '' : 's'} complete`;
 
   return (
-    <ModalPortal>
-      <div className="fixed bottom-4 right-4 z-[70] w-[min(380px,calc(100vw-2rem))] overflow-hidden rounded-2xl bg-atlas-raised/95 shadow-[0_30px_70px_-20px_rgb(var(--shadow-rgb)/calc(0.95*var(--shadow-k)))] ring-1 ring-white/10 backdrop-blur-xl animate-rise-in light:bg-paper light:ring-gray-700">
+      <div className="overflow-hidden rounded-2xl bg-atlas-raised/95 shadow-[0_30px_70px_-20px_rgb(var(--shadow-rgb)/calc(0.95*var(--shadow-k)))] ring-1 ring-white/10 backdrop-blur-xl animate-rise-in light:bg-paper light:ring-gray-700">
         <div className="flex items-center gap-3 px-4 py-3">
           <span className={`flex h-9 w-9 items-center justify-center rounded-xl ring-1 ring-inset ${failed && !busy ? 'bg-rose-500/10 text-rose-300 ring-rose-400/30' : 'bg-emerald-400/10 text-emerald-300 ring-emerald-400/30'}`}>
             {busy ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-emerald-400/30 border-t-emerald-400" /> : <Ico i={failed ? I.warning : I.check} className="h-4 w-4" />}
@@ -207,6 +205,5 @@ export const UploadTray: React.FC<{ uploads: ReturnType<typeof useUploads> }> = 
           </ul>
         )}
       </div>
-    </ModalPortal>
   );
 };

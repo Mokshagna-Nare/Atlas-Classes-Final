@@ -67,7 +67,8 @@ export const filesApi = {
   share: (id: string, user_id: string, role: ShareRole | null) =>
     api.put<{ shares: Share[] }>(`/files/${id}/shares`, { user_id, role }).then(r => r.data.shares),
   url: (id: string, download = false) => api.get<{ url: string }>(`/files/${id}/url`, { params: download ? { download: 1 } : {} }).then(r => r.data.url),
-  urls: (ids: string[]) => api.post<{ urls: Record<string, string> }>('/files/urls', { ids }).then(r => r.data.urls),
+  /** Links to several files. `download` notes the download in each file's history. */
+  urls: (ids: string[], download = false) => api.post<{ urls: Record<string, string> }>('/files/urls', { ids, download }).then(r => r.data.urls),
   /** Links to the saved small previews; ids without one are left out. */
   thumbs: (ids: string[]) => api.post<{ urls: Record<string, string> }>('/files/thumbs', { ids }).then(r => r.data.urls),
   saveThumb: async (id: string, jpeg: Blob) => {
@@ -283,9 +284,10 @@ export const adminName = (id: string | null, admins: Admin[], me?: string | null
 export const ROLE_LABEL: Record<Role, string> = { viewer: 'Can view', editor: 'Can edit', owner: 'Owner' };
 
 /** Saves a blob/URL download without leaving the page. */
-export function triggerDownload(url: string) {
+export function triggerDownload(url: string, name?: string) {
   const a = document.createElement('a');
   a.href = url;
+  if (name) a.download = name;
   a.rel = 'noopener';
   document.body.appendChild(a);
   a.click();

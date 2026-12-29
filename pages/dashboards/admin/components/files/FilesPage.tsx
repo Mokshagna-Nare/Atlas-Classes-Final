@@ -7,6 +7,9 @@ import { ConfirmDialog, MoveDialog, NameDialog, ShareDialog } from './FileDialog
 import FilePreview from './FilePreview';
 import DetailsPanel from './DetailsPanel';
 import { UploadTray, filesFromDrop, filesFromInput, useUploads } from './UploadTray';
+import { ZipCards, useZips } from './ZipTray';
+import { MAX_ZIP_BYTES, planZip, safeName } from './zip';
+import ModalPortal from '../../../../../components/ModalPortal';
 import {
   CATEGORY_META, Category, FileItem, FilesState, Share, TYPE_FILTERS, adminName, categoryOf, filesApi, firstLoad, formatBytes, isSetupError, messageOf,
   previewKind, rememberFiles, rememberedFiles, timeAgo, triggerDownload,
@@ -97,7 +100,9 @@ const FilesPage: React.FC = () => {
   useEffect(() => { try { localStorage.setItem('atlas-files-view', view); } catch { /* ignore */ } }, [view]);
 
   const say = useCallback((message: string, tone: 'ok' | 'error' = 'ok', action?: { label: string; run: () => void }) => setToast({ message, tone, action }), []);
+  const closeToast = useCallback(() => setToast(null), []);
   const uploads = useUploads(useCallback(() => { load(); }, [load]), useCallback((m: string) => say(m, 'error'), [say]));
+  const zips = useZips();
 
   // ---------------------------------------------------------------------------
   // Derived data
@@ -280,18 +285,19 @@ const FilesPage: React.FC = () => {
     );
   };
 
+  /** One file downloads as it is; several files, or a folder, download as one ZIP. */
   const download = async (list: FileItem[]) => {
-    const fileList = list.filter(i => i.kind === 'file');
-    if (!fileList.length) return say('Folders can’t be downloaded yet — open the folder and download its files.', 'error');
-    for (const [n, f] of fileList.entries()) {
-      try {
-        triggerDownload(await filesApi.url(f.id, true));
-        if (n < fileList.length - 1) await new Promise(r => setTimeout(r, 350));
-      } catch (err) {
-        say(messageOf(err), 'error');
-      }
+    if (list.length === 1 && list[0].kind === 'file') {
+      try { triggerDownload(await filesApi.url(list[0].id, true)); } catch (err) { say(messageOf(err), 'error'); }
+      return;
     }
-    if (fileList.length > 1) say(`Downloading ${fileList.length} files`);
+    const plan = planZip(list, childrenOf);
+    if (!plan.files.length) return say(list.length === 1 ? 'This folder has no files to download.' : 'There are no files to download in these folders.', 'error');
+    if (plan.bytes > MAX_ZIP_BYTES) return say(`That's ${formatBytes(plan.bytes)}. One ZIP can hold up to ${formatBytes(MAX_ZIP_BYTES)}, so choose fewer files.`, 'error');
+    const today = new Date();
+    const date = [today.getFullYear(), today.getMonth() + 1, today.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+    const label = list.length === 1 ? list[0].name : !searching && currentFolder ? currentFolder.name : `Atlas files ${date}`;
+    zips.start(plan, `${safeName(label)}.zip`);
   };
 
   const toggleStar = (list: FileItem[]) => {
@@ -347,7 +353,7 @@ const FilesPage: React.FC = () => {
     const out: MenuItems = [
       { label: item.kind === 'folder' ? 'Open' : previewKind(item) ? 'Preview' : 'Open', icon: item.kind === 'folder' ? I.move : I.eye, onSelect: () => open(item), hint: '↵' },
     ];
-    if (item.kind === 'file') out.push({ label: 'Download', icon: I.download, onSelect: () => download([item]) });
+    out.push({ label: item.kind === 'file' ? 'Download' : 'Download as ZIP', icon: I.download, onSelect: () => download([item]) });
     out.push(
       'divider',
       { label: edit ? 'Share' : 'See who has access', icon: I.userPlus, onSelect: () => setDialog({ kind: 'share', item }) },
@@ -695,6 +701,7 @@ const FilesPage: React.FC = () => {
   };
   const empty = searching ? { title: 'No matches', body: 'Try a different name, or clear the type filter.', icon: I.search } : emptyText[section];
 
+  const zipSelection = selectedItems.length > 1 || selectedItems[0]?.kind === 'folder';
   const bulkEdit = selectedItems.length > 0 && selectedItems.every(i => i.role !== 'viewer');
 
   return (
@@ -845,7 +852,7 @@ const FilesPage: React.FC = () => {
                   </>
                 ) : (
                   <>
-                    {selectedItems.some(i => i.kind === 'file') && <button type="button" onClick={() => download(selectedItems)} className={`${secondaryBtn} h-9 px-3 text-xs`}><Ico i={I.download} /><span className="hidden sm:inline">Download</span></button>}
+                    <button type="button" onClick={() => download(selectedItems)} aria-label={zipSelection ? 'Download as ZIP' : 'Download'} title={zipSelection ? 'Download as one ZIP file' : 'Download'} className={`${secondaryBtn} h-9 whitespace-nowrap px-3 text-xs`}><Ico i={I.download} /><span className="hidden sm:inline">{zipSelection ? 'Download ZIP' : 'Download'}</span></button>
                     {selectedItems.length === 1 && <button type="button" onClick={() => setDialog({ kind: 'share', item: selectedItems[0] })} className={`${secondaryBtn} h-9 px-3 text-xs`}><Ico i={I.userPlus} /><span className="hidden sm:inline">Share</span></button>}
                     <button type="button" onClick={() => toggleStar(selectedItems)} className={`${secondaryBtn} h-9 px-3 text-xs`}><Ico i={I.star} /><span className="hidden sm:inline">{selectedItems.every(i => stars.has(i.id)) ? 'Unstar' : 'Star'}</span></button>
                     {bulkEdit && <button type="button" onClick={() => setDialog({ kind: 'move', items: selectedItems })} className={`${secondaryBtn} h-9 px-3 text-xs`}><Ico i={I.move} /><span className="hidden sm:inline">Move</span></button>}
@@ -928,8 +935,13 @@ const FilesPage: React.FC = () => {
       </div>
 
       {menu.node}
-      <UploadTray uploads={uploads} />
-      {toast && <Toast {...toast} onClose={() => setToast(null)} />}
+      <ModalPortal>
+        <div className="fixed bottom-4 right-4 z-[70] flex w-[min(380px,calc(100vw-2rem))] flex-col gap-3">
+          <ZipCards zips={zips} />
+          <UploadTray uploads={uploads} />
+        </div>
+      </ModalPortal>
+      {toast && <Toast {...toast} onClose={closeToast} />}
 
       {preview && (
         <FilePreview
