@@ -114,6 +114,8 @@ const ICONS = {
   warn: 'M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z',
   ban: 'M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636',
   check: 'M4.5 12.75l6 6 9-13.5',
+  close: 'M6 18L18 6M6 6l12 12',
+  grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
   left: 'M15.75 19.5L8.25 12l7.5-7.5',
   right: 'M8.25 4.5l7.5 7.5-7.5 7.5',
   eraser: 'M9.75 9.75l4.5 4.5m0-4.5l-4.5 4.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
@@ -197,6 +199,9 @@ const TakeTest: React.FC = () => {
   const [scoreData, setScoreData] = useState<{ score: number; correct: number; total: number } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
+  /** Phones only: the question list is a sheet that opens over the question. */
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const questionPaneRef = useRef<HTMLElement>(null);
   const [saveFailed, setSaveFailed] = useState(false);
 
   // Proctoring
@@ -380,6 +385,11 @@ const TakeTest: React.FC = () => {
       setVisited(prev => new Set(prev).add(currentQ.id));
     }
   }, [testStage, currentQ, visited]);
+
+  // Start every question at its top, not where the previous one was scrolled to.
+  useEffect(() => {
+    questionPaneRef.current?.scrollTo({ top: 0 });
+  }, [currentIndex]);
 
   // --- 3. Proctoring ---
   const recordViolation = useCallback((type: ViolationType) => {
@@ -986,7 +996,7 @@ const TakeTest: React.FC = () => {
   }
 
   return (
-    <div className="h-screen flex flex-col overflow-hidden bg-atlas-black text-white font-sans select-none">
+    <div className="h-screen supports-[height:100dvh]:h-[100dvh] flex flex-col overflow-hidden bg-atlas-black text-white font-sans select-none">
       {/* ── Header ── */}
       <header className="relative z-30 shrink-0 border-b border-white/[0.06] bg-atlas-dark/95 backdrop-blur-xl">
         <div className="flex items-center gap-4 px-4 sm:px-6 py-3">
@@ -1058,7 +1068,7 @@ const TakeTest: React.FC = () => {
 
       <div className="relative flex-1 flex flex-col md:flex-row min-h-0">
         {/* ── Question ── */}
-        <main className="relative flex-1 min-h-0 overflow-y-auto">
+        <main ref={questionPaneRef} className="relative flex-1 min-h-0 overflow-y-auto">
           {/* Candidate watermark: discourages photographing the screen. */}
           <div className="pointer-events-none absolute inset-0 overflow-hidden opacity-[0.025]" aria-hidden="true">
             <div className="absolute -inset-1/2 flex flex-wrap content-start gap-x-24 gap-y-20 -rotate-[24deg]">
@@ -1068,7 +1078,7 @@ const TakeTest: React.FC = () => {
             </div>
           </div>
 
-          <div className="relative mx-auto max-w-3xl px-4 sm:px-8 py-8">
+          <div className="relative mx-auto max-w-3xl px-4 py-5 sm:px-8 md:py-8">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold ring-1 ring-inset ${currentSubject.soft} ${currentSubject.text}`}>
@@ -1092,7 +1102,7 @@ const TakeTest: React.FC = () => {
               </button>
             </div>
 
-            <div key={currentQ.id} className="mt-5 rounded-3xl bg-gradient-to-b from-white/[0.05] to-white/[0.015] p-6 light:from-paper light:to-paper/90 sm:p-8 ring-1 ring-inset ring-white/[0.08] shadow-[0_30px_60px_-30px_rgb(var(--shadow-rgb)/calc(0.9*var(--shadow-k))),inset_0_1px_0_rgba(255,255,255,0.05)] animate-view-in">
+            <div key={currentQ.id} className="mt-5 rounded-3xl bg-gradient-to-b from-white/[0.05] to-white/[0.015] p-4 light:from-paper light:to-paper/90 sm:p-8 ring-1 ring-inset ring-white/[0.08] shadow-[0_30px_60px_-30px_rgb(var(--shadow-rgb)/calc(0.9*var(--shadow-k))),inset_0_1px_0_rgba(255,255,255,0.05)] animate-view-in">
               <div
                 className="qtext font-question text-xl sm:text-[22px] font-medium leading-relaxed text-gray-100 prose prose-invert max-w-none"
                 dangerouslySetInnerHTML={{ __html: markersToHtml(replacePlaceholdersWithImages(currentQ.question, currentQ.inline_images)) }}
@@ -1135,11 +1145,11 @@ const TakeTest: React.FC = () => {
               </div>
             </div>
 
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+            <div className="mt-4 flex flex-wrap items-center justify-end gap-3 md:mt-6 md:justify-between">
               <button
                 onClick={() => goTo(currentIndex - 1)}
                 disabled={currentIndex === 0}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-white/[0.05] px-5 py-3 text-sm font-bold ring-1 ring-inset ring-white/10 transition hover:bg-white/[0.08] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+                className="hidden md:inline-flex items-center gap-1.5 rounded-xl bg-white/[0.05] px-5 py-3 text-sm font-bold ring-1 ring-inset ring-white/10 transition hover:bg-white/[0.08] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <Icon d={ICONS.left} className="h-4 w-4" /> Previous
               </button>
@@ -1154,14 +1164,14 @@ const TakeTest: React.FC = () => {
                 {currentIndex < questions.length - 1 ? (
                   <button
                     onClick={() => goTo(currentIndex + 1)}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-500 px-5 py-3 text-sm font-bold text-gray-950 shadow-[0_10px_24px_-10px_rgba(16,185,129,0.9),inset_0_1px_0_rgba(255,255,255,0.35)] transition hover:brightness-110 active:scale-[0.98]"
+                    className="hidden md:inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-500 px-5 py-3 text-sm font-bold text-gray-950 shadow-[0_10px_24px_-10px_rgba(16,185,129,0.9),inset_0_1px_0_rgba(255,255,255,0.35)] transition hover:brightness-110 active:scale-[0.98]"
                   >
                     Save & next <Icon d={ICONS.right} className="h-4 w-4" />
                   </button>
                 ) : (
                   <button
                     onClick={() => setShowSubmitConfirm(true)}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-500 px-5 py-3 text-sm font-bold text-gray-950 shadow-[0_10px_24px_-10px_rgba(16,185,129,0.9),inset_0_1px_0_rgba(255,255,255,0.35)] transition hover:brightness-110 active:scale-[0.98]"
+                    className="hidden md:inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-500 px-5 py-3 text-sm font-bold text-gray-950 shadow-[0_10px_24px_-10px_rgba(16,185,129,0.9),inset_0_1px_0_rgba(255,255,255,0.35)] transition hover:brightness-110 active:scale-[0.98]"
                   >
                     Review & submit
                   </button>
@@ -1171,8 +1181,60 @@ const TakeTest: React.FC = () => {
           </div>
         </main>
 
-        {/* ── Palette ── */}
-        <aside className="relative z-10 flex w-full shrink-0 flex-col border-t border-white/[0.06] bg-atlas-dark md:w-[340px] md:border-l md:border-t-0 min-h-0">
+        {/* ── Phone controls: always in reach, whatever the question's length ── */}
+        <div className="relative z-10 grid shrink-0 grid-cols-[auto_1fr_auto] items-center gap-2 border-t border-white/[0.06] bg-atlas-dark px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
+          <button
+            onClick={() => goTo(currentIndex - 1)}
+            disabled={currentIndex === 0}
+            aria-label="Previous question"
+            className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/[0.05] ring-1 ring-inset ring-white/10 transition active:scale-[0.97] disabled:opacity-40"
+          >
+            <Icon d={ICONS.left} className="h-5 w-5" />
+          </button>
+          <button
+            onClick={() => setPaletteOpen(true)}
+            aria-haspopup="dialog"
+            aria-expanded={paletteOpen}
+            aria-controls="question-palette"
+            className="flex h-12 min-w-0 items-center justify-center gap-2.5 rounded-xl bg-white/[0.05] px-2 ring-1 ring-inset ring-white/10 transition active:scale-[0.98]"
+          >
+            <Icon d={ICONS.grid} className="hidden h-5 w-5 shrink-0 text-emerald-300 min-[360px]:block" />
+            <span className="min-w-0 text-left leading-tight">
+              <span className="block truncate text-sm font-bold">Questions</span>
+              <span className="block truncate text-[11px] text-gray-400">{answeredCount}/{questions.length} done</span>
+            </span>
+          </button>
+          <button
+            onClick={() => (currentIndex < questions.length - 1 ? goTo(currentIndex + 1) : setShowSubmitConfirm(true))}
+            className="flex h-12 items-center gap-1.5 whitespace-nowrap rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-500 px-4 text-sm font-bold text-gray-950 shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] transition active:scale-[0.98]"
+          >
+            {currentIndex < questions.length - 1 ? <>Save & next <Icon d={ICONS.right} className="h-4 w-4" /></> : 'Submit'}
+          </button>
+        </div>
+
+        {/* ── Palette: side panel from tablets up, bottom sheet on phones ── */}
+        <div
+          onClick={() => setPaletteOpen(false)}
+          aria-hidden="true"
+          className={`fixed inset-0 z-40 bg-scrim/70 transition-opacity duration-200 md:hidden ${paletteOpen ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+        />
+        <aside
+          id="question-palette"
+          aria-label="All questions"
+          className={`fixed inset-x-0 bottom-0 z-50 flex max-h-[85%] flex-col rounded-t-3xl border-t border-white/10 bg-atlas-dark transition-[transform,visibility] duration-300 motion-reduce:transition-none md:visible md:relative md:inset-auto md:z-10 md:max-h-none md:min-h-0 md:w-[340px] md:shrink-0 md:translate-y-0 md:rounded-none md:border-l md:border-t-0 md:border-white/[0.06] md:transition-none ${
+            paletteOpen ? 'visible translate-y-0' : 'invisible translate-y-full'
+          }`}
+        >
+          <div className="flex shrink-0 items-center justify-between pl-5 pr-3 pt-3 md:hidden">
+            <h2 className="text-lg font-bold">All questions</h2>
+            <button
+              onClick={() => setPaletteOpen(false)}
+              aria-label="Close question list"
+              className="flex h-11 w-11 items-center justify-center rounded-xl text-gray-400 transition active:bg-white/[0.06]"
+            >
+              <Icon d={ICONS.close} className="h-5 w-5" />
+            </button>
+          </div>
           <div className="grid grid-cols-2 gap-2 border-b border-white/[0.06] p-4">
             {(Object.keys(PALETTE) as PaletteState[]).map(state => (
               <div key={state} className={`flex items-center gap-2 text-[11px] text-gray-400 ${state === 'flagged_answered' ? 'col-span-2' : ''}`}>
@@ -1207,10 +1269,13 @@ const TakeTest: React.FC = () => {
                       return (
                         <button
                           key={q.id}
-                          onClick={() => goTo(idx)}
+                          onClick={() => {
+                            goTo(idx);
+                            setPaletteOpen(false);
+                          }}
                           aria-label={`Question ${idx + 1}: ${PALETTE[state].label}`}
                           aria-current={active ? 'step' : undefined}
-                          className={`relative flex h-10 items-center justify-center rounded-xl text-[13px] font-bold tabular-nums transition-all duration-150 active:scale-95 ${PALETTE[state].tile} ${
+                          className={`relative flex h-11 items-center md:h-10 justify-center rounded-xl text-[13px] font-bold tabular-nums transition-all duration-150 active:scale-95 ${PALETTE[state].tile} ${
                             active ? 'outline outline-2 outline-offset-2 outline-white' : ''
                           } ${si === currentSectionIndex ? '' : 'opacity-80 hover:opacity-100'}`}
                         >
@@ -1225,7 +1290,7 @@ const TakeTest: React.FC = () => {
             })}
           </div>
 
-          <div className="border-t border-white/[0.06] p-4">
+          <div className="shrink-0 border-t border-white/[0.06] p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <div className="mb-3 flex items-center justify-between text-xs">
               <span className="text-gray-500">Answered</span>
               <span className="font-bold tabular-nums">{answeredCount} <span className="text-gray-500">/ {questions.length}</span></span>
@@ -1234,7 +1299,10 @@ const TakeTest: React.FC = () => {
               <div className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-emerald-300 transition-all duration-500" style={{ width: `${(answeredCount / Math.max(questions.length, 1)) * 100}%` }} />
             </div>
             <button
-              onClick={() => setShowSubmitConfirm(true)}
+              onClick={() => {
+                setPaletteOpen(false);
+                setShowSubmitConfirm(true);
+              }}
               disabled={isSubmitting}
               className="w-full rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-500 py-3.5 text-[15px] font-bold text-gray-950 shadow-[0_12px_30px_-12px_rgba(16,185,129,0.9),inset_0_1px_0_rgba(255,255,255,0.35)] transition hover:brightness-110 active:scale-[0.99] disabled:opacity-60"
             >
@@ -1249,10 +1317,10 @@ const TakeTest: React.FC = () => {
         <Overlay>
           <h3 className="text-xl font-extrabold">Submit your test?</h3>
           <p className="mt-1 text-sm text-gray-400">You can't change your answers after submitting.</p>
-          <div className="mt-5 overflow-hidden rounded-2xl ring-1 ring-inset ring-white/10">
+          <div className="mt-5 overflow-x-auto overflow-y-hidden rounded-2xl ring-1 ring-inset ring-white/10">
             <table className="w-full text-sm">
-              <thead className="bg-white/[0.04] text-[11px] font-black uppercase tracking-[0.15em] text-gray-500">
-                <tr><th className="px-4 py-2.5 text-left">Section</th><th className="px-2 py-2.5">Answered</th><th className="px-2 py-2.5">Marked</th><th className="px-4 py-2.5">Unanswered</th></tr>
+              <thead className="bg-white/[0.04] text-[10px] font-bold text-gray-500 min-[360px]:text-[11px] sm:font-black sm:uppercase sm:tracking-wide">
+                <tr><th className="px-2.5 py-2.5 text-left sm:px-4">Section</th><th className="px-1 py-2.5 sm:px-2">Answered</th><th className="px-1 py-2.5 sm:px-2">Marked</th><th className="px-1.5 py-2.5 sm:px-4"><span className="sm:hidden">Left</span><span className="hidden sm:inline">Unanswered</span></th></tr>
               </thead>
               <tbody>
                 {sections.map(s => {
@@ -1261,12 +1329,12 @@ const TakeTest: React.FC = () => {
                   const mk = ids.filter(id => flagged.has(id)).length;
                   return (
                     <tr key={s.subject} className="border-t border-white/[0.06] text-center tabular-nums">
-                      <td className="px-4 py-2.5 text-left font-semibold">
+                      <td className="px-2.5 py-2.5 text-left font-semibold sm:px-4">
                         <span className="inline-flex items-center gap-2"><span className={`h-2 w-2 rounded-full ${subjectStyle(s.subject).dot}`} />{s.subject}</span>
                       </td>
-                      <td className="px-2 py-2.5 text-emerald-300">{ans}</td>
-                      <td className="px-2 py-2.5 text-amber-200">{mk}</td>
-                      <td className="px-4 py-2.5 text-rose-300">{ids.length - ans}</td>
+                      <td className="px-1 py-2.5 text-emerald-300 sm:px-2">{ans}</td>
+                      <td className="px-1 py-2.5 text-amber-200 sm:px-2">{mk}</td>
+                      <td className="px-1.5 py-2.5 text-rose-300 sm:px-4">{ids.length - ans}</td>
                     </tr>
                   );
                 })}
@@ -1380,7 +1448,7 @@ const PaletteBadges: React.FC<{ state: PaletteState }> = ({ state }) => {
 const Overlay: React.FC<{ children: React.ReactNode; tone?: 'neutral' | 'danger' }> = ({ children, tone = 'neutral' }) => (
   <div className="fixed inset-0 z-[70] flex items-center justify-center bg-scrim/80 p-4 backdrop-blur-md" role="dialog" aria-modal="true">
     <div
-      className={`w-full max-w-md rounded-3xl bg-atlas-surface p-7 ring-1 shadow-[0_40px_80px_-20px_rgb(var(--shadow-rgb)/calc(0.9*var(--shadow-k)))] animate-menu-in ${
+      className={`w-full max-w-md rounded-3xl bg-atlas-surface p-5 ring-1 sm:p-7 shadow-[0_40px_80px_-20px_rgb(var(--shadow-rgb)/calc(0.9*var(--shadow-k)))] animate-menu-in ${
         tone === 'danger' ? 'ring-rose-400/40' : 'ring-white/10'
       }`}
     >
