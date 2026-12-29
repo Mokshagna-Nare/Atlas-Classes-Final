@@ -54,7 +54,7 @@ const InstituteDetail: React.FC<{ institute: Institute; onBack: () => void; onEd
   return (
     <div className="space-y-6 text-white animate-rise-in">
       <button onClick={onBack} className="inline-flex items-center gap-2 text-sm font-semibold text-gray-400 transition hover:text-white">
-        <Svg d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" /> All institutes
+        <Svg d={ICONS.arrowLeft} /> All institutes
       </button>
 
       <div className="flex flex-wrap items-center gap-5 rounded-3xl bg-gradient-to-b from-gray-900/80 to-gray-900/50 p-6 ring-1 ring-inset ring-white/[0.07] shadow-[0_20px_50px_-24px_rgb(var(--shadow-rgb)/calc(0.9*var(--shadow-k)))]">

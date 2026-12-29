@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import AuthScreen from '../../components/auth/AuthScreen';
 import AuthField, { AuthError, AuthSubmit } from '../../components/auth/AuthField';
 import { sendEnquiry } from '../../services/enquiries';
-import { CheckCircleIcon } from '../../components/icons';
-import { InstituteGlyph, NameTagGlyph, PhoneGlyph, MailGlyph, AddUserTile, LaptopTile, TargetTile } from '../../components/icons8';
+import { CheckCircleIcon } from '../../components/appIcons';
+import { InstituteGlyph, NameTagGlyph, PhoneGlyph, MailGlyph, AddUserTile, LaptopTile, TargetTile } from '../../components/appIcons';
 
 // Institute logins are created by the Atlas team, so this page asks for one instead of making one.
 const RequestPanel: React.FC = () => {

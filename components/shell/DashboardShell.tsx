@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ATLAS_MARK } from '../brand';
-import { LogoutIcon, MenuIcon, XIcon } from '../icons';
+import { LogoutIcon, MenuIcon, XIcon, Cog6ToothIcon } from '../appIcons';
 import WelcomeSplash, { shouldShowWelcome } from './WelcomeSplash';
 import ThemeToggle from '../ui/ThemeToggle';
-import { Icons8Credit, TileComponent, TileTone } from '../icons8';
+import { TileComponent, TileTone } from '../appIcons';
 
 export interface ShellNavItem<V extends string> {
   view: V;
@@ -287,18 +287,22 @@ function DashboardShell<V extends string>({
                     <div key={view} inert={isHidden} className={`grid grid-cols-1 transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${isHidden ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100'}`}>
                     <div className={`min-h-0 ${isHidden ? 'overflow-hidden' : 'pb-1 md:[@media(max-height:950px)]:pb-0.5'}`}>
                     <button
-                      onClick={() => go(view)}
+                      onClick={e => {
+                        // A mouse click leaves no keyboard-focus ring behind (detail is 0 for Enter/Space).
+                        if (e.detail > 0) e.currentTarget.blur();
+                        go(view);
+                      }}
                       onMouseEnter={e => showTip(e, { label, sub: subtitle, badge, alert: badgeTone === 'alert' })}
                       onMouseLeave={hideTip}
                       onFocus={e => showTip(e, { label, sub: subtitle, badge, alert: badgeTone === 'alert' })}
                       onBlur={hideTip}
                       aria-current={isActive ? 'page' : undefined}
                       aria-label={rail ? `${label}${badge ? `, ${badge} open` : ''}` : undefined}
-                      className={`group relative w-full flex items-center gap-3 rounded-2xl py-0.5 md:[@media(max-height:950px)]:py-0 text-sm font-semibold outline-none transition-all duration-200 focus-visible:ring-2 focus-visible:ring-emerald-400 active:scale-[0.98] motion-reduce:transition-none ${rail ? 'px-[9px]' : 'px-2.5'} ${
+                      className={`group relative w-full flex items-center gap-3 rounded-2xl py-0.5 md:[@media(max-height:950px)]:py-0 text-sm font-semibold outline-none transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-300/50 light:focus-visible:outline-brand-line active:scale-[0.98] motion-reduce:transition-none ${rail ? 'px-[9px]' : 'px-2.5'} ${
                         isActive ? 'bg-gradient-to-r from-emerald-400/[0.18] via-emerald-400/[0.08] to-emerald-400/[0.03] text-white shadow-[inset_0_0_0_1px_rgba(52,211,153,0.22),0_12px_28px_-18px_rgba(16,185,129,0.9)] light:from-brand-pale light:via-brand-pale light:to-brand-pale/50 light:text-brand-deep light:shadow-[inset_0_0_0_1px_rgb(var(--c-brand-line))]' : 'text-gray-300 hover:bg-white/[0.05] hover:text-white light:hover:bg-gray-800'
                       }`}
                     >
-                      <span className={`absolute left-0 top-1/2 -translate-y-1/2 h-7 w-1 rounded-r-full bg-gradient-to-b from-emerald-300 to-atlas-primary shadow-[0_0_12px_rgba(52,211,153,0.8)] transition-all duration-300 light:from-brand-bright light:shadow-none ${isActive ? 'opacity-100' : 'opacity-0 -translate-x-1'} ${rail ? '-left-3' : ''}`} />
+                      <span className={`absolute -left-3 top-1/2 -translate-y-1/2 h-7 w-1 rounded-r-full bg-gradient-to-b from-emerald-300 to-atlas-primary shadow-[0_0_12px_rgba(52,211,153,0.8)] transition-all duration-300 light:from-brand-bright light:shadow-none ${isActive ? 'opacity-100' : 'opacity-0 -translate-x-1'}`} />
                       <span className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl md:[@media(max-height:950px)]:h-9`}>
                         <Icon tone={group.tone} className={`h-9 w-9 md:[@media(max-height:950px)]:h-8 md:[@media(max-height:950px)]:w-8 transition duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-0.5 group-hover:brightness-110 motion-reduce:transition-none ${isActive ? 'brightness-110' : ''}`} />
                         {rail && !!badge && (
@@ -323,7 +327,6 @@ function DashboardShell<V extends string>({
             </div>
             );
           })}
-          <div className={rail ? 'pt-1 text-center' : 'px-3'}><Icons8Credit short={rail} /></div>
         </nav>
 
         {/* Profile zone */}
@@ -355,7 +358,7 @@ function DashboardShell<V extends string>({
                 )}
                 {onOpenProfile && (
                   <span className="absolute -bottom-1 -right-1 flex h-[18px] w-[18px] scale-75 items-center justify-center rounded-full bg-atlas-raised text-gray-300 opacity-0 ring-2 ring-atlas-soft transition-all duration-200 group-hover/me:scale-100 group-hover/me:opacity-100 group-focus-visible/me:scale-100 group-focus-visible/me:opacity-100 light:bg-paper light:text-gray-300 light:ring-paper" aria-hidden="true">
-                    <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 010 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 010-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28z" /><path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                    <Cog6ToothIcon className="h-3 w-3" />
                   </span>
                 )}
               </span>

@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { useData } from '../../../../contexts/DataContext';
 import { AdminQuestionPaper, Institute } from '../../../../types';
-import { XIcon, DocumentDuplicateIcon, SparklesIcon } from '../../../../components/icons8Line';
+import { XIcon, DocumentDuplicateIcon, SparklesIcon } from '../../../../components/appIcons';
 import ModalPortal from '../../../../components/ModalPortal';
 
 interface SharePaperModalProps {

@@ -1,6 +1,6 @@
 import React from 'react';
 import { ResponsiveContainer, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Bar, Cell } from 'recharts';
-import { ChevronUpIcon } from '../icons';
+import { ChevronUpIcon } from '../appIcons';
 import { tc, shadowColor } from '../../utils/themeColors';
 import { useChartColors } from '../../hooks/useChartColors';
 

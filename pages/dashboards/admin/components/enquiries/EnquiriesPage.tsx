@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { MailTile } from '../../../../../components/icons8';
+import { MailTile } from '../../../../../components/appIcons';
 import api from '../../../../../services/api';
 import { AdminModal, Chip, IconButton, ICONS, PageHeader, Segmented, Svg, dangerBtn, inputCls, secondaryBtn } from '../../../../../components/ui/admin';
 

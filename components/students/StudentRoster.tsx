@@ -429,7 +429,7 @@ const StudentRoster: React.FC<{
                   <td className="px-4 py-3 text-xs text-gray-400">{fmtDate(s.lastActive)}</td>
                   <td className="px-4 py-3">
                     <div className="flex justify-end gap-1.5">
-                      <IconButton icon="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z M15 12a3 3 0 11-6 0 3 3 0 016 0z" label={`View ${s.name}`} onClick={() => setViewing(s)} />
+                      <IconButton icon={ICONS.eye} label={`View ${s.name}`} onClick={() => setViewing(s)} />
                       {canManage && <IconButton icon={ICONS.edit} label={`Edit ${s.name}`} onClick={() => setEditing(s)} />}
                       {canManage && <IconButton icon={ICONS.trash} label={`Remove ${s.name}`} tone="danger" onClick={() => setRemoving([s])} />}
                     </div>

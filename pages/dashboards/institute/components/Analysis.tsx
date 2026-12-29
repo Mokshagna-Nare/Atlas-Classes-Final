@@ -1,13 +1,13 @@
 import React from 'react';
 import { PageHeader } from '../../../../components/ui/admin';
-import { ChartTile } from '../../../../components/icons8';
+import { ChartTile } from '../../../../components/appIcons';
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, BarChart, Bar, Cell, Legend } from 'recharts';
 import { useAuth } from '../../../../contexts/AuthContext';
 import { useInstituteAnalytics, InstituteStudentRow } from '../../../../hooks/useInstituteAnalytics';
 import { Card, StatTile, EmptyNote, Skeleton, AccuracyBars, tooltipStyle, tooltipItem, tooltipLabel, perfText, shortDate } from '../../../../components/analytics/AnalyticsUI';
 import { useChartColors, ChartColors } from '../../../../hooks/useChartColors';
-import { ChevronUpIcon } from '../../../../components/icons';
-import { UserGroupIcon, ClipboardDocumentListIcon, ChartPieIcon, ShieldCheckIcon, ChartBarIcon, AcademicCapIcon, SparklesIcon, TrophyIcon, InformationCircleIcon } from '../../../../components/icons8Line';
+import { ChevronUpIcon } from '../../../../components/appIcons';
+import { UserGroupIcon, ClipboardDocumentListIcon, ChartPieIcon, ShieldCheckIcon, ChartBarIcon, AcademicCapIcon, SparklesIcon, TrophyIcon, InformationCircleIcon } from '../../../../components/appIcons';
 
 // Score bands, lowest to highest
 const bandColors = (cc: ChartColors) => [cc.red, cc.orange, cc.amber, cc.greenSoft, cc.green];

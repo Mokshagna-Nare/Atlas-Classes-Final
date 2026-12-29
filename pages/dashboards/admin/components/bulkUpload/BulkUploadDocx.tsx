@@ -157,7 +157,7 @@ const EditQuestionModal: React.FC<{
           {index < total - 1 ? (
             <>
               <button type="button" onClick={() => save(false)} className={`${secondaryBtn} px-5 py-2.5 text-sm`}>Save</button>
-              <button type="button" onClick={() => save(true)} className={`${primaryBtn} px-5 py-2.5 text-sm`}>Save & next <Svg d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" /></button>
+              <button type="button" onClick={() => save(true)} className={`${primaryBtn} px-5 py-2.5 text-sm`}>Save & next <Svg d={ICONS.arrowRight} /></button>
             </>
           ) : (
             <button type="button" onClick={() => save(false)} className={`${primaryBtn} px-5 py-2.5 text-sm`}>Save changes</button>

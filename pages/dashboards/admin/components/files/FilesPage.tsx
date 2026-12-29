@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FolderTile } from '../../../../../components/icons8';
+import { FolderTile } from '../../../../../components/appIcons';
 import { PageHeader, primaryBtn, secondaryBtn } from '../../../../../components/ui/admin';
 import { AdminAvatar, AvatarStack, FileGlyph, I, MenuItems, StarSolid, Toast, useMenu } from './FileParts';
 import { Ico, IconComp } from './icons';

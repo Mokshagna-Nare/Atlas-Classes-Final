@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import * as XLSX from 'xlsx';
 import api from '../../../../services/api';
 import { AcademicClass } from '../../../../types';
-import { ArrowUpTrayIcon, CloudArrowUpIcon, XIcon, CheckCircleIcon, ClipboardIcon, ArrowPathIcon, InformationCircleIcon } from '../../../../components/icons8Line';
+import { ArrowUpTrayIcon, CloudArrowUpIcon, XIcon, CheckCircleIcon, ClipboardIcon, ArrowPathIcon, InformationCircleIcon } from '../../../../components/appIcons';
 import ModalPortal from '../../../../components/ModalPortal';
 
 const randomPassword = () => {

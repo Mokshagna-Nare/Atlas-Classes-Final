@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { PageHeader } from '../../../../components/ui/admin';
-import { ChecklistTile } from '../../../../components/icons8';
+import { ChecklistTile } from '../../../../components/appIcons';
 import { supabase } from '../../../../services/supabase';
-import { InformationCircleIcon, TrashIcon, ChartBarIcon, DownloadIcon, LinkIcon, XIcon } from '../../../../components/icons8Line';
+import { InformationCircleIcon, TrashIcon, ChartBarIcon, DownloadIcon, LinkIcon, XIcon } from '../../../../components/appIcons';
 import ModalPortal from '../../../../components/ModalPortal';
 import { formatDateTime } from '../../../../utils/dates';
 

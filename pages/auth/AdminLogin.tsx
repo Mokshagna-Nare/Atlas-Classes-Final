@@ -1,7 +1,7 @@
 import React from 'react';
 import AuthScreen from '../../components/auth/AuthScreen';
 import AdminSignInPanel from '../../components/auth/AdminSignInPanel';
-import { BooksTile, VerifiedShieldTile, InstituteTile } from '../../components/icons8';
+import { BooksTile, VerifiedShieldTile, InstituteTile } from '../../components/appIcons';
 
 const AdminLogin: React.FC = () => (
   <AuthScreen

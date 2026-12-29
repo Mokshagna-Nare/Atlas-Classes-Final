@@ -8,7 +8,7 @@ import { ALL_RESULTS, INSTITUTE_STUDENTS, STUDENT_TESTS } from '../../../../cons
 import { getPerformanceAnalysis } from '../../../../services/geminiService';
 import { useChartColors } from '../../../../hooks/useChartColors';
 import { tooltipStyle } from '../../../../components/analytics/AnalyticsUI';
-import { UserGroupIcon, ClipboardDocumentListIcon, ChartPieIcon, SparklesIcon } from '../../../../components/icons8Line';
+import { UserGroupIcon, ClipboardDocumentListIcon, ChartPieIcon, SparklesIcon } from '../../../../components/appIcons';
 
 const StatCard: React.FC<{ icon: React.ReactNode; label: string; value: string | number; }> = ({ icon, label, value }) => (
     <div className="bg-atlas-dark p-6 rounded-3xl flex items-center space-x-4 border border-gray-800 hover:border-atlas-primary/50 transition-all duration-300 group">

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { MagnifyingGlassIcon } from '../icons';
+import { MagnifyingGlassIcon } from '../appIcons';
 import { placeMenu, MenuPlacement } from './placeMenu';
 
 // Premium single-choice menu (form-field sized), the single-select sibling of MultiSelectDropdown.
@@ -24,9 +24,13 @@ interface SelectMenuProps {
   icon?: React.ReactNode;
   /** An explicit "none" choice shown first (e.g. "No institute — public link"). */
   emptyOption?: SelectMenuOption;
+  /** Toolbar size: as wide as its text, matching the filter buttons. */
+  compact?: boolean;
+  /** Accessible name when no visible label sits beside it. */
+  ariaLabel?: string;
 }
 
-const SelectMenu: React.FC<SelectMenuProps> = ({ value, onChange, options, placeholder, title, icon, emptyOption }) => {
+const SelectMenu: React.FC<SelectMenuProps> = ({ value, onChange, options, placeholder, title, icon, emptyOption, compact, ariaLabel }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -45,7 +49,7 @@ const SelectMenu: React.FC<SelectMenuProps> = ({ value, onChange, options, place
     const place = () => {
       const r = triggerRef.current?.getBoundingClientRect();
       if (!r) return;
-      const width = Math.max(r.width, 280);
+      const width = Math.max(r.width, compact ? 240 : 280);
       // Header (+ search box when shown) above the list.
       setPos(placeMenu(r, width, searchable ? 96 : 52));
     };
@@ -121,7 +125,8 @@ const SelectMenu: React.FC<SelectMenuProps> = ({ value, onChange, options, place
         }}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
-        className={`group flex h-11 w-full items-center gap-3 rounded-xl px-4 text-left text-sm transition-all duration-200 ${
+        aria-label={ariaLabel ? `${ariaLabel}: ${selected?.label ?? placeholder}` : undefined}
+        className={`group items-center rounded-xl text-left transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 ${compact ? 'inline-flex h-10 max-w-[15rem] gap-2 pl-2.5 pr-3 text-[13px] font-semibold' : 'flex h-11 w-full gap-3 px-4 text-sm'} ${
           isOpen ? 'bg-black/35 ring-1 ring-emerald-400/60 shadow-[0_0_0_4px_rgba(16,185,129,0.1)]' : 'bg-black/25 ring-1 ring-inset ring-white/10 light:bg-paper light:ring-field-line/40 light:shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:ring-white/20'
         }`}
       >
@@ -130,8 +135,8 @@ const SelectMenu: React.FC<SelectMenuProps> = ({ value, onChange, options, place
         ) : (
           icon && <span className={`shrink-0 ${selected && selected.value ? 'text-emerald-300' : 'text-gray-500'}`}>{icon}</span>
         )}
-        <span className={`flex-1 truncate ${selected ? 'font-semibold text-white' : 'text-gray-500'}`}>{selected ? selected.label : placeholder}</span>
-        {selected?.hint && <span className="hidden sm:inline truncate text-xs text-gray-500">{selected.hint}</span>}
+        <span className={`flex-1 truncate ${selected && (selected.value || !compact) ? 'font-semibold text-white' : compact ? 'text-gray-300' : 'text-gray-500'}`}>{selected ? selected.label : placeholder}</span>
+        {!compact && selected?.hint && <span className="hidden sm:inline truncate text-xs text-gray-500">{selected.hint}</span>}
         <svg className={`h-3.5 w-3.5 shrink-0 text-gray-500 transition-transform duration-300 ${isOpen ? 'rotate-180 text-emerald-300' : ''}`} fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24" aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
         </svg>

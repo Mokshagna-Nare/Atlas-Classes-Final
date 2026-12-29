@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { BooksTile } from '../../../../components/icons8';
+import { BooksTile } from '../../../../components/appIcons';
 import { useData } from '../../../../contexts/DataContext';
 import { MCQ } from '../../../../types';
 import { getCorrectOptionIndex } from '../../../../utils/mcqAnswer';
-import { FlagIcon, PencilSquareIcon, TrashIcon, FunnelIcon, InformationCircleIcon, MagnifyingGlassIcon } from '../../../../components/icons8Line';
+import SelectMenu from '../../../../components/ui/SelectMenu';
+import { FILTER_TILES, ICONS, IconTile, SUBJECT_TILES } from '../../../../components/ui/admin';
+import { BookOpenIcon, FlagIcon, PencilSquareIcon, TrashIcon, FunnelIcon, InformationCircleIcon, MagnifyingGlassIcon } from '../../../../components/appIcons';
 import { getQuestionImages, getOptionImages, McqImageList } from '../../../../utils/mcqContent';
 import ModalPortal from '../../../../components/ModalPortal';
 import MultiSelectDropdown, { FilterOption } from '../../../../components/ui/MultiSelectDropdown';
@@ -57,25 +59,6 @@ const DIFFICULTY_DOTS: Record<string, string> = {
   medium: 'bg-amber-400',
   hard: 'bg-rose-400'
 };
-
-const FilterIcon: React.FC<{ d: string }> = ({ d }) => (
-  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.8} aria-hidden="true">
-    <path strokeLinecap="round" strokeLinejoin="round" d={d} />
-  </svg>
-);
-
-const FILTER_ICONS: Record<string, string> = {
-  grade: 'M4.26 10.147a60.438 60.438 0 00-.491 6.347A48.62 48.62 0 0112 20.904a48.62 48.62 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.636 50.636 0 00-2.658-.813A59.906 59.906 0 0112 3.493a59.903 59.903 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.717 50.717 0 0112 13.489a50.702 50.702 0 017.74-3.342',
-  subject: 'M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25',
-  topic: 'M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3z M6 6h.008v.008H6V6z',
-  sub_topic: 'M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zM3.75 12h.007v.008H3.75V12zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm-.375 5.25h.007v.008H3.75v-.008zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z',
-  difficulty: 'M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z',
-  question_type: 'M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 010 3.75H5.625a1.875 1.875 0 010-3.75z',
-  skill_type: 'M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z',
-  source: 'M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25',
-  status: 'M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z',
-};
-
 
 const normalize = (v: unknown) => String(v ?? '').trim().toLowerCase();
 
@@ -641,7 +624,7 @@ const QuestionBank: React.FC<QuestionBankProps> = ({ onEdit }) => {
 
           <div className="flex-1 grid grid-cols-2 sm:grid-cols-5 gap-3">
             <div className="col-span-2 sm:col-span-1 rounded-xl bg-emerald-400/[0.07] px-4 py-3 ring-1 ring-inset ring-emerald-400/20">
-              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-300/80">In bank</p>
+              <p className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-emerald-300/80"><IconTile icon={ICONS.stack} className="h-6 w-6" />In bank</p>
               <p className="mt-1 text-2xl font-black tabular-nums tracking-tight text-white">{totalCount.toLocaleString()}</p>
               <p className="text-[11px] text-gray-500">{bankSubjects.filter(sub => sub.count > 0).length} subjects</p>
             </div>
@@ -658,22 +641,18 @@ const QuestionBank: React.FC<QuestionBankProps> = ({ onEdit }) => {
                   }
                   aria-pressed={active}
                   title={active ? `Remove ${subject.label} filter` : `Show ${subject.label} questions`}
-                  className={`group rounded-xl px-4 py-3 text-left transition-all duration-200 active:scale-[0.98] ${
+                  className={`group rounded-xl px-3 py-3 text-left transition-all duration-200 active:scale-[0.98] ${
                     active
                       ? 'bg-emerald-400/10 ring-1 ring-inset ring-emerald-400/50 shadow-[0_8px_24px_-12px_rgba(16,185,129,0.7)]'
                       : 'bg-white/[0.03] ring-1 ring-inset ring-white/10 hover:-translate-y-px hover:bg-white/[0.06] hover:ring-white/20'
                   }`}
                 >
-                  <span className="flex items-center gap-2">
-                    <span className={`h-2 w-2 shrink-0 rounded-full ${SUBJECT_DOTS[subject.key] ?? 'bg-gray-500'}`} />
+                  <span className="flex items-center gap-1.5">
+                    {/* The tile turns into a tick while this subject is filtered. */}
+                    <IconTile {...(SUBJECT_TILES[subject.key] ?? { icon: ICONS.book, tone: 'slate' })} {...(active ? { icon: ICONS.check } : {})} className="h-[22px] w-[22px]" />
                     <span className={`flex-1 truncate text-xs font-semibold ${active ? 'text-white' : 'text-gray-400 group-hover:text-gray-200'}`}>
-                      {subject.label}
+                      {subject.key === 'mathematics' ? 'Maths' : subject.label}
                     </span>
-                    {active && (
-                      <svg className="h-3.5 w-3.5 text-emerald-300" fill="none" stroke="currentColor" strokeWidth={3} viewBox="0 0 24 24" aria-hidden="true">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                      </svg>
-                    )}
                   </span>
                   <span className="mt-1 flex items-baseline justify-between gap-2">
                     <span className="text-2xl font-black tabular-nums tracking-tight text-white">{subject.count.toLocaleString()}</span>
@@ -705,7 +684,7 @@ const QuestionBank: React.FC<QuestionBankProps> = ({ onEdit }) => {
 
       {/* relative z-20: backdrop-blur makes this card its own stacking context; keep it above the table. */}
       <div className="relative z-20 rounded-2xl bg-gradient-to-b from-gray-900/80 to-gray-900/50 ring-1 ring-inset ring-white/[0.07] backdrop-blur-md shadow-[0_20px_50px_-24px_rgb(var(--shadow-rgb)/calc(0.9*var(--shadow-k))),inset_0_1px_0_rgba(255,255,255,0.04)]">
-        <div className="flex flex-col md:flex-row gap-3 p-4">
+        <div className="flex flex-col md:flex-row md:items-center gap-3 p-4">
           <div className="flex-1 relative flex items-center min-w-0">
             <MagnifyingGlassIcon className="h-5 w-5 absolute left-4 text-gray-500 pointer-events-none" />
             <input
@@ -732,26 +711,14 @@ const QuestionBank: React.FC<QuestionBankProps> = ({ onEdit }) => {
             </div>
           </div>
 
-          <label className="h-11 shrink-0 flex items-center gap-2 rounded-xl bg-gradient-to-b from-white/[0.06] to-white/[0.02] px-3.5 light:from-paper light:to-paper/90 text-xs font-semibold text-gray-500 ring-1 ring-inset ring-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] transition-all hover:ring-white/20 focus-within:ring-emerald-400/60 cursor-pointer">
-            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7h13M3 12h9m-9 5h5m9-9v12m0 0l-3-3m3 3l3-3" />
-            </svg>
-            Sort
-            <select
-              value={sortBy}
-              onChange={e => setSortBy(e.target.value as SortMode)}
-              className="bg-transparent pr-1 text-[13px] font-semibold text-white outline-none cursor-pointer"
-            >
-              {(Object.keys(SORT_LABELS) as SortMode[]).map(mode => (
-                <option key={mode} value={mode} className="bg-gray-800">{SORT_LABELS[mode]}</option>
-              ))}
-            </select>
-          </label>
+          <SelectMenu compact title="Sort by" ariaLabel="Sort questions" value={sortBy} onChange={v => setSortBy(v as SortMode)} placeholder="Sort"
+            icon={<IconTile icon={ICONS.sort} tone="slate" />}
+            options={(Object.keys(SORT_LABELS) as SortMode[]).map(mode => ({ value: mode, label: SORT_LABELS[mode] }))} />
         </div>
 
         <div className="flex flex-wrap items-center gap-2 px-4 py-3 border-t border-white/[0.06]">
           <span className="flex items-center gap-1.5 pr-1 text-[10px] font-black uppercase tracking-[0.2em] text-gray-500">
-            <FunnelIcon className="h-4 w-4 text-green-500" />
+            <FunnelIcon className="h-4 w-4 text-emerald-400 light:text-brand-deep" />
             Filters
           </span>
           {FACET_DIMS.map((dim, i) => (
@@ -767,7 +734,7 @@ const QuestionBank: React.FC<QuestionBankProps> = ({ onEdit }) => {
                 onChange={values => setFilter(dim.key, values)}
                 singleLabel={dim.singleLabel}
                 dotFor={dim.dotFor}
-                icon={<FilterIcon d={FILTER_ICONS[dim.key]} />}
+                icon={<IconTile {...FILTER_TILES[dim.key]} />}
                 showCounts={!search.trim()}
               />
             </React.Fragment>
@@ -910,9 +877,7 @@ const QuestionBank: React.FC<QuestionBankProps> = ({ onEdit }) => {
 
         {!hasAnyFilter ? (
           <div className="mx-auto max-w-md p-14 text-center">
-            <div className="w-14 h-14 mx-auto rounded-2xl bg-gray-800 flex items-center justify-center mb-4 border border-gray-700">
-              <FunnelIcon className="h-6 w-6 text-green-500" />
-            </div>
+            <IconTile icon={ICONS.filter} className="mx-auto mb-4 h-14 w-14" />
             <h3 className="text-lg font-bold text-white mb-2">Start filtering to view questions</h3>
             <p className="text-sm text-gray-400">
               The question bank stays blank until you apply filters. Choose any filter above to load matching questions.
@@ -986,7 +951,7 @@ const QuestionBank: React.FC<QuestionBankProps> = ({ onEdit }) => {
                       </span>
                       {(q as any).source?.trim() && (
                           <span title="Source" className="inline-flex items-center gap-1 rounded-md bg-emerald-400/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300 ring-1 ring-inset ring-emerald-400/25">
-                            <svg className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d={FILTER_ICONS.source} /></svg>
+                            <BookOpenIcon className="h-3.5 w-3.5" />
                             {(q as any).source}
                           </span>
                         )}

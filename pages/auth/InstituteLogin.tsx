@@ -1,7 +1,7 @@
 import React from 'react';
 import { ATLAS_LOGO, ILEARN_LOGO } from '../../components/brand';
 import AuthScreen from '../../components/auth/AuthScreen';
-import { PeopleTile, ChartTile, PapersTile } from '../../components/icons8';
+import { PeopleTile, ChartTile, PapersTile } from '../../components/appIcons';
 
 const InstituteLogin: React.FC = () => (
   <AuthScreen

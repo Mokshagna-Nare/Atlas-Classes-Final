@@ -1,6 +1,6 @@
 import React from 'react';
 import AuthScreen from '../../components/auth/AuthScreen';
-import { LaptopTile, ChartTile, TrophyTile } from '../../components/icons8';
+import { LaptopTile, ChartTile, TrophyTile } from '../../components/appIcons';
 
 const StudentLogin: React.FC = () => (
   <AuthScreen

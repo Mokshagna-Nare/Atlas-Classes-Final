@@ -1,9 +1,9 @@
 import React from 'react';
 import { PageHeader } from '../../../../components/ui/admin';
-import { PapersTile } from '../../../../components/icons8';
+import { PapersTile } from '../../../../components/appIcons';
 import { useData } from '../../../../contexts/DataContext';
 import { useAuth } from '../../../../contexts/AuthContext';
-import { DocumentDuplicateIcon, InformationCircleIcon } from '../../../../components/icons8Line';
+import { DocumentDuplicateIcon, InformationCircleIcon } from '../../../../components/appIcons';
 
 // Paper files were never persisted (only a file name was kept, and the live `tests` table
 // has no column for it), so this lists what exists and says plainly what doesn't yet.

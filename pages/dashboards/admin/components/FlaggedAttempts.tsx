@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { PageHeader } from '../../../../components/ui/admin';
-import { WarningShieldTile } from '../../../../components/icons8';
+import { WarningShieldTile } from '../../../../components/appIcons';
 import { supabase } from '../../../../services/supabase';
-import { ShieldCheckIcon, InformationCircleIcon, TrashIcon, CheckCircleIcon } from '../../../../components/icons8Line';
+import { ShieldCheckIcon, InformationCircleIcon, TrashIcon, CheckCircleIcon } from '../../../../components/appIcons';
 import { formatDateTime } from '../../../../utils/dates';
 
 interface FlaggedAttempt {

@@ -4,8 +4,8 @@ import { useAuth } from '../../../../contexts/AuthContext';
 import { useStudentResults } from '../../../../hooks/useStudentResults';
 import { useChartColors } from '../../../../hooks/useChartColors';
 import { supabase } from '../../../../services/supabase';
-import { ChevronUpIcon } from '../../../../components/icons';
-import { TrophyIcon, SignalIcon, IdentificationIcon, AcademicCapIcon, ShieldCheckIcon, ClipboardCheckIcon, ChartPieIcon, DocumentTextIcon, ArrowRightIcon } from '../../../../components/icons8Line';
+import { ChevronUpIcon } from '../../../../components/appIcons';
+import { TrophyIcon, SignalIcon, IdentificationIcon, AcademicCapIcon, ShieldCheckIcon, ClipboardCheckIcon, ChartPieIcon, DocumentTextIcon, ArrowRightIcon } from '../../../../components/appIcons';
 import type { DashboardView } from '../StudentDashboard';
 
 const scoreColor = (p: number) => (p >= 85 ? 'text-emerald-400' : p >= 65 ? 'text-atlas-primary' : p >= 45 ? 'text-yellow-400' : 'text-red-400');

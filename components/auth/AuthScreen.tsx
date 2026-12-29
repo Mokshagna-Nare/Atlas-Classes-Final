@@ -3,8 +3,7 @@ import { ATLAS_LOGO } from '../brand';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import ThemeToggle from '../ui/ThemeToggle';
-import { EyeIcon, EyeSlashIcon, ArrowLeftIcon, CheckCircleIcon } from '../icons';
-import { MailGlyph, LockGlyph, Icons8Credit, TileComponent } from '../icons8';
+import { EyeIcon, EyeSlashIcon, ArrowLeftIcon, CheckCircleIcon, MailGlyph, LockGlyph, TileComponent } from '../appIcons';
 
 export type AuthRole = 'student' | 'institute' | 'admin';
 
@@ -233,7 +232,6 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ role, portalLabel, title, subti
             <Link to="/" className="inline-flex items-center gap-2 text-gray-400 hover:text-white transition-colors">
               <ArrowLeftIcon className="h-4 w-4" /> Back to home
             </Link>
-            <Icons8Credit className="mt-3" />
           </div>
         </div>
       </main>

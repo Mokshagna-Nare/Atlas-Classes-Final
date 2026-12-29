@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { ATLAS_LOGO } from '../../../components/brand';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { HomeTile, ChecklistTile, CertificateTile, ChartTile, CardsTile } from '../../../components/icons8';
+import { HomeTile, ChecklistTile, CertificateTile, ChartTile, CardsTile } from '../../../components/appIcons';
 import DashboardShell, { ShellNavGroup } from '../../../components/shell/DashboardShell';
 import Tests from './components/Tests';
 import Results from './components/Results';

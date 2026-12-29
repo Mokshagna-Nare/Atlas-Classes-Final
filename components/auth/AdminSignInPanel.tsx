@@ -4,8 +4,8 @@ import { supabase } from '../../services/supabase';
 import api from '../../services/api';
 import { authReturnUrl } from '../../services/authRedirect';
 import { useAuth } from '../../contexts/AuthContext';
-import { EyeIcon, EyeSlashIcon, ArrowLeftIcon, CheckCircleIcon, ClipboardIcon } from '../icons';
-import { VerifiedShieldTile, LockGlyph, MailGlyph, MailTile } from '../icons8';
+import { EyeIcon, EyeSlashIcon, ArrowLeftIcon, CheckCircleIcon, ClipboardIcon } from '../appIcons';
+import { VerifiedShieldTile, LockGlyph, MailGlyph, MailTile } from '../appIcons';
 
 // Admin console sign-in:
 //   1. Google, or email + password (the backend login refuses admins, so this is the only way in)

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { MagnifyingGlassIcon } from '../icons';
+import { MagnifyingGlassIcon } from '../appIcons';
 import { placeMenu, MenuPlacement } from './placeMenu';
 
 // Premium multi-select used by the Question Bank filters and Create Online Test.
@@ -164,7 +164,7 @@ const MultiSelectDropdown: React.FC<MultiSelectProps> = ({
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         title={disabled ? disabledHint : hasSelection ? options.filter(o => selectedValues.includes(o.value)).map(o => o.label).join(', ') : undefined}
-        className={`group h-9 inline-flex disabled:cursor-not-allowed disabled:opacity-40 items-center gap-2 rounded-xl pl-3 pr-2.5 text-[13px] font-semibold tracking-tight transition-all duration-200 ease-out active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 max-w-[230px] ${
+        className={`group h-9 inline-flex disabled:cursor-not-allowed disabled:opacity-40 items-center gap-2 rounded-xl pl-2 pr-2.5 text-[13px] font-semibold tracking-tight transition-all duration-200 ease-out active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 max-w-[230px] ${
           isOpen
             ? 'bg-white/[0.08] text-white ring-1 ring-emerald-400/70 shadow-[0_0_0_4px_rgba(16,185,129,0.12),inset_0_1px_0_rgba(255,255,255,0.08)]'
             : hasSelection

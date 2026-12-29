@@ -1,12 +1,12 @@
 
 import React, { useState } from 'react';
 import { PageHeader } from '../../../../components/ui/admin';
-import { UploadTile } from '../../../../components/icons8';
+import { UploadTile } from '../../../../components/appIcons';
 import { convertHtmlToTest } from '../../../../services/geminiService';
 import { supabase } from '../../../../services/supabase';
 import { Question } from '../../../../types';
 import { markersToHtml, RichMathText } from '../../../../utils/renderMath';
-import { SparklesIcon, DocumentTextIcon, ArrowRightIcon, CodeBracketIcon } from '../../../../components/icons8Line';
+import { SparklesIcon, DocumentTextIcon, ArrowRightIcon, CodeBracketIcon } from '../../../../components/appIcons';
 
 import { useOngoingTask } from '../../../../contexts/BackgroundTasks';
 

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ATLAS_LOGO, ILEARN_LOGO } from '../../../components/brand';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { ChartTile, PeopleTile, GraduationTile, ChecklistTile, CertificateTile, PapersTile, SendTile } from '../../../components/icons8';
+import { ChartTile, PeopleTile, GraduationTile, ChecklistTile, CertificateTile, PapersTile, SendTile } from '../../../components/appIcons';
 import DashboardShell, { ShellNavGroup } from '../../../components/shell/DashboardShell';
 import Tests from './components/Tests';
 import Results from './components/Results';

@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PageHeader } from '../../../../components/ui/admin';
-import { CertificateTile } from '../../../../components/icons8';
+import { CertificateTile } from '../../../../components/appIcons';
 import { ResponsiveContainer, BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 import { useAuth } from '../../../../contexts/AuthContext';
 import { useInstituteAnalytics, InstituteTestStat } from '../../../../hooks/useInstituteAnalytics';
 import { Card, StatTile, EmptyNote, Skeleton, AccuracyBars, tooltipStyle, tooltipItem, tooltipLabel, perfText } from '../../../../components/analytics/AnalyticsUI';
 import { useChartColors, ChartColors } from '../../../../hooks/useChartColors';
-import { ArrowLeftIcon, ArrowRightIcon, UserGroupIcon, ChartBarIcon, TrophyIcon, ShieldCheckIcon, ArrowUpTrayIcon, MagnifyingGlassIcon, DocumentTextIcon, AcademicCapIcon } from '../../../../components/icons8Line';
+import { ArrowLeftIcon, ArrowRightIcon, UserGroupIcon, ChartBarIcon, TrophyIcon, ShieldCheckIcon, ArrowUpTrayIcon, MagnifyingGlassIcon, DocumentTextIcon, AcademicCapIcon } from '../../../../components/appIcons';
 
 // Score bands, lowest to highest
 const bandColors = (cc: ChartColors) => [cc.red, cc.orange, cc.amber, cc.greenSoft, cc.green];

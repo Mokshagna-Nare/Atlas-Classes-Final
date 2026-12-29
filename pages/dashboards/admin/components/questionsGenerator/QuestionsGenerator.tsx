@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { PageHeader } from '../../../../../components/ui/admin';
-import { SparklesTile } from '../../../../../components/icons8';
+import { SparklesTile } from '../../../../../components/appIcons';
 import AddToBankModal from './AddToBankModal';
 import { QGError, QG_API_URL, loadQGConfig } from './api';
 import ExtractFlow from './ExtractFlow';

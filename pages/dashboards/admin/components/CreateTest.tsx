@@ -1,14 +1,14 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { LaptopTile } from '../../../../components/icons8';
+import { LaptopTile } from '../../../../components/appIcons';
 import { supabase } from '../../../../services/supabase';
-import { InformationCircleIcon, UserGroupIcon } from '../../../../components/icons8Line';
+import { InformationCircleIcon, UserGroupIcon } from '../../../../components/appIcons';
 import { RichMathText } from '../../../../utils/renderMath';
 import MultiSelectDropdown, { FilterOption } from '../../../../components/ui/MultiSelectDropdown';
 import SelectMenu from '../../../../components/ui/SelectMenu';
 import DateTimePicker from '../../../../components/ui/DateTimePicker';
 import ModalPortal from '../../../../components/ModalPortal';
 import { useOngoingTask } from '../../../../contexts/BackgroundTasks';
-import { Svg, Card, Field, inputCls, primaryBtn, InstituteAvatar, PageHeader } from '../../../../components/ui/admin';
+import { FILTER_TILES, ICONS, IconTile, Svg, Card, Field, inputCls, primaryBtn, InstituteAvatar, PageHeader } from '../../../../components/ui/admin';
 
 // ---------------------------------------------------------------------------
 // Question pool facets
@@ -43,34 +43,28 @@ const byOrder = (order: string[]) => (a: FilterOption, b: FilterOption) => {
   return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib) || a.label.localeCompare(b.label);
 };
 
-const DIMS: { key: Dim; title: string; label: string; fixed?: string[]; sort?: (a: FilterOption, b: FilterOption) => number; dot?: (v: string) => string | undefined; single?: (o: FilterOption) => string; icon: string }[] = [
+const DIMS: { key: Dim; title: string; label: string; fixed?: string[]; sort?: (a: FilterOption, b: FilterOption) => number; dot?: (v: string) => string | undefined; single?: (o: FilterOption) => string; }[] = [
   {
     key: 'grade', title: 'Grades', label: 'Grade', fixed: ['10', '11', '12'],
     sort: (a, b) => (parseFloat(a.value) || 0) - (parseFloat(b.value) || 0), single: o => `Grade ${o.label}`,
-    icon: 'M4.26 10.147a60.438 60.438 0 00-.491 6.347A48.62 48.62 0 0112 20.904a48.62 48.62 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.636 50.636 0 00-2.658-.813A59.906 59.906 0 0112 3.493a59.903 59.903 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.717 50.717 0 0112 13.489a50.702 50.702 0 017.74-3.342',
   },
   {
     key: 'subject', title: 'Subjects', label: 'Subject', fixed: ['Physics', 'Chemistry', 'Biology', 'Mathematics'],
     sort: byOrder(SUBJECT_ORDER), dot: v => SUBJECT_DOTS[v],
-    icon: 'M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25',
   },
   {
     key: 'topic', title: 'Topics', label: 'Topic',
-    icon: 'M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3z M6 6h.008v.008H6V6z',
   },
   {
     key: 'sub_topic', title: 'Sub-topics', label: 'Sub-topic',
-    icon: 'M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zM3.75 12h.007v.008H3.75V12zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm-.375 5.25h.007v.008H3.75v-.008zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z',
   },
   {
     key: 'difficulty', title: 'Difficulty', label: 'Difficulty', fixed: ['Easy', 'Medium', 'Hard'],
     sort: byOrder(DIFFICULTY_ORDER), dot: v => DIFFICULTY_DOTS[v],
-    icon: 'M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z',
   },
   {
     key: 'source', title: 'Sources', label: 'Source',
     sort: (a, b) => Number(a.label === NO_SOURCE) - Number(b.label === NO_SOURCE) || a.label.localeCompare(b.label),
-    icon: 'M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25',
   },
 ];
 
@@ -156,7 +150,7 @@ const explainDbError = (error: any): string => {
 
 const PublicLinkBadge: React.FC = () => (
   <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/[0.06] text-gray-400 ring-1 ring-inset ring-white/10">
-    <Svg d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
+    <Svg d={ICONS.link} />
   </span>
 );
 
@@ -283,7 +277,7 @@ const PublishedModal: React.FC<{ test: PublishedTest; onClose: () => void }> = (
               onClick={copyLink}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-white/[0.06] py-3 text-sm font-bold ring-1 ring-inset ring-white/10 transition hover:bg-white/[0.1] active:scale-[0.98]"
             >
-              <Svg d={copied ? 'M4.5 12.75l6 6 9-13.5' : 'M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244'} className={`h-4 w-4 ${copied ? 'text-emerald-300' : ''}`} />
+              <Svg d={copied ? ICONS.check : ICONS.link} className={`h-4 w-4 ${copied ? 'text-emerald-300' : ''}`} />
               {copied ? 'Link copied' : 'Copy test link'}
             </button>
             <button type="button" onClick={onClose} autoFocus className={`${primaryBtn} py-3 text-sm`}>
@@ -801,8 +795,8 @@ const CreateTest: React.FC = () => {
         {/* Segmented control */}
         <div className="inline-flex rounded-xl bg-black/30 p-1 ring-1 ring-inset ring-white/10" role="tablist">
           {([
-            ['existing', 'Load saved paper', 'M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z'],
-            ['custom', 'Auto-generate from bank', 'M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z'],
+            ['existing', 'Load saved paper', ICONS.doc],
+            ['custom', 'Auto-generate from bank', ICONS.sparkles],
           ] as const).map(([key, label, icon]) => (
             <button
               key={key}
@@ -834,7 +828,7 @@ const CreateTest: React.FC = () => {
                   label: p.title || 'Untitled paper',
                   hint: [p.subject, `${paperQuestionIds(p).length} questions`, p.status === 'Draft' ? 'draft' : null].filter(Boolean).join(' · '),
                 }))}
-                icon={<Svg d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />}
+                icon={<IconTile icon={ICONS.doc} tone="violet" />}
               />
             </Field>
             {loadingPaper && <p className="mt-2 text-xs text-gray-400 animate-pulse">Loading the paper's questions…</p>}
@@ -851,7 +845,7 @@ const CreateTest: React.FC = () => {
                   key={dim.key}
                   title={dim.title}
                   label={dim.label}
-                  icon={<Svg d={dim.icon} />}
+                  icon={<IconTile {...FILTER_TILES[dim.key]} />}
                   options={optionsFor(dim.key)}
                   selectedValues={filters[dim.key]}
                   onChange={v => setFilter(dim.key, v)}
@@ -957,7 +951,7 @@ const CreateTest: React.FC = () => {
 
             <div className="flex justify-end">
               <button onClick={handleAutoSelect} disabled={isGenerating || poolLoading || (useDistribution && !isDistributionValid)} className={`${primaryBtn} px-5 py-2.5 text-sm`}>
-                <Svg d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
+                <Svg d={ICONS.sparkles} />
                 {isGenerating ? 'Selecting…' : previewQuestions.length && activeTab === 'custom' ? 'Re-generate questions' : 'Generate questions'}
               </button>
             </div>
@@ -1020,7 +1014,7 @@ const CreateTest: React.FC = () => {
               placeholder="No institute (public link only)"
               emptyOption={{ value: '', label: 'No institute', hint: 'Public, link-only test', media: <PublicLinkBadge /> }}
               options={institutes.map(i => ({ value: i.id, label: i.name, media: <InstituteAvatar name={i.name} logoUrl={i.logo_url} /> }))}
-              icon={<Svg d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21m-3.75 3.75h.008v.008h-.008v-.008zm0 3h.008v.008h-.008v-.008zm0 3h.008v.008h-.008v-.008z" />}
+              icon={<IconTile icon={ICONS.building} tone="slate" />}
             />
           </Field>
           <Field label="Classes" hint={selectedClassIds.length > 0 ? <span className="normal-case tracking-normal text-emerald-300">{selectedClassIds.length} selected</span> : undefined}>
@@ -1042,7 +1036,7 @@ const CreateTest: React.FC = () => {
                     }`}
                   >
                     <span className={`flex h-4 w-4 items-center justify-center rounded-[5px] ${on ? 'bg-emerald-400 text-gray-950' : 'ring-1 ring-inset ring-white/20'}`}>
-                      {on && <Svg d="M4.5 12.75l6 6 9-13.5" className="h-3 w-3" />}
+                      {on && <Svg d={ICONS.check} className="h-3 w-3" />}
                     </span>
                     {cls.name}
                   </button>
@@ -1062,7 +1056,7 @@ const CreateTest: React.FC = () => {
             }`}
           >
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500/30 to-indigo-500/20 text-violet-200 ring-1 ring-inset ring-violet-400/30">
-              <Svg d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" className="h-5 w-5" />
+              <Svg d={ICONS.user} className="h-5 w-5" />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-semibold text-white">Also assign to the Demo Student</span>
@@ -1080,7 +1074,7 @@ const CreateTest: React.FC = () => {
         <div className="min-w-0 flex-1" aria-live="polite">
           {message ? (
             <p className={`flex items-start gap-2 text-sm font-semibold ${message.type === 'error' ? 'text-rose-300' : 'text-emerald-300'}`}>
-              <Svg d={message.type === 'error' ? 'M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z' : 'M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z'} className="mt-0.5 h-4 w-4 shrink-0" />
+              <Svg d={message.type === 'error' ? ICONS.alert : ICONS.done} className="mt-0.5 h-4 w-4 shrink-0" />
               {message.text}
             </p>
           ) : (

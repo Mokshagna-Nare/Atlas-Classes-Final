@@ -1,16 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Chip, ICONS, Svg, inputCls, primaryBtn, secondaryBtn, textareaCls } from '../../../../../components/ui/admin';
+import { Chip, ICONS, IconTile, Svg, inputCls, primaryBtn, secondaryBtn, textareaCls } from '../../../../../components/ui/admin';
 import {
   AdminUser, AreaTag, PRIORITIES, PRIORITY_META, STATUSES, STATUS_META, TYPES, TYPE_META, Task, TaskPriority, TaskStatus, TaskType,
-  addDays, adminName, areaLabel, friendlyDay, initials, isOverdue, istDay, weekday,
+  addDays, adminName, areaLabel, friendlyDay, initials, isOverdue, istDay, weekday, TILE_TONE,
 } from './taskModel';
 
 // Small building blocks shared by the Tasks page, the task drawer and quick-add.
 
-export const CALENDAR = 'M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5';
-export const MIC = 'M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z';
-export const TAG = 'M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3z M6 6h.008v.008H6V6z';
-export const CHEVRON = 'M19.5 8.25l-7.5 7.5-7.5-7.5';
+export const CALENDAR = ICONS.calendar;
+export const MIC = ICONS.mic;
+export const TAG = ICONS.tag;
+export const CHEVRON = ICONS.chevronDown;
 
 const AVATAR_TONES = ['from-emerald-400 to-teal-500', 'from-sky-400 to-indigo-500', 'from-amber-400 to-orange-500', 'from-violet-400 to-fuchsia-500', 'from-rose-400 to-pink-500', 'from-cyan-400 to-blue-500'];
 const toneFor = (id: string) => AVATAR_TONES[[...id].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % AVATAR_TONES.length];
@@ -43,7 +43,7 @@ export const PriorityBadge: React.FC<{ priority: TaskPriority; quiet?: boolean }
   if (quiet && priority === 'medium') return null;
   return (
     <Chip tone={PRIORITY_META[priority].tone}>
-      {priority === 'urgent' && <Svg d={ICONS.flag} className="h-3 w-3" />}
+      {priority === 'urgent' && <Svg d={ICONS.flag} className="h-3.5 w-3.5" />}
       {PRIORITY_META[priority].label}
     </Chip>
   );
@@ -51,7 +51,7 @@ export const PriorityBadge: React.FC<{ priority: TaskPriority; quiet?: boolean }
 
 export const TypeChip: React.FC<{ type: TaskType }> = ({ type }) => (
   <Chip tone={TYPE_META[type].tone}>
-    <Svg d={TYPE_META[type].icon} className="h-3 w-3" />
+    <Svg d={TYPE_META[type].icon} className="h-3.5 w-3.5" />
     {TYPE_META[type].label}
   </Chip>
 );
@@ -338,7 +338,7 @@ export const TaskForm: React.FC<{
           return (
             <button key={type} type="button" role="radio" aria-checked={on} onClick={() => onChange({ type })}
               className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold ring-1 ring-inset transition ${on ? 'bg-emerald-400/15 text-emerald-100 ring-emerald-400/50 light:bg-brand-pale light:text-brand-deep light:ring-brand-line' : 'text-gray-400 ring-white/10 hover:text-white hover:ring-white/20 light:ring-gray-700'}`}>
-              <Svg d={TYPE_META[type].icon} className="h-3.5 w-3.5" />{TYPE_META[type].label}
+              <IconTile icon={TYPE_META[type].icon} tone={TILE_TONE[TYPE_META[type].tone]} className="h-5 w-5" />{TYPE_META[type].label}
             </button>
           );
         })}

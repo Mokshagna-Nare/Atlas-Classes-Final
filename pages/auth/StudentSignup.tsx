@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import AuthScreen from '../../components/auth/AuthScreen';
 import AuthField, { AuthError, AuthSubmit } from '../../components/auth/AuthField';
 import { useAuth } from '../../contexts/AuthContext';
-import { NameTagGlyph, MailGlyph, LockGlyph, ChecklistTile, ReviewTile, GrowthTile } from '../../components/icons8';
+import { NameTagGlyph, MailGlyph, LockGlyph, ChecklistTile, ReviewTile, GrowthTile } from '../../components/appIcons';
 
 const SignupPanel: React.FC = () => {
   const [name, setName] = useState('');

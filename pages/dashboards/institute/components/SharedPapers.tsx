@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { PageHeader } from '../../../../components/ui/admin';
-import { SendTile } from '../../../../components/icons8';
+import { SendTile } from '../../../../components/appIcons';
 import { useData } from '../../../../contexts/DataContext';
 import { useAuth } from '../../../../contexts/AuthContext';
 import { AdminQuestionPaper } from '../../../../types';
-import { GlobeAltIcon, DocumentDuplicateIcon, ArrowUpTrayIcon } from '../../../../components/icons8Line';
+import { GlobeAltIcon, DocumentDuplicateIcon, ArrowUpTrayIcon } from '../../../../components/appIcons';
 
 const base64ToBlob = (base64: string, mimeType: string): Blob => {
     const bytes = atob(base64);

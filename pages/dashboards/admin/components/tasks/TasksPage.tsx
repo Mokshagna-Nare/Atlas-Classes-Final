@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { TasksTile } from '../../../../../components/icons8';
-import { ICONS, PageHeader, Segmented, Svg, inputCls, primaryBtn, secondaryBtn } from '../../../../../components/ui/admin';
+import SelectMenu from '../../../../../components/ui/SelectMenu';
+import { TasksTile, TileTone } from '../../../../../components/appIcons';
+import { ICONS, IconTile, PageHeader, Segmented, Svg, inputCls, primaryBtn, secondaryBtn } from '../../../../../components/ui/admin';
 import { messageOf, useTasks } from './TasksContext';
 import { SetupNotice } from './QuickAdd';
 import { AreaChips, Avatar, CHEVRON, DueLabel, MIC, PriorityBadge, StatusMenu, StatusPill, TypeChip } from './TaskParts';
 import {
-  BOARD_COLUMNS, PRIORITIES, PRIORITY_META, STATUS_META, Task, TaskStatus, TYPES, TYPE_META, adminName, compareTasks, isOverdue, istDay,
+  BOARD_COLUMNS, PRIORITIES, PRIORITY_META, STATUS_META, Task, TaskStatus, TYPES, TYPE_META, adminName, compareTasks, isOverdue, istDay, TILE_TONE,
 } from './taskModel';
 
 // The Tasks section: everything admins need to fix, change or do in Atlas, as a board
@@ -23,7 +24,6 @@ const readView = (): View => {
   return typeof window !== 'undefined' && window.innerWidth < 1024 ? 'list' : 'board';
 };
 
-const selectCls = `${inputCls.replace('w-full ', '')} h-10 w-auto max-w-[14rem] cursor-pointer pr-8 text-xs`;
 
 const TaskCard: React.FC<{ task: Task; draggable?: boolean }> = ({ task, draggable }) => {
   const { admins, me, areas, openTask, update } = useTasks();
@@ -93,12 +93,12 @@ const TasksPage: React.FC = () => {
 
   const byStatus = (status: TaskStatus) => filtered.filter(task => task.status === status);
 
-  const stats: { key: StatFilter; label: string; value: number; tone: string }[] = [
-    { key: 'todo', label: 'To do', value: tasks.filter(t => t.status === 'todo').length, tone: 'text-sky-300' },
-    { key: 'in_progress', label: 'In progress', value: tasks.filter(t => t.status === 'in_progress').length, tone: 'text-amber-300' },
-    { key: 'postponed', label: 'Postponed', value: tasks.filter(t => t.status === 'postponed').length, tone: 'text-violet-300' },
-    { key: 'overdue', label: 'Overdue', value: counts.overdue, tone: counts.overdue ? 'text-rose-300' : 'text-gray-400' },
-    { key: 'completed', label: 'Completed', value: tasks.filter(t => t.status === 'completed').length, tone: 'text-emerald-300' },
+  const stats: { key: StatFilter; label: string; value: number; tone: string; icon: string; tile: TileTone }[] = [
+    { key: 'todo', label: 'To do', value: tasks.filter(t => t.status === 'todo').length, tone: 'text-sky-300', icon: ICONS.list, tile: 'sky' },
+    { key: 'in_progress', label: 'In progress', value: tasks.filter(t => t.status === 'in_progress').length, tone: 'text-amber-300', icon: ICONS.bolt, tile: 'amber' },
+    { key: 'postponed', label: 'Postponed', value: tasks.filter(t => t.status === 'postponed').length, tone: 'text-violet-300', icon: ICONS.pause, tile: 'violet' },
+    { key: 'overdue', label: 'Overdue', value: counts.overdue, tone: counts.overdue ? 'text-rose-300' : 'text-gray-400', icon: ICONS.alert, tile: 'rose' },
+    { key: 'completed', label: 'Completed', value: tasks.filter(t => t.status === 'completed').length, tone: 'text-emerald-300', icon: ICONS.done, tile: 'emerald' },
   ];
 
   const clearFilters = () => { setSearch(''); setArea(''); setType(''); setPriority(''); setAssignee(''); setStat(null); setScope('all'); };
@@ -154,7 +154,10 @@ const TasksPage: React.FC = () => {
           return (
             <button key={item.label} type="button" onClick={() => setStat(on ? null : item.key)} aria-pressed={on}
               className={`rounded-2xl p-4 text-left ring-1 ring-inset transition hover:-translate-y-0.5 ${on ? 'bg-emerald-400/10 ring-emerald-400/50 light:bg-brand-pale light:ring-brand-line' : 'bg-gray-900/60 ring-white/[0.07] hover:ring-white/20 light:bg-paper light:ring-gray-700'}`}>
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-gray-500">{item.label}</p>
+              <span className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-gray-500">{item.label}</span>
+                <IconTile icon={item.icon} tone={item.tile} className="h-8 w-8" />
+              </span>
               <p className={`mt-1 text-3xl font-black tabular-nums ${item.tone}`}>{loading ? '–' : item.value}</p>
             </button>
           );
@@ -180,24 +183,19 @@ const TasksPage: React.FC = () => {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 text-[11px] font-bold uppercase tracking-[0.14em] text-gray-500">Filter</span>
-          <select value={area} onChange={e => setArea(e.target.value)} aria-label="Filter by area" className={selectCls}>
-            <option value="">All areas</option>
-            {areas.map(a => <option key={a.slug} value={a.slug}>{a.label}</option>)}
-          </select>
-          <select value={type} onChange={e => setType(e.target.value)} aria-label="Filter by type" className={selectCls}>
-            <option value="">All types</option>
-            {TYPES.map(t => <option key={t} value={t}>{TYPE_META[t].label}</option>)}
-          </select>
-          <select value={priority} onChange={e => setPriority(e.target.value)} aria-label="Filter by priority" className={selectCls}>
-            <option value="">Any priority</option>
-            {PRIORITIES.map(p => <option key={p} value={p}>{PRIORITY_META[p].label}</option>)}
-          </select>
-          <select value={assignee} onChange={e => setAssignee(e.target.value)} aria-label="Filter by assignee" className={selectCls}>
-            <option value="">Anyone</option>
-            <option value="none">Unassigned</option>
-            {admins.map(a => <option key={a.id} value={a.id}>{adminName(a.id, admins, me)}</option>)}
-          </select>
+          <span className="mr-1 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-gray-500"><Svg d={ICONS.filter} className="h-4 w-4 text-emerald-400 light:text-brand-deep" />Filter</span>
+          <SelectMenu compact title="Areas" ariaLabel="Filter by area" value={area} onChange={setArea} placeholder="All areas"
+            icon={<IconTile icon={ICONS.tag} tone="emerald" />} emptyOption={{ value: '', label: 'All areas' }}
+            options={areas.map(a => ({ value: a.slug, label: a.label }))} />
+          <SelectMenu compact title="Types" ariaLabel="Filter by type" value={type} onChange={setType} placeholder="All types"
+            icon={<IconTile icon={ICONS.stack} tone="violet" />} emptyOption={{ value: '', label: 'All types' }}
+            options={TYPES.map(t => ({ value: t, label: TYPE_META[t].label, media: <IconTile icon={TYPE_META[t].icon} tone={TILE_TONE[TYPE_META[t].tone]} /> }))} />
+          <SelectMenu compact title="Priority" ariaLabel="Filter by priority" value={priority} onChange={setPriority} placeholder="Any priority"
+            icon={<IconTile icon={ICONS.flag} tone="rose" />} emptyOption={{ value: '', label: 'Any priority' }}
+            options={PRIORITIES.map(p => ({ value: p, label: PRIORITY_META[p].label, media: <IconTile icon={ICONS.flag} tone={TILE_TONE[PRIORITY_META[p].tone]} /> }))} />
+          <SelectMenu compact title="People" ariaLabel="Filter by assignee" value={assignee} onChange={setAssignee} placeholder="Anyone"
+            icon={<IconTile icon={ICONS.user} tone="sky" />} emptyOption={{ value: '', label: 'Anyone' }}
+            options={[{ value: 'none', label: 'Unassigned' }, ...admins.map(a => ({ value: a.id, label: adminName(a.id, admins, me) }))]} />
           {filtersOn && <button type="button" onClick={clearFilters} className="px-2 text-xs font-semibold text-emerald-300 hover:text-emerald-200 light:text-brand-deep">Clear filters</button>}
         </div>
       </div>
@@ -208,7 +206,7 @@ const TasksPage: React.FC = () => {
         <div className="grid gap-4 lg:grid-cols-4">{[0, 1, 2, 3].map(i => <div key={i} className="h-48 rounded-2xl bg-white/[0.03] animate-pulse light:bg-gray-800" />)}</div>
       ) : !tasks.length ? (
         <div className="mx-auto max-w-md rounded-3xl bg-gray-900/50 p-8 text-center ring-1 ring-inset ring-white/[0.06] light:bg-paper light:ring-gray-700">
-          <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-400/10 text-emerald-300 ring-1 ring-inset ring-emerald-400/30 light:bg-brand-pale light:text-brand-deep light:ring-brand-line"><Svg d={MIC} className="h-7 w-7" /></span>
+          <IconTile icon={MIC} className="mx-auto mb-4 h-14 w-14" />
           <h3 className="text-lg font-bold">No tasks yet</h3>
           <p className="mt-1 text-sm text-gray-400">Add the first one — just say it. For example: “Add a bug in Question Bank: filters reset after search, high priority, due Friday.”</p>
           <div className="mt-5 flex justify-center gap-2">
@@ -233,7 +231,7 @@ const TasksPage: React.FC = () => {
                 className={`flex min-h-[12rem] flex-col rounded-2xl p-2.5 ring-1 ring-inset transition ${dragOver === status ? 'bg-emerald-400/[0.07] ring-emerald-400/50' : 'bg-white/[0.02] ring-white/[0.05] light:bg-gray-950 light:ring-gray-700'}`}>
                 <header className="mb-2.5 flex items-center justify-between px-1.5 pt-1">
                   <span className="flex items-center gap-2 text-sm font-bold text-white">
-                    <span className={`h-2 w-2 rounded-full ${STATUS_META[status].dot}`} />{STATUS_META[status].label}
+                    <IconTile icon={STATUS_META[status].icon} tone={TILE_TONE[STATUS_META[status].tone]} />{STATUS_META[status].label}
                   </span>
                   <span className="rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-gray-400 light:bg-paper">{list.length}</span>
                 </header>

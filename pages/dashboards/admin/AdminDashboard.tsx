@@ -5,7 +5,7 @@ import { useNavigate } from "react-router-dom";
 import {
   TasksTile, FolderTile, MailTile, UploadTile, QuestionAnswerTile, BooksTile, PrinterTile,
   SparklesTile, LaptopTile, ChecklistTile, WarningShieldTile, ChartTile, InstituteTile,
-} from "../../../components/icons8";
+} from "../../../components/appIcons";
 import DashboardShell, { ShellNavGroup } from "../../../components/shell/DashboardShell";
 import BackgroundTaskBar, { BackgroundTaskEntry } from "../../../components/shell/BackgroundTaskBar";
 import { TaskScope, TaskInfo, TaskReporter } from "../../../contexts/BackgroundTasks";

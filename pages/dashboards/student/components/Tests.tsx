@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../../contexts/AuthContext';
 import { supabase } from '../../../../services/supabase';
-import { ClipboardCheckIcon, InformationCircleIcon, CheckCircleIcon } from '../../../../components/icons8Line';
+import { ClipboardCheckIcon, InformationCircleIcon, CheckCircleIcon } from '../../../../components/appIcons';
 
 type AssignmentStatus = 'available' | 'upcoming' | 'expired' | 'completed';
 

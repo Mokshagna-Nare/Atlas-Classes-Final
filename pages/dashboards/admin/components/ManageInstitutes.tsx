@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { InstituteTile } from '../../../../components/icons8';
+import { InstituteTile, TileTone } from '../../../../components/appIcons';
 import { useData } from '../../../../contexts/DataContext';
 import { Institute } from '../../../../types';
 import { supabase } from '../../../../services/supabase';
@@ -7,7 +7,7 @@ import { InstituteFormModal } from './EditInstituteModal';
 import SharePaperModal from './SharePaperModal';
 import InstituteDetail from './institutes/InstituteDetail';
 import PublicCandidates from './institutes/PublicCandidates';
-import {
+import { IconTile,
   Svg, ICONS, Card, PageHeader, Segmented, IconButton, AdminModal, InstituteAvatar, Chip, primaryBtn, secondaryBtn, dangerBtn, inputCls,
 } from '../../../../components/ui/admin';
 
@@ -75,13 +75,13 @@ function useInstituteStats(refreshKey: number) {
   return { stats, loading };
 }
 
-const StatTile: React.FC<{ icon: string; label: string; value: React.ReactNode; accent?: boolean; delay?: number }> = ({ icon, label, value, accent, delay = 0 }) => (
+const StatTile: React.FC<{ icon: string; tone: TileTone; label: string; value: React.ReactNode; accent?: boolean; delay?: number }> = ({ icon, tone, label, value, accent, delay = 0 }) => (
   <div
     style={{ animationDelay: `${delay}ms` }}
     className={`relative overflow-hidden rounded-2xl p-5 ring-1 ring-inset animate-rise-in ${accent ? 'bg-gradient-to-b from-emerald-400/[0.12] to-emerald-500/[0.03] ring-emerald-400/30' : 'bg-gradient-to-b from-gray-900/80 to-gray-900/50 ring-white/[0.07]'}`}
   >
     <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-gray-500">
-      <Svg d={icon} className={`h-4 w-4 ${accent ? 'text-emerald-300' : 'text-gray-500'}`} /> {label}
+      <IconTile icon={icon} tone={tone} className="h-8 w-8" /> {label}
     </div>
     <p className={`mt-3 text-3xl font-black tabular-nums ${accent ? 'text-emerald-300' : 'text-white'}`}>{value}</p>
   </div>
@@ -172,10 +172,10 @@ const ManageInstitutes: React.FC = () => {
       />
 
       {tab !== 'candidates' && <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile icon={ICONS.building} label="Institutes" value={institutes.length} />
-        <StatTile icon="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" label="Students" value={fmt(totals.students)} delay={60} />
-        <StatTile icon={ICONS.doc} label="Tests assigned" value={fmt(totals.tests)} delay={120} />
-        <StatTile icon={ICONS.sparkles} label="Average score" value={loading ? '…' : totals.avg === null ? '—' : `${totals.avg.toFixed(1)}%`} accent delay={180} />
+        <StatTile icon={ICONS.building} tone="slate" label="Institutes" value={institutes.length} />
+        <StatTile icon={ICONS.users} tone="sky" label="Students" value={fmt(totals.students)} delay={60} />
+        <StatTile icon={ICONS.doc} tone="violet" label="Tests assigned" value={fmt(totals.tests)} delay={120} />
+        <StatTile icon={ICONS.chart} tone="amber" label="Average score" value={loading ? '…' : totals.avg === null ? '—' : `${totals.avg.toFixed(1)}%`} accent delay={180} />
       </div>}
 
       {tab === 'directory' ? (
@@ -231,7 +231,7 @@ const ManageInstitutes: React.FC = () => {
 
                     <div className="mt-5 flex items-center justify-between gap-2 border-t border-white/[0.06] pt-4">
                       <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-300/80 transition-colors group-hover:text-emerald-200">
-                        View details <Svg d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                        View details <Svg d={ICONS.arrowRight} className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                       </span>
                       <div className="flex gap-2" onClick={e => e.stopPropagation()}>
                         <IconButton icon={ICONS.doc} label={`Share papers with ${inst.name}`} onClick={() => setSharing(inst)} />

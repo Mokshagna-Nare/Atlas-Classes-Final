@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { PeopleTile } from '../../../../components/icons8';
+import { PeopleTile } from '../../../../components/appIcons';
 import { useData } from '../../../../contexts/DataContext';
 import { useAuth } from '../../../../contexts/AuthContext';
 import { useInstituteAnalytics } from '../../../../hooks/useInstituteAnalytics';

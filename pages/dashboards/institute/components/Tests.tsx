@@ -1,11 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { PageHeader } from '../../../../components/ui/admin';
-import { ChecklistTile } from '../../../../components/icons8';
+import { ChecklistTile } from '../../../../components/appIcons';
 import { useData } from '../../../../contexts/DataContext';
 import { useAuth } from '../../../../contexts/AuthContext';
 import CreateTestModal from './CreateTestModal';
 import { Test } from '../../../../types';
-import { PlusIcon, PencilSquareIcon, TrashIcon, ClipboardCheckIcon, ShieldCheckIcon } from '../../../../components/icons8Line';
+import { PlusIcon, PencilSquareIcon, TrashIcon, ClipboardCheckIcon, ShieldCheckIcon } from '../../../../components/appIcons';
 import { isOnlineTest, testStatus, testDate, formatTestDate, TestStatus } from '../../../../utils/testSchedule';
 
 type Filter = 'all' | 'online' | 'offline';

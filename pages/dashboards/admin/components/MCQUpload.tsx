@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { QuestionAnswerTile } from '../../../../components/icons8';
+import { QuestionAnswerTile } from '../../../../components/appIcons';
 import MathEditor from '../../../../components/math/MathEditor';
 import { useOngoingTask } from '../../../../contexts/BackgroundTasks';
 import { useData } from '../../../../contexts/DataContext';

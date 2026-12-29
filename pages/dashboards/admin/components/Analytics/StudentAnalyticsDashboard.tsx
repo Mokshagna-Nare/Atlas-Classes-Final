@@ -1,11 +1,12 @@
 import React, { useState, useRef } from "react";
-import { ChartTile } from "../../../../../components/icons8";
+import {
+  CheckBadgeIcon, ChartTile, ClockIcon, DownloadIcon, DocumentTextIcon, ExclamationTriangleIcon, FunnelIcon, MiniTile, TrophyIcon, UsersIcon,
+} from "../../../../../components/appIcons";
 import { PageHeader } from "../../../../../components/ui/admin";
 import {
   ResponsiveContainer, RadarChart, Radar, PolarGrid, PolarAngleAxis,
   BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, Tooltip
 } from "recharts";
-import { Target, Clock, Trophy, AlertTriangle, Users, Download, Filter, FileText } from "lucide-react";
 import html2canvas from "html2canvas";
 import { useChartColors } from "../../../../../hooks/useChartColors";
 import { tooltipStyle } from "../../../../../components/analytics/AnalyticsUI";
@@ -86,7 +87,7 @@ function StatCard({ title, value, subtitle, icon }: any) {
     <div className="rounded-2xl border border-slate-800 bg-atlas-surface p-5 shadow-lg flex flex-col justify-between transition-all duration-500 hover:border-emerald-500/30">
       <div className="mb-4 flex items-start justify-between gap-3">
         <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">{title}</div>
-        <div className="rounded-xl border border-slate-700/60 bg-slate-900/40 p-2 text-emerald-400">{icon}</div>
+        {icon}
       </div>
       <div>
         <div className="text-3xl font-bold tracking-tight text-white">{value}</div>
@@ -164,7 +165,7 @@ export default function StudentAnalyticsDashboard() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-4">
           <div className="flex items-center gap-3">
             <div className="rounded-xl border border-slate-700/60 bg-slate-900/40 p-2 text-emerald-400">
-              <Users className="h-5 w-5" />
+              <UsersIcon className="h-5 w-5" />
             </div>
             <span className="font-semibold">Viewing Student:</span>
             <select
@@ -179,7 +180,7 @@ export default function StudentAnalyticsDashboard() {
             </select>
           </div>
           <button onClick={handleExport} disabled={isExporting} className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 text-sm font-semibold text-slate-950 hover:bg-emerald-400 transition-colors">
-            <Download className="h-4 w-4" /> {isExporting ? "Exporting..." : "Export Report"}
+            <DownloadIcon className="h-4 w-4" /> {isExporting ? "Exporting..." : "Export Report"}
           </button>
         </div>
 
@@ -217,7 +218,7 @@ export default function StudentAnalyticsDashboard() {
             </div>
             
             <div data-html2canvas-ignore="true" className="flex items-center gap-3 bg-slate-900/50 p-2 rounded-xl border border-slate-800">
-              <FileText className="w-4 h-4 text-slate-400 ml-2" />
+              <DocumentTextIcon className="w-4 h-4 text-slate-400 ml-2" />
               <select
                 value={selectedTestId}
                 onChange={(e) => {
@@ -239,9 +240,9 @@ export default function StudentAnalyticsDashboard() {
 
           {/* Cleaned Up Top Stats */}
           <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
-            <StatCard title="Test Score" value={currentTest.score} icon={<Target className="h-5 w-5" />} />
-            <StatCard title="Class Rank" value={currentTest.rank} icon={<Trophy className="h-5 w-5" />} />
-            <StatCard title="Avg. Speed" value={currentTest.avgSpeed} subtitle="per question" icon={<Clock className="h-5 w-5" />} />
+            <StatCard title="Test Score" value={currentTest.score} icon={<MiniTile icon={CheckBadgeIcon} tone="violet" className="h-9 w-9" />} />
+            <StatCard title="Class Rank" value={currentTest.rank} icon={<MiniTile icon={TrophyIcon} tone="amber" className="h-9 w-9" />} />
+            <StatCard title="Avg. Speed" value={currentTest.avgSpeed} subtitle="per question" icon={<MiniTile icon={ClockIcon} tone="sky" className="h-9 w-9" />} />
           </div>
 
           {/* Charts Layout */}
@@ -290,7 +291,7 @@ export default function StudentAnalyticsDashboard() {
               right={
                 selectedSubject !== "All" && (
                   <button onClick={() => setSelectedSubject("All")} className="text-xs bg-slate-800 hover:bg-slate-700 text-white px-2 py-1 rounded flex items-center transition-colors">
-                    <Filter className="w-3 h-3 mr-1" /> Reset Filter
+                    <FunnelIcon className="w-3 h-3 mr-1" /> Reset Filter
                   </button>
                 )
               }
@@ -329,7 +330,7 @@ export default function StudentAnalyticsDashboard() {
             <CardShell 
               title={selectedSubject === "All" ? "Focus Areas (All Subjects)" : `Focus Areas: ${selectedSubject}`} 
               subtitle="Topics sorted by lowest accuracy" 
-              right={<div className="rounded-xl bg-amber-950/30 border border-amber-900/50 p-2 text-amber-400"><AlertTriangle className="h-4 w-4" /></div>}
+              right={<div className="rounded-xl bg-amber-950/30 border border-amber-900/50 p-2 text-amber-400"><ExclamationTriangleIcon className="h-4 w-4" /></div>}
             >
               <div key={selectedSubject} className="space-y-4 mt-4 pr-2 overflow-y-auto max-h-[250px] custom-scrollbar">
                 {displayTopics.length === 0 ? (
@@ -370,14 +371,14 @@ export default function StudentAnalyticsDashboard() {
       {/* STUBS FOR OTHER TABS */}
       {activeTab === "cumulative" && (
          <div className="h-64 flex flex-col items-center justify-center border border-dashed border-slate-700 rounded-xl text-slate-400">
-            <Target className="w-10 h-10 mb-2 opacity-50" />
+            <CheckBadgeIcon className="w-10 h-10 mb-2 opacity-50" />
             <p>Cumulative Analytics Dashboard will go here.</p>
             <p className="text-xs mt-2">Merging online test performance with uploaded offline data.</p>
          </div>
       )}
       {activeTab === "offline" && (
          <div className="h-64 flex flex-col items-center justify-center border border-dashed border-slate-700 rounded-xl text-slate-400">
-            <FileText className="w-10 h-10 mb-2 opacity-50" />
+            <DocumentTextIcon className="w-10 h-10 mb-2 opacity-50" />
             <p>Offline Tests Dashboard will go here.</p>
             <p className="text-xs mt-2">Displaying data uploaded via Excel.</p>
          </div>

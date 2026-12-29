@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { EyeIcon, EyeSlashIcon } from '../icons';
+import { EyeIcon, EyeSlashIcon } from '../appIcons';
 
 type AuthFieldProps = Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange'> & {
   label: string;

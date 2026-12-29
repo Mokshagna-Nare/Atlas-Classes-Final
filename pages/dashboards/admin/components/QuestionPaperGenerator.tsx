@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { PageHeader } from '../../../../components/ui/admin';
-import { PrinterTile } from '../../../../components/icons8';
+import { CursorArrowRippleIcon, MagnifyingGlassIcon, PrinterTile, Tile } from '../../../../components/appIcons';
 import { supabase } from '../../../../services/supabase';
 import { MCQ } from '../../../../types';
 import { markersToHtml, RichMathText } from '../../../../utils/renderMath';
 import {
   FunnelIcon, TrashIcon, AcademicCapIcon, ArrowLeftIcon, ArrowPathIcon, ArrowRightIcon, CheckCircleIcon, ChevronRightIcon, ClipboardDocumentListIcon, ClockIcon, DocumentTextIcon, DownloadIcon, EyeIcon, LockIcon, PlusIcon, UserIcon, XIcon,
-} from '../../../../components/icons8Line';
+} from '../../../../components/appIcons';
 import ModalPortal from '../../../../components/ModalPortal';
 import PaperQuestionReview from './paperGenerator/PaperQuestionReview';
 import { useOngoingTask } from '../../../../contexts/BackgroundTasks';
@@ -766,7 +766,7 @@ const QuestionPaperGenerator: React.FC = () => {
         <div className={`bg-gray-800/60 border border-gray-700/80 rounded-2xl overflow-hidden flex flex-col transition-all duration-300 shadow-lg ${disabled ? 'opacity-50 pointer-events-none' : 'focus-within:border-green-500/50 focus-within:ring-2 focus-within:ring-green-500/10'}`}>
           <div className="relative border-b border-gray-700/60 bg-gray-900/40">
             <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-              <svg className="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+              <MagnifyingGlassIcon className="h-4 w-4 text-gray-400" />
             </div>
             <input type="text" placeholder={`Search ${title.toLowerCase()}...`} value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="w-full bg-transparent text-sm pl-11 pr-4 py-3.5 outline-none text-white placeholder-gray-500 font-medium transition-colors" disabled={disabled || isLoading}/>
           </div>
@@ -1117,7 +1117,7 @@ const QuestionPaperGenerator: React.FC = () => {
                   </div>
                 ) : (
                   <div className="bg-gray-800/40 border border-gray-700/50 p-10 rounded-3xl text-center flex flex-col items-center animate-fade-in">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-12 h-12 text-gray-600 mb-4"><path strokeLinecap="round" strokeLinejoin="round" d="M15.042 21.672L13.684 16.6m0 0l-2.51 2.225.569-9.47 5.227 7.917-3.286-.672zm-7.518-.267A8.25 8.25 0 1120.25 10.5M8.288 14.212A5.25 5.25 0 1117.25 10.5" /></svg>
+                    <Tile icon={CursorArrowRippleIcon} tone="emerald" className="mb-4 h-14 w-14" />
                     <p className="text-gray-400 font-medium">Select a target bucket from the Dashboard above to start generating questions.</p>
                   </div>
                 )}

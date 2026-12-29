@@ -1,51 +1,133 @@
 import React, { useEffect, useState } from 'react';
 import ModalPortal from '../ModalPortal';
-import { line } from '../icons8Line';
+import * as G from '../appIcons';
+import { MiniTile, TileTone } from '../appIcons';
 
 // Shared look for the admin console's forms and panels (Create Online Test, question editor,
 // bulk upload, Manage Institutes): layered dark cards, emerald accents, soft rings and
 // press feedback. Keep new admin screens on these so they stay consistent.
 
-/** Named symbols for <Svg d={ICONS.x} />. Values are looked up in SYMBOLS; anything else given to Svg is an SVG path. */
+/** Named symbols for <Svg d={ICONS.x} /> and <IconTile icon={ICONS.x} />. Anything else given to Svg is drawn as an SVG path. */
 export const ICONS = {
   check: 'symbol:check',
   close: 'symbol:close',
   edit: 'symbol:edit',
   trash: 'symbol:trash',
   plus: 'symbol:plus',
+  minus: 'symbol:minus',
   upload: 'symbol:upload',
   doc: 'symbol:doc',
   photo: 'symbol:photo',
   flag: 'symbol:flag',
   warning: 'symbol:warning',
+  alert: 'symbol:alert',
+  done: 'symbol:done',
   undo: 'symbol:undo',
+  refresh: 'symbol:refresh',
+  swap: 'symbol:swap',
+  sort: 'symbol:sort',
+  filter: 'symbol:filter',
   book: 'symbol:book',
   building: 'symbol:building',
   sparkles: 'symbol:sparkles',
   key: 'symbol:key',
+  lock: 'symbol:lock',
+  shield: 'symbol:shield',
   mail: 'symbol:mail',
   search: 'symbol:search',
+  calendar: 'symbol:calendar',
+  clock: 'symbol:clock',
+  mic: 'symbol:mic',
+  tag: 'symbol:tag',
+  bug: 'symbol:bug',
+  other: 'symbol:other',
+  grade: 'symbol:grade',
+  list: 'symbol:list',
+  rows: 'symbol:rows',
+  chart: 'symbol:chart',
+  skill: 'symbol:skill',
+  stack: 'symbol:stack',
+  link: 'symbol:link',
+  user: 'symbol:user',
+  users: 'symbol:users',
+  camera: 'symbol:camera',
+  sliders: 'symbol:sliders',
+  eye: 'symbol:eye',
+  eyeOff: 'symbol:eyeOff',
+  clipboard: 'symbol:clipboard',
+  arrowRight: 'symbol:arrowRight',
+  arrowLeft: 'symbol:arrowLeft',
+  chevronDown: 'symbol:chevronDown',
+  pause: 'symbol:pause',
+  ban: 'symbol:ban',
+  bolt: 'symbol:bolt',
+  beaker: 'symbol:beaker',
+  heart: 'symbol:heart',
+  maths: 'symbol:maths',
 } as const;
 
-const SYMBOLS: Record<string, React.FC<{ className?: string }>> = {
-  [ICONS.check]: line.checkmark,
-  [ICONS.close]: line.multiply,
-  [ICONS.edit]: line.createNew,
-  [ICONS.trash]: line.trash,
-  [ICONS.plus]: line.plusMath,
-  [ICONS.upload]: line.upload,
-  [ICONS.doc]: line.document,
-  [ICONS.photo]: line.image,
-  [ICONS.flag]: line.flag,
-  [ICONS.warning]: line.error,
-  [ICONS.undo]: line.undo,
-  [ICONS.book]: line.literature,
-  [ICONS.building]: line.organization,
-  [ICONS.sparkles]: line.sparkling,
-  [ICONS.key]: line.key,
-  [ICONS.mail]: line.newPost,
-  [ICONS.search]: line.search,
+const SYMBOLS: Record<string, G.IconComponent> = {
+  [ICONS.check]: G.CheckIcon,
+  [ICONS.close]: G.XIcon,
+  [ICONS.edit]: G.PencilSquareIcon,
+  [ICONS.trash]: G.TrashIcon,
+  [ICONS.plus]: G.PlusIcon,
+  [ICONS.minus]: G.MinusIcon,
+  [ICONS.upload]: G.ArrowUpTrayIcon,
+  [ICONS.doc]: G.DocumentTextIcon,
+  [ICONS.photo]: G.PhotoIcon,
+  [ICONS.flag]: G.FlagIcon,
+  [ICONS.warning]: G.ExclamationTriangleIcon,
+  [ICONS.alert]: G.ExclamationCircleIcon,
+  [ICONS.done]: G.CheckCircleIcon,
+  [ICONS.undo]: G.ArrowUturnLeftIcon,
+  [ICONS.refresh]: G.ArrowPathIcon,
+  [ICONS.swap]: G.ArrowsRightLeftIcon,
+  [ICONS.sort]: G.ArrowsUpDownIcon,
+  [ICONS.filter]: G.FunnelIcon,
+  [ICONS.book]: G.BookOpenIcon,
+  [ICONS.building]: G.BuildingOffice2Icon,
+  [ICONS.sparkles]: G.SparklesIcon,
+  [ICONS.key]: G.KeyIcon,
+  [ICONS.lock]: G.LockIcon,
+  [ICONS.shield]: G.ShieldCheckIcon,
+  [ICONS.mail]: G.EnvelopeIcon,
+  [ICONS.search]: G.MagnifyingGlassIcon,
+  [ICONS.calendar]: G.CalendarDaysIcon,
+  [ICONS.clock]: G.ClockIcon,
+  [ICONS.mic]: G.MicrophoneIcon,
+  [ICONS.tag]: G.TagIcon,
+  [ICONS.bug]: G.BugAntIcon,
+  [ICONS.other]: G.EllipsisHorizontalCircleIcon,
+  [ICONS.grade]: G.AcademicCapIcon,
+  [ICONS.list]: G.ListBulletIcon,
+  [ICONS.rows]: G.QueueListIcon,
+  [ICONS.chart]: G.ChartBarIcon,
+  [ICONS.skill]: G.PuzzlePieceIcon,
+  [ICONS.stack]: G.CircleStackIcon,
+  [ICONS.link]: G.LinkIcon,
+  [ICONS.user]: G.UserIcon,
+  [ICONS.users]: G.UsersIcon,
+  [ICONS.camera]: G.CameraIcon,
+  [ICONS.sliders]: G.AdjustmentsHorizontalIcon,
+  [ICONS.eye]: G.EyeIcon,
+  [ICONS.eyeOff]: G.EyeSlashIcon,
+  [ICONS.clipboard]: G.ClipboardIcon,
+  [ICONS.arrowRight]: G.ArrowRightIcon,
+  [ICONS.arrowLeft]: G.ArrowLeftIcon,
+  [ICONS.chevronDown]: G.ChevronDownIcon,
+  [ICONS.pause]: G.PauseCircleIcon,
+  [ICONS.ban]: G.NoSymbolIcon,
+  [ICONS.bolt]: G.BoltIcon,
+  [ICONS.beaker]: G.BeakerIcon,
+  [ICONS.heart]: G.HeartIcon,
+  [ICONS.maths]: G.VariableIcon,
 };
+
+/** A named symbol on a small gradient tile, the same look as the sidebar. */
+export const IconTile: React.FC<{ icon: string; tone?: TileTone; className?: string }> = ({ icon, tone, className }) => (
+  <MiniTile icon={SYMBOLS[icon] ?? G.DocumentTextIcon} tone={tone} className={className} />
+);
 
 export const Svg: React.FC<{ d: string; className?: string }> = ({ d, className = 'h-4 w-4' }) => {
   const Symbol = SYMBOLS[d];
@@ -55,6 +137,26 @@ export const Svg: React.FC<{ d: string; className?: string }> = ({ d, className 
       <path strokeLinecap="round" strokeLinejoin="round" d={d} />
     </svg>
   );
+};
+
+/** The question filters, shared by the Question Bank and Create Online Test. Colours group them: what it's about, how it's asked, where it stands. */
+export const FILTER_TILES: Record<string, { icon: string; tone: TileTone }> = {
+  grade: { icon: ICONS.grade, tone: 'sky' },
+  subject: { icon: ICONS.book, tone: 'emerald' },
+  topic: { icon: ICONS.tag, tone: 'emerald' },
+  sub_topic: { icon: ICONS.list, tone: 'emerald' },
+  difficulty: { icon: ICONS.chart, tone: 'amber' },
+  question_type: { icon: ICONS.rows, tone: 'violet' },
+  skill_type: { icon: ICONS.skill, tone: 'violet' },
+  source: { icon: ICONS.stack, tone: 'slate' },
+  status: { icon: ICONS.flag, tone: 'rose' },
+};
+
+export const SUBJECT_TILES: Record<string, { icon: string; tone: TileTone }> = {
+  physics: { icon: ICONS.bolt, tone: 'sky' },
+  chemistry: { icon: ICONS.beaker, tone: 'amber' },
+  biology: { icon: ICONS.heart, tone: 'emerald' },
+  mathematics: { icon: ICONS.maths, tone: 'violet' },
 };
 
 /** Section card. With `step` it shows a numbered badge (wizard-style forms); `icon` shows an icon badge instead. */
@@ -77,7 +179,7 @@ export const Card: React.FC<{
         {step !== undefined ? (
           <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-400/10 text-sm font-black text-emerald-300 ring-1 ring-inset ring-emerald-400/30 light:bg-brand-pale light:text-brand-deep light:ring-brand-line">{step}</span>
         ) : icon ? (
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-400/10 text-emerald-300 ring-1 ring-inset ring-emerald-400/30 light:bg-brand-pale light:text-brand-deep light:ring-brand-line"><Svg d={icon} /></span>
+          <IconTile icon={icon} className="h-8 w-8" />
         ) : null}
         <div>
           <h3 className="text-lg font-bold tracking-tight">{title}</h3>
@@ -273,7 +375,9 @@ export const AdminModal: React.FC<{
           <div className={`pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent ${glow} to-transparent`} />
           <header className="flex items-start justify-between gap-4 border-b border-white/[0.06] light:border-gray-700 px-6 py-5">
             <div className="flex items-center gap-3 min-w-0">
-              {icon && <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ring-1 ring-inset ${toneRing}`}>{typeof icon === 'string' ? <Svg d={icon} className="h-5 w-5" /> : icon}</span>}
+              {typeof icon === 'string'
+                ? <IconTile icon={icon} tone={tone} className="h-10 w-10" />
+                : icon && <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ring-1 ring-inset ${toneRing}`}>{icon}</span>}
               <div className="min-w-0">
                 <h3 className="truncate text-lg font-bold tracking-tight">{title}</h3>
                 {subtitle && <p className="mt-0.5 text-xs text-gray-500">{subtitle}</p>}

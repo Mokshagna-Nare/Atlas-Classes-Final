@@ -122,7 +122,7 @@ const PhotoEditor: React.FC<Props> = ({ file, saving, onCancel, onSave }) => {
 
           <div className="mt-4 flex w-[240px] items-center gap-3">
             <button type="button" onClick={() => setZoomKeep(zoom - 0.2)} aria-label="Zoom out" className="text-gray-400 hover:text-white">
-              <Svg d="M19.5 12h-15" />
+              <Svg d={ICONS.minus} />
             </button>
             <input type="range" min={1} max={4} step={0.01} value={zoom} onChange={e => setZoomKeep(Number(e.target.value))} aria-label="Zoom"
               className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-white/10 accent-emerald-400 light:bg-gray-700" />
