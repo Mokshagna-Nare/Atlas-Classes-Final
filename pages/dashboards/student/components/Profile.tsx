@@ -31,7 +31,7 @@ const QuickAction: React.FC<{ icon: React.ReactNode; title: string; description:
             <div className="p-3 rounded-2xl bg-atlas-primary/10 text-atlas-primary">{icon}</div>
             <ArrowRightIcon className="h-5 w-5 text-gray-600 group-hover:text-atlas-primary group-hover:translate-x-1 transition-all" />
         </div>
-        <p className="font-black text-white">{title}</p>
+        <p className="font-heading font-black text-white">{title}</p>
         <p className="text-xs text-gray-500 mt-1">{description}</p>
     </button>
 );

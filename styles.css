@@ -113,6 +113,22 @@ body {
     -webkit-font-smoothing: antialiased;
 }
 
+/* Headings, card titles and big figures use DM Sans; everything else stays Inter. */
+h1, h2, h3, h4,
+.font-heading,
+:is(p, span, div):is(.text-2xl, .text-3xl, .text-4xl, .text-5xl):is(.font-black, .font-bold):not(.font-mono, .font-question),
+:is(p, span, div):is(.text-lg, .text-xl).font-black:not(.font-mono, .font-question) {
+    font-family: 'DM Sans', 'Inter', 'Noto Sans Math', sans-serif;
+    font-optical-sizing: auto;
+}
+
+/* DM Sans is already sturdy when large: its bold reads cleaner than the 900 weight used with Inter. */
+:is(h1, h2, h3, h4, .font-heading).font-black,
+:is(p, span, div):is(.text-lg, .text-xl, .text-2xl, .text-3xl, .text-4xl, .text-5xl).font-black:not(.font-mono, .font-question) {
+    font-weight: 700;
+    letter-spacing: -0.025em;
+}
+
 ::selection {
     background-color: rgb(var(--c-atlas-primary));
     color: rgb(var(--c-atlas-dark));

@@ -422,7 +422,7 @@ function DashboardShell<V extends string>({
                   <span className="font-bold text-white truncate" aria-current="page">{active.label}</span>
                 </>
               ) : (
-                <span className="text-lg sm:text-xl font-black text-white tracking-tight truncate">{active?.label}</span>
+                <span className="font-heading text-lg sm:text-xl font-black text-white tracking-tight truncate">{active?.label}</span>
               )}
             </nav>
             {active && !active.hasOwnHeading && <p className="text-xs sm:text-sm text-gray-400 truncate mt-0.5">{active.subtitle}</p>}
