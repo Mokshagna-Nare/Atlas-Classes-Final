@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { MailTile } from '../../../../../components/icons8';
 import api from '../../../../../services/api';
 import { AdminModal, Chip, IconButton, ICONS, PageHeader, Segmented, Svg, dangerBtn, inputCls, secondaryBtn } from '../../../../../components/ui/admin';
 
@@ -107,7 +108,7 @@ const EnquiriesPage: React.FC<{ onNewCount: (count: number) => void }> = ({ onNe
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Workspace"
+        icon={MailTile}
         title="Enquiries"
         subtitle="Messages from the website, and institutes asking for access"
         aside={<button type="button" onClick={load} disabled={loading} className={`${secondaryBtn} h-11 px-4 text-sm`}>{loading ? 'Loading…' : 'Refresh'}</button>}

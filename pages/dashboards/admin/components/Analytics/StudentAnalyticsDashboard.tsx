@@ -1,4 +1,6 @@
 import React, { useState, useRef } from "react";
+import { ChartTile } from "../../../../../components/icons8";
+import { PageHeader } from "../../../../../components/ui/admin";
 import {
   ResponsiveContainer, RadarChart, Radar, PolarGrid, PolarAngleAxis,
   BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, Tooltip
@@ -155,6 +157,8 @@ export default function StudentAnalyticsDashboard() {
     <div className="w-full text-slate-200">
       <RechartsFixStyles /> {/* Inject anti-outline CSS */}
       
+      <div className="mb-6"><PageHeader icon={ChartTile} title="Student Analytics" subtitle="Individual student performance" /></div>
+
       {/* GLOBAL CONTROLS & TAB NAVIGATION */}
       <div data-html2canvas-ignore="true" className="mb-6 flex flex-col gap-4 bg-atlas-surface p-4 rounded-2xl border border-slate-800">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-4">

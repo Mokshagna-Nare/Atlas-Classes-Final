@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import AuthScreen from '../../components/auth/AuthScreen';
 import AuthField, { AuthError, AuthSubmit } from '../../components/auth/AuthField';
 import { useAuth } from '../../contexts/AuthContext';
-import { ChartPieIcon, ClipboardCheckIcon, DocumentTextIcon, EnvelopeIcon, IdentificationIcon, KeyIcon } from '../../components/icons';
+import { NameTagGlyph, MailGlyph, LockGlyph, ChecklistTile, ReviewTile, GrowthTile } from '../../components/icons8';
 
 const SignupPanel: React.FC = () => {
   const [name, setName] = useState('');
@@ -46,10 +46,10 @@ const SignupPanel: React.FC = () => {
       <h2 className="text-2xl font-black tracking-tight sm:text-3xl">Create your account</h2>
       <p className="mt-2 text-sm text-gray-500">For students preparing on their own. If your institute uses Atlas, sign in with the details they gave you.</p>
       <form onSubmit={handleSubmit} className="mt-8 space-y-5">
-        <AuthField label="Full name" icon={IdentificationIcon} value={name} onChange={setName} autoComplete="name" placeholder="As it should appear on your results" required minLength={2} maxLength={120} autoFocus />
-        <AuthField label="Email address" icon={EnvelopeIcon} type="email" value={email} onChange={setEmail} autoComplete="username" placeholder="you@example.com" required maxLength={200} />
-        <AuthField label="Password" icon={KeyIcon} type="password" value={password} onChange={setPassword} autoComplete="new-password" placeholder="Choose a password" required hint="At least 8 characters." />
-        <AuthField label="Confirm password" icon={KeyIcon} type="password" value={confirm} onChange={setConfirm} autoComplete="new-password" placeholder="Type it again" required />
+        <AuthField label="Full name" icon={NameTagGlyph} value={name} onChange={setName} autoComplete="name" placeholder="As it should appear on your results" required minLength={2} maxLength={120} autoFocus />
+        <AuthField label="Email address" icon={MailGlyph} type="email" value={email} onChange={setEmail} autoComplete="username" placeholder="you@example.com" required maxLength={200} />
+        <AuthField label="Password" icon={LockGlyph} type="password" value={password} onChange={setPassword} autoComplete="new-password" placeholder="Choose a password" required hint="At least 8 characters." />
+        <AuthField label="Confirm password" icon={LockGlyph} type="password" value={confirm} onChange={setConfirm} autoComplete="new-password" placeholder="Type it again" required />
         {error && <AuthError key={error}>{error}</AuthError>}
         <AuthSubmit busy={busy} busyLabel="Creating your account…">Create account</AuthSubmit>
       </form>
@@ -68,9 +68,9 @@ const StudentSignup: React.FC = () => (
     altLink={{ text: 'Already have an account?', label: 'Sign in', to: '/login/student' }}
     headline={<>Practise like it’s <span className="bg-gradient-to-r from-emerald-300 to-atlas-primary bg-clip-text text-transparent">the real exam.</span></>}
     features={[
-      { icon: ClipboardCheckIcon, title: 'Take mock tests', text: 'Open any Atlas test link while signed in and your result is saved here.' },
-      { icon: DocumentTextIcon, title: 'Review every answer', text: 'See what you got right and wrong, question by question.' },
-      { icon: ChartPieIcon, title: 'Watch yourself improve', text: 'Your scores by subject, topic and difficulty, test after test.' },
+      { icon: ChecklistTile, title: 'Take mock tests', text: 'Open any Atlas test link while signed in and your result is saved here.' },
+      { icon: ReviewTile, title: 'Review every answer', text: 'See what you got right and wrong, question by question.' },
+      { icon: GrowthTile, title: 'Watch yourself improve', text: 'Your scores by subject, topic and difficulty, test after test.' },
     ]}
     panel={<SignupPanel />}
   />

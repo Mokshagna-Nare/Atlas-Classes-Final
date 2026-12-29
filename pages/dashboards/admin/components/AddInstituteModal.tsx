@@ -1,7 +1,7 @@
 
 import React, { useState } from 'react';
 import { useData } from '../../../../contexts/DataContext';
-import { XIcon, SparklesIcon } from '../../../../components/icons';
+import { XIcon, SparklesIcon } from '../../../../components/icons8Line';
 
 interface AddInstituteModalProps {
   onClose: () => void;

@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
+import { ATLAS_LOGO } from '../brand';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import ThemeToggle from '../ui/ThemeToggle';
-import { EnvelopeIcon, KeyIcon, EyeIcon, EyeSlashIcon, ArrowLeftIcon, CheckCircleIcon } from '../icons';
+import { EyeIcon, EyeSlashIcon, ArrowLeftIcon, CheckCircleIcon } from '../icons';
+import { MailGlyph, LockGlyph, Icons8Credit, TileComponent } from '../icons8';
 
 export type AuthRole = 'student' | 'institute' | 'admin';
 
@@ -12,7 +14,7 @@ interface AuthScreenProps {
   title: string;
   subtitle: string;
   headline: React.ReactNode;
-  features: { icon: React.FC<{ className?: string }>; title: string; text: string }[];
+  features: { icon: TileComponent; title: string; text: string }[];
   emailPlaceholder: string;
   brand?: React.ReactNode;
   /** Replaces the built-in email/password form (the admin console brings its own sign-in steps). */
@@ -43,7 +45,7 @@ const friendlyError = (raw: string, portal: string, role: AuthRole): string => {
   return raw;
 };
 
-const DEFAULT_BRAND =<img src="https://i.postimg.cc/xdCpx0Kj/Logo-new-(1).png" alt="Atlas Classes" className="h-14 w-auto object-contain" />;
+const DEFAULT_BRAND =<img src={ATLAS_LOGO} alt="Atlas Classes" className="h-14 w-auto object-contain" />;
 
 const AuthScreen: React.FC<AuthScreenProps> = ({ role, portalLabel, title, subtitle, headline, features, emailPlaceholder, brand = DEFAULT_BRAND, panel, showTabs = true, altLink }) => {
   const [email, setEmail] = useState('');
@@ -103,8 +105,8 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ role, portalLabel, title, subti
           <h1 className="text-4xl xl:text-5xl font-black leading-[1.08] tracking-tight animate-auth-in" style={{ animationDelay: '0.2s' }}>{headline}</h1>
           <div className="mt-10 space-y-5">
             {features.map(({ icon: Icon, title: ft, text }, i) => (
-              <div key={ft} className="flex items-start gap-4 animate-auth-in" style={{ animationDelay: `${0.35 + i * 0.12}s` }}>
-                <div className="p-2.5 rounded-xl bg-atlas-primary/10 border border-atlas-primary/20 text-atlas-primary shrink-0 light:bg-paper light:border-gray-700 light:text-brand-deep light:shadow-[0_1px_2px_rgba(16,24,40,0.05)]"><Icon className="h-5 w-5" /></div>
+              <div key={ft} className="flex items-center gap-4 animate-auth-in" style={{ animationDelay: `${0.35 + i * 0.12}s` }}>
+                <Icon tone="emerald" className="h-12 w-12 shrink-0" />
                 <div>
                   <p className="font-bold text-white">{ft}</p>
                   <p className="text-sm text-gray-400 mt-0.5">{text}</p>
@@ -114,7 +116,7 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ role, portalLabel, title, subti
           </div>
         </div>
 
-        <p className="relative text-xs text-gray-600">© {new Date().getFullYear()} Atlas Classes. All rights reserved.</p>
+        <p className="relative text-xs text-gray-500">© {new Date().getFullYear()} Atlas Classes. All rights reserved.</p>
       </aside>
 
       {/* Form panel */}
@@ -152,13 +154,13 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ role, portalLabel, title, subti
           <div key={role} className="rounded-[2rem] bg-atlas-dark/80 backdrop-blur-xl border border-white/5 p-7 sm:p-9 shadow-[0_40px_80px_-30px_rgb(var(--shadow-rgb)/calc(0.8*var(--shadow-k)))] light:bg-paper light:border-gray-700 light:shadow-[0_1px_2px_rgba(16,24,40,0.04),0_24px_48px_-20px_rgba(16,24,40,0.14)] animate-auth-in" style={{ animationDelay: '0.08s' }}>
             {panel ?? (<>
             <h2 className="text-2xl sm:text-3xl font-black tracking-tight">{title}</h2>
-            <p className="text-sm text-gray-500 mt-2">{subtitle}</p>
+            <p className="text-sm text-gray-400 mt-2">{subtitle}</p>
 
             <form onSubmit={handleSubmit} className="mt-8 space-y-5">
               <label className="block">
                 <span className="block text-xs font-bold text-gray-400 mb-2">Email address</span>
                 <div className="group flex items-center gap-3 px-4 rounded-xl bg-atlas-black/60 border border-white/10 light:bg-paper light:border-field-line/40 focus-within:border-atlas-primary/60 focus-within:ring-4 focus-within:ring-atlas-primary/10 transition-all">
-                  <EnvelopeIcon className="h-5 w-5 text-gray-600 group-focus-within:text-atlas-primary transition-colors shrink-0" />
+                  <MailGlyph className="h-5 w-5 shrink-0 text-gray-500 transition-colors group-focus-within:text-atlas-primary" />
                   <input
                     type="email"
                     autoComplete="username"
@@ -167,7 +169,7 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ role, portalLabel, title, subti
                     placeholder={emailPlaceholder}
                     required
                     autoFocus
-                    className="w-full py-3.5 bg-transparent outline-none text-white placeholder-gray-600 text-sm"
+                    className="w-full py-3.5 bg-transparent outline-none text-white placeholder-gray-500 text-sm"
                   />
                 </div>
               </label>
@@ -175,7 +177,7 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ role, portalLabel, title, subti
               <label className="block">
                 <span className="block text-xs font-bold text-gray-400 mb-2">Password</span>
                 <div className="group flex items-center gap-3 px-4 rounded-xl bg-atlas-black/60 border border-white/10 light:bg-paper light:border-field-line/40 focus-within:border-atlas-primary/60 focus-within:ring-4 focus-within:ring-atlas-primary/10 transition-all">
-                  <KeyIcon className="h-5 w-5 text-gray-600 group-focus-within:text-atlas-primary transition-colors shrink-0" />
+                  <LockGlyph className="h-5 w-5 shrink-0 text-gray-500 transition-colors group-focus-within:text-atlas-primary" />
                   <input
                     type={showPassword ? 'text' : 'password'}
                     autoComplete="current-password"
@@ -185,7 +187,7 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ role, portalLabel, title, subti
                     onKeyDown={detectCaps}
                     placeholder="Enter your password"
                     required
-                    className="w-full py-3.5 bg-transparent outline-none text-white placeholder-gray-600 text-sm"
+                    className="w-full py-3.5 bg-transparent outline-none text-white placeholder-gray-500 text-sm"
                   />
                   <button type="button" onClick={() => setShowPassword(s => !s)} className="p-1 text-gray-500 hover:text-white transition-colors shrink-0" aria-label={showPassword ? 'Hide password' : 'Show password'}>
                     {showPassword ? <EyeSlashIcon className="h-5 w-5" /> : <EyeIcon className="h-5 w-5" />}
@@ -223,14 +225,15 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ role, portalLabel, title, subti
 
           <div className="mt-8 flex flex-col items-center gap-3 text-sm animate-auth-in" style={{ animationDelay: '0.2s' }}>
             {altLink && (
-              <p className="text-gray-500">{altLink.text} <Link to={`${altLink.to}${returnTo ? location.search : ''}`} className="font-bold text-atlas-primary hover:text-emerald-300 transition-colors">{altLink.label}</Link></p>
+              <p className="text-gray-400">{altLink.text} <Link to={`${altLink.to}${returnTo ? location.search : ''}`} className="font-bold text-atlas-primary hover:text-emerald-300 transition-colors">{altLink.label}</Link></p>
             )}
             {role === 'admin' && (
-              <p className="text-gray-500">Not an administrator? <Link to="/login/student" className="font-bold text-atlas-primary hover:text-emerald-300 transition-colors">Student &amp; institute sign-in</Link></p>
+              <p className="text-gray-400">Not an administrator? <Link to="/login/student" className="font-bold text-atlas-primary hover:text-emerald-300 transition-colors">Student &amp; institute sign-in</Link></p>
             )}
-            <Link to="/" className="inline-flex items-center gap-2 text-gray-500 hover:text-white transition-colors">
+            <Link to="/" className="inline-flex items-center gap-2 text-gray-400 hover:text-white transition-colors">
               <ArrowLeftIcon className="h-4 w-4" /> Back to home
             </Link>
+            <Icons8Credit className="mt-3" />
           </div>
         </div>
       </main>

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useData } from '../../../../contexts/DataContext';
-import { CreditCardIcon, CheckCircleIcon, InformationCircleIcon, ClipboardDocumentListIcon } from '../../../../components/icons';
+import { CreditCardIcon, CheckCircleIcon, InformationCircleIcon, ClipboardDocumentListIcon } from '../../../../components/icons8Line';
 
 const inr = (n: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n);
 const longDate = (d: string) => new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });

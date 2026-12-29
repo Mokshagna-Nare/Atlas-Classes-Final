@@ -18,13 +18,13 @@ const AuthField: React.FC<AuthFieldProps> = ({ label, icon: Icon, value, onChang
       <label className="block">
         <span className="mb-2 block text-xs font-bold text-gray-400">{label}</span>
         <span className="group flex items-center gap-3 rounded-xl border border-white/10 bg-atlas-black/60 px-4 transition-all focus-within:border-atlas-primary/60 focus-within:ring-4 focus-within:ring-atlas-primary/10 light:border-field-line/40 light:bg-paper">
-          <Icon className="h-5 w-5 shrink-0 text-gray-600 transition-colors group-focus-within:text-atlas-primary" />
+          <Icon className="h-5 w-5 shrink-0 text-gray-500 transition-colors group-focus-within:text-atlas-primary" />
           <input
             {...input}
             type={isPassword && show ? 'text' : type}
             value={value}
             onChange={e => onChange(e.target.value)}
-            className="w-full min-w-0 bg-transparent py-3.5 text-base text-white placeholder-gray-600 outline-none sm:text-sm"
+            className="w-full min-w-0 bg-transparent py-3.5 text-base text-white placeholder-gray-500 outline-none sm:text-sm"
           />
           {isPassword && (
             <button type="button" onClick={() => setShow(s => !s)} className="shrink-0 p-1 text-gray-500 transition-colors hover:text-white" aria-label={show ? 'Hide password' : 'Show password'}>
@@ -33,7 +33,7 @@ const AuthField: React.FC<AuthFieldProps> = ({ label, icon: Icon, value, onChang
           )}
         </span>
       </label>
-      {hint && <p className="mt-2 text-[11px] text-gray-500">{hint}</p>}
+      {hint && <p className="mt-2 text-[11px] text-gray-400">{hint}</p>}
     </div>
   );
 };

@@ -1,21 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { ATLAS_LOGO } from "../../../components/brand";
 import { useAuth } from "../../../contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import {
-  GlobeAltIcon,
-  ClipboardDocumentListIcon,
-  SparklesIcon,
-  PlusIcon,
-  PencilSquareIcon,
-  Squares2X2Icon,
-  ClipboardCheckIcon,
-  ShieldCheckIcon,
-  ChartBarIcon,
-  DocumentDuplicateIcon,
-  CheckCircleIcon,
-  FolderIcon,
-  EnvelopeIcon,
-} from "../../../components/icons";
+  TasksTile, FolderTile, MailTile, UploadTile, QuestionAnswerTile, BooksTile, PrinterTile,
+  SparklesTile, LaptopTile, ChecklistTile, WarningShieldTile, ChartTile, InstituteTile,
+} from "../../../components/icons8";
 import DashboardShell, { ShellNavGroup } from "../../../components/shell/DashboardShell";
 import BackgroundTaskBar, { BackgroundTaskEntry } from "../../../components/shell/BackgroundTaskBar";
 import { TaskScope, TaskInfo, TaskReporter } from "../../../contexts/BackgroundTasks";
@@ -62,36 +52,36 @@ const NAV: ShellNavGroup<DashboardView>[] = [
   {
     heading: "Workspace",
     items: [
-      { view: "tasks", label: "Tasks", subtitle: "Bugs, changes and to-dos for Atlas", icon: CheckCircleIcon, hasOwnHeading: true },
-      { view: "files", label: "Files", subtitle: "Upload and share files with admins", icon: FolderIcon, hasOwnHeading: true },
-      { view: "enquiries", label: "Enquiries", subtitle: "Messages from the website", icon: EnvelopeIcon, hasOwnHeading: true },
+      { view: "tasks", label: "Tasks", subtitle: "Bugs, changes and to-dos for Atlas", icon: TasksTile, hasOwnHeading: true },
+      { view: "files", label: "Files", subtitle: "Upload and share files with admins", icon: FolderTile, hasOwnHeading: true },
+      { view: "enquiries", label: "Enquiries", subtitle: "Messages from the website", icon: MailTile, hasOwnHeading: true },
     ],
   },
   {
     heading: "Content",
     items: [
-      { view: "ai-generator", label: "Upload / Assign Test", subtitle: "Convert and assign exam papers", icon: SparklesIcon, hasOwnHeading: true },
-      { view: "mcq-upload", label: "MCQ Upload", subtitle: "Add questions one by one or in bulk", icon: PlusIcon, hasOwnHeading: true },
-      { view: "question-bank", label: "Question Bank", subtitle: "Search, edit, and flag questions", icon: Squares2X2Icon, hasOwnHeading: true },
-      { view: "paper-generator", label: "Generate Paper", subtitle: "Build printable question papers", icon: ClipboardDocumentListIcon, hasOwnHeading: true },
-      { view: "questions-generator", label: "Questions generator", subtitle: "Generate or extract questions from a PDF or image", icon: DocumentDuplicateIcon, hasOwnHeading: true },
+      { view: "ai-generator", label: "Upload / Assign Test", subtitle: "Convert and assign exam papers", icon: UploadTile, hasOwnHeading: true },
+      { view: "mcq-upload", label: "MCQ Upload", subtitle: "Add questions one by one or in bulk", icon: QuestionAnswerTile, hasOwnHeading: true },
+      { view: "question-bank", label: "Question Bank", subtitle: "Search, edit, and flag questions", icon: BooksTile, hasOwnHeading: true },
+      { view: "paper-generator", label: "Generate Paper", subtitle: "Build printable question papers", icon: PrinterTile, hasOwnHeading: true },
+      { view: "questions-generator", label: "Questions generator", subtitle: "Generate or extract questions from a PDF or image", icon: SparklesTile, hasOwnHeading: true },
     ],
   },
   {
     heading: "Assessments",
     items: [
-      { view: "create-test", label: "Create Online Test", subtitle: "Build and assign an online test", icon: PencilSquareIcon, hasOwnHeading: true },
-      { view: "tests", label: "Manage Tests", subtitle: "Tests, links, and attempt results", icon: ClipboardCheckIcon, hasOwnHeading: true },
-      { view: "flagged-attempts", label: "Flagged Attempts", subtitle: "Proctoring flags to review", icon: ShieldCheckIcon, hasOwnHeading: true },
+      { view: "create-test", label: "Create Online Test", subtitle: "Build and assign an online test", icon: LaptopTile, hasOwnHeading: true },
+      { view: "tests", label: "Manage Tests", subtitle: "Tests, links, and attempt results", icon: ChecklistTile, hasOwnHeading: true },
+      { view: "flagged-attempts", label: "Flagged Attempts", subtitle: "Proctoring flags to review", icon: WarningShieldTile, hasOwnHeading: true },
     ],
   },
   {
     heading: "Insights",
-    items: [{ view: "analytics", label: "Student Analytics", subtitle: "Individual student performance", icon: ChartBarIcon, hasOwnHeading: true }],
+    items: [{ view: "analytics", label: "Student Analytics", subtitle: "Individual student performance", icon: ChartTile, hasOwnHeading: true }],
   },
   {
     heading: "Network",
-    items: [{ view: "institutes", label: "Manage Institutes", subtitle: "Partner schools and their logins", icon: GlobeAltIcon, hasOwnHeading: true }],
+    items: [{ view: "institutes", label: "Manage Institutes", subtitle: "Partner schools and their logins", icon: InstituteTile, hasOwnHeading: true }],
   },
 ];
 
@@ -316,7 +306,7 @@ const AdminConsole: React.FC = () => {
   return (
     <DashboardShell<DashboardView>
       portalLabel="Admin Console"
-      brand={<img src="https://i.postimg.cc/xdCpx0Kj/Logo-new-1.png" alt="Atlas Classes" className="h-14 w-auto object-contain" />}
+      brand={<img src={ATLAS_LOGO} alt="Atlas Classes" className="h-14 w-auto object-contain" />}
       groups={navGroups}
       activeView={activeView}
       onNavigate={view => go(view)}

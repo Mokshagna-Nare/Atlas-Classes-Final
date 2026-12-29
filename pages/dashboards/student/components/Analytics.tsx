@@ -7,10 +7,7 @@ import {
 } from 'recharts';
 import { useAuth } from '../../../../contexts/AuthContext';
 import { useStudentResults, computeAnalytics, StudentResult, StudentAnalytics, BucketStat } from '../../../../hooks/useStudentResults';
-import {
-  SparklesIcon, InformationCircleIcon, ChartBarIcon, TrophyIcon, ClipboardCheckIcon,
-  ShieldCheckIcon, AcademicCapIcon, MagnifyingGlassIcon, SignalIcon
-} from '../../../../components/icons';
+import { SparklesIcon, InformationCircleIcon, ChartBarIcon, TrophyIcon, ClipboardCheckIcon, ShieldCheckIcon, AcademicCapIcon, MagnifyingGlassIcon, SignalIcon } from '../../../../components/icons8Line';
 
 import { tooltipStyle, tooltipItem, tooltipLabel, perfColor, perfText, shortDate, percentileOf, topPercentOf, Card, StatTile, DeltaChip, EmptyNote, Skeleton, AccuracyBars } from '../../../../components/analytics/AnalyticsUI';
 import { useChartColors } from '../../../../hooks/useChartColors';

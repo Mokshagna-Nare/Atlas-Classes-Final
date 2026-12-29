@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { PageHeader } from '../../../../../components/ui/admin';
+import { SparklesTile } from '../../../../../components/icons8';
 import AddToBankModal from './AddToBankModal';
 import { QGError, QG_API_URL, loadQGConfig } from './api';
 import ExtractFlow from './ExtractFlow';
@@ -73,13 +75,7 @@ const QuestionsGenerator: React.FC = () => {
 
   return (
     <div className="text-white space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold">Questions generator</h2>
-        <p className="text-gray-400 text-sm mt-1">
-          Generate new NEET/JEE questions from a source PDF (with its real figures), or extract an existing question paper from a PDF or
-          image — then view the paper or add it straight to the question bank.
-        </p>
-      </div>
+      <PageHeader icon={SparklesTile} title="Questions generator" subtitle="Generate new NEET/JEE questions from a source PDF (with its real figures), or extract an existing question paper from a PDF or image — then view the paper or add it straight to the question bank." />
 
       {configError && (
         <div className="space-y-3">

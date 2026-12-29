@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { TasksTile } from '../../../../../components/icons8';
 import { ICONS, PageHeader, Segmented, Svg, inputCls, primaryBtn, secondaryBtn } from '../../../../../components/ui/admin';
 import { messageOf, useTasks } from './TasksContext';
 import { SetupNotice } from './QuickAdd';
@@ -116,7 +117,7 @@ const TasksPage: React.FC = () => {
 
   const header = (
     <PageHeader
-      eyebrow="Workspace"
+      icon={TasksTile}
       title="Tasks"
       subtitle="Bugs, changes, software updates and to-dos for Atlas — one list shared by all admins."
       aside={

@@ -1,8 +1,12 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { PageHeader } from '../../../../components/ui/admin';
+import { PrinterTile } from '../../../../components/icons8';
 import { supabase } from '../../../../services/supabase';
 import { MCQ } from '../../../../types';
 import { markersToHtml, RichMathText } from '../../../../utils/renderMath';
-import { InformationCircleIcon, FunnelIcon, TrashIcon } from '../../../../components/icons';
+import {
+  FunnelIcon, TrashIcon, AcademicCapIcon, ArrowLeftIcon, ArrowPathIcon, ArrowRightIcon, CheckCircleIcon, ChevronRightIcon, ClipboardDocumentListIcon, ClockIcon, DocumentTextIcon, DownloadIcon, EyeIcon, LockIcon, PlusIcon, UserIcon, XIcon,
+} from '../../../../components/icons8Line';
 import ModalPortal from '../../../../components/ModalPortal';
 import PaperQuestionReview from './paperGenerator/PaperQuestionReview';
 import { useOngoingTask } from '../../../../contexts/BackgroundTasks';
@@ -835,19 +839,14 @@ const QuestionPaperGenerator: React.FC = () => {
   return (
     <div className="text-white relative min-h-screen">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-8 reveal-on-scroll">
-        <div>
-          <h2 className="text-3xl font-extrabold mb-1 tracking-tight">Question Paper</h2>
-          <div className="flex items-center gap-4 text-sm text-gray-400">
-            <span className="flex items-center gap-2"><InformationCircleIcon className="h-4 w-4" /> Generate tailored question papers or manage history.</span>
-          </div>
-        </div>
+        <PageHeader icon={PrinterTile} title="Question Paper" subtitle="Generate tailored question papers or manage history." />
 
         <div className="bg-gray-900/60 backdrop-blur-xl p-1.5 rounded-2xl border border-gray-800/80 shadow-inner flex items-center gap-1 w-full md:w-auto overflow-hidden">
           <button onClick={() => setActiveTab('generator')} className={`flex-1 md:w-48 py-2.5 px-4 rounded-xl text-sm font-bold transition-all duration-300 relative ${activeTab === 'generator' ? 'text-white bg-gray-800 shadow-md border border-gray-700/50' : 'text-gray-500 hover:text-gray-300 hover:bg-gray-800/50 border border-transparent'}`}>
-            <span className="relative z-10 flex items-center justify-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg> Generator</span>
+            <span className="relative z-10 flex items-center justify-center gap-2"><PlusIcon className="w-4 h-4" /> Generator</span>
           </button>
           <button onClick={() => setActiveTab('history')} className={`flex-1 md:w-48 py-2.5 px-4 rounded-xl text-sm font-bold transition-all duration-300 relative ${activeTab === 'history' ? 'text-white bg-gray-800 shadow-md border border-gray-700/50' : 'text-gray-500 hover:text-gray-300 hover:bg-gray-800/50 border border-transparent'}`}>
-            <span className="relative z-10 flex items-center justify-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" /></svg> Database</span>
+            <span className="relative z-10 flex items-center justify-center gap-2"><ClockIcon className="w-4 h-4" /> Database</span>
           </button>
         </div>
       </div>
@@ -963,7 +962,7 @@ const QuestionPaperGenerator: React.FC = () => {
                     {message && <p className={`text-sm font-bold animate-fade-in ${message.type === 'error' ? 'text-red-400' : 'text-green-400'}`}>{message.text}</p>}
                   </div>
                   <button onClick={handleCreateExamProceed} disabled={saving} className="bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 disabled:opacity-50 text-on-accent px-8 py-3.5 rounded-xl font-bold text-sm transition-all shadow-lg shadow-blue-900/20 flex items-center gap-2 transform active:scale-95">
-                    {saving ? 'Creating Draft...' : 'Save Draft & Proceed'} <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" /></svg>
+                    {saving ? 'Creating Draft...' : 'Save Draft & Proceed'} <ArrowRightIcon className="w-4 h-4" />
                   </button>
                 </div>
               </div>
@@ -981,7 +980,7 @@ const QuestionPaperGenerator: React.FC = () => {
                       <p className="text-sm text-gray-400 mt-1">Total Progress: <span className="text-white font-bold">{totalQuestionsFilled} / {totalQuestionsNeeded} Questions</span></p>
                     </div>
                     <button onClick={() => setCreationStep(1)} className="px-4 py-2 rounded-xl bg-gray-800 text-gray-300 text-sm font-bold border border-gray-700 hover:bg-gray-700 hover:text-white transition-all flex items-center gap-2">
-                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" /></svg> Edit Blueprint
+                      <ArrowLeftIcon className="w-4 h-4" /> Edit Blueprint
                     </button>
                   </div>
                   
@@ -1110,7 +1109,7 @@ const QuestionPaperGenerator: React.FC = () => {
                 ) : currentTarget && remainingInBucket === 0 ? (
                   <div className="bg-green-500/10 border border-green-500/30 p-10 rounded-3xl text-center animate-fade-in">
                     <div className="w-16 h-16 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-4 border border-green-500/40">
-                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-8 h-8 text-green-400"><path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>
+                      <CheckCircleIcon className="w-8 h-8 text-green-400" />
                     </div>
                     <h3 className="text-2xl font-bold text-green-400 mb-2">Bucket Complete!</h3>
                     <p className="text-sm text-gray-400 max-w-md mx-auto leading-relaxed">You have successfully added all {currentBucketQuota} required questions for {targetSubj} {targetTrck.toUpperCase()}. Select another incomplete bucket from the Progress Dashboard above.</p>
@@ -1157,7 +1156,7 @@ const QuestionPaperGenerator: React.FC = () => {
                 <p className="text-sm text-gray-400 mt-1">Review finalized papers or resume incomplete drafts.</p>
               </div>
               <button onClick={fetchHistory} className="text-sm text-green-500 hover:text-green-400 font-bold transition-colors flex items-center gap-2 bg-green-500/10 hover:bg-green-500/20 px-4 py-2.5 rounded-xl border border-green-500/20">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" /></svg>
+                <ArrowPathIcon className="w-4 h-4" />
                 Refresh
               </button>
             </div>
@@ -1177,7 +1176,7 @@ const QuestionPaperGenerator: React.FC = () => {
                     <tr><td colSpan={4} className="p-16 text-center text-gray-500 text-base font-medium">Loading history...</td></tr>
                   ) : paperHistory.length === 0 ? (
                     <tr><td colSpan={4} className="p-16 text-center text-gray-500 text-base font-medium flex flex-col items-center justify-center">
-                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-12 h-12 mb-4 opacity-50"><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m6.75 12l-3-3m0 0l-3 3m3-3v6m-1.5-15H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" /></svg>
+                      <DocumentTextIcon className="w-12 h-12 mb-4 opacity-50" />
                       No saved papers found.
                     </td></tr>
                   ) : (
@@ -1206,7 +1205,7 @@ const QuestionPaperGenerator: React.FC = () => {
                             </span>
                             {((paper.student_downloads || paper.downloads || 0) > 0 || (paper.teacher_downloads || 0) > 0) && (
                               <span className="text-[10px] font-bold bg-gray-800/50 px-2 py-1 rounded border border-gray-700/50 flex items-center gap-1.5" title="Downloads">
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>
+                                <DownloadIcon className="h-3 w-3 text-gray-500" />
                                 <span className="text-purple-400">{paper.student_downloads || paper.downloads || 0} S</span>
                                 <span className="text-gray-600">|</span>
                                 <span className="text-green-400">{paper.teacher_downloads || 0} T</span>
@@ -1227,15 +1226,15 @@ const QuestionPaperGenerator: React.FC = () => {
                           <div className="flex justify-end gap-3 items-center">
                             {paper.status === 'Draft' || filled < needed ? (
                                <button onClick={() => handleResumeDraft(paper)} className="bg-blue-600 hover:bg-blue-500 text-on-accent px-4 py-2.5 rounded-xl text-xs font-bold transition-all shadow-lg shadow-blue-900/20 whitespace-nowrap transform active:scale-95 flex items-center gap-2">
-                                 Resume Draft <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-3.5 h-3.5"><path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" /></svg>
+                                 Resume Draft <ArrowRightIcon className="w-3.5 h-3.5" />
                                </button>
                             ) : (
                                <>
                                 <button onClick={() => handleViewPaperQuestions(paper)} className="p-2.5 text-emerald-400 hover:text-white bg-emerald-500/10 hover:bg-emerald-500/30 rounded-xl transition-all border border-emerald-500/20 transform active:scale-95" title="View Questions">
-                                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /><path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                                  <EyeIcon className="w-4 h-4" />
                                 </button>
                                 <button onClick={() => handlePrepareHistoryDownload(paper)} disabled={downloadingPDF} className="p-2.5 text-purple-400 hover:text-white bg-purple-500/10 hover:bg-purple-500/30 rounded-xl transition-all disabled:opacity-50 border border-purple-500/20 transform active:scale-95" title="Download Options">
-                                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>
+                                  <DownloadIcon className="w-4 h-4" />
                                 </button>
                                </>
                             )}
@@ -1267,7 +1266,7 @@ const QuestionPaperGenerator: React.FC = () => {
                 <p className="text-sm text-gray-400 mt-1">Review all {fullDraftQuestions.length} questions before locking the final exam.</p>
               </div>
               <button onClick={() => setReviewModalOpen(false)} className="p-2.5 rounded-xl border border-gray-700/50 bg-gray-800/60 hover:bg-gray-700 hover:text-white text-gray-400 transition-all">
-                <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                <XIcon className="w-5 h-5" />
               </button>
             </div>
             
@@ -1305,7 +1304,7 @@ const QuestionPaperGenerator: React.FC = () => {
               <div className="flex gap-3">
                 <button onClick={() => setReviewModalOpen(false)} className="px-6 py-3 rounded-xl font-bold text-gray-400 hover:text-white bg-gray-800 hover:bg-gray-700 transition-colors border border-gray-700">Cancel & Edit</button>
                 <button onClick={handleFinalizePaper} disabled={saving} className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-on-accent px-8 py-3 rounded-xl font-bold transition-all shadow-lg shadow-blue-900/20 transform active:scale-95 flex items-center gap-2">
-                  {saving ? 'Locking...' : 'Lock & Publish Exam'} <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" /></svg>
+                  {saving ? 'Locking...' : 'Lock & Publish Exam'} <LockIcon className="w-4 h-4" />
                 </button>
               </div>
             </div>
@@ -1323,7 +1322,7 @@ const QuestionPaperGenerator: React.FC = () => {
             <div className="p-6 border-b border-gray-800 flex justify-between items-center bg-gray-800/30">
               <h3 className="text-xl font-bold text-white">Select Paper Format</h3>
               <button onClick={() => setDownloadModalOpen(false)} className="text-gray-400 hover:text-white transition-colors">
-                <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                <XIcon className="w-6 h-6" />
               </button>
             </div>
             
@@ -1332,7 +1331,7 @@ const QuestionPaperGenerator: React.FC = () => {
               
               <div onClick={() => setDownloadType('student')} className={`p-5 rounded-2xl border-2 cursor-pointer transition-all flex items-start gap-4 ${downloadType === 'student' ? 'border-purple-500 bg-purple-500/10' : 'border-gray-700 bg-gray-800/40 hover:border-gray-500'}`}>
                 <div className={`p-3 rounded-xl flex-shrink-0 ${downloadType === 'student' ? 'bg-purple-500 text-on-accent' : 'bg-gray-700 text-gray-400'}`}>
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-6 h-6"><path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" /></svg>
+                  <UserIcon className="w-6 h-6" />
                 </div>
                 <div>
                   <h4 className={`text-base font-bold ${downloadType === 'student' ? 'text-purple-400' : 'text-gray-200'}`}>Student Copy (Test Paper)</h4>
@@ -1342,7 +1341,7 @@ const QuestionPaperGenerator: React.FC = () => {
 
               <div onClick={() => setDownloadType('teacher')} className={`p-5 rounded-2xl border-2 cursor-pointer transition-all flex items-start gap-4 ${downloadType === 'teacher' ? 'border-green-500 bg-green-500/10' : 'border-gray-700 bg-gray-800/40 hover:border-gray-500'}`}>
                 <div className={`p-3 rounded-xl flex-shrink-0 ${downloadType === 'teacher' ? 'bg-green-500 text-on-accent' : 'bg-gray-700 text-gray-400'}`}>
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-6 h-6"><path strokeLinecap="round" strokeLinejoin="round" d="M4.26 10.147a60.436 60.436 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.57 50.57 0 00-2.658-.813A59.905 59.905 0 0112 3.493a59.902 59.902 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.697 50.697 0 0112 13.489a50.702 50.702 0 017.74-3.342M6.75 15a.75.75 0 100-1.5.75.75 0 000 1.5zm0 0v-3.675A55.378 55.378 0 0112 8.443m-7.007 11.55A5.981 5.981 0 006.75 15.75v-1.5" /></svg>
+                  <AcademicCapIcon className="w-6 h-6" />
                 </div>
                 <div>
                   <h4 className={`text-base font-bold ${downloadType === 'teacher' ? 'text-green-400' : 'text-gray-200'}`}>Teacher Copy (Answer Key)</h4>
@@ -1354,7 +1353,7 @@ const QuestionPaperGenerator: React.FC = () => {
             <div className="p-6 border-t border-gray-800 bg-gray-800/30 flex justify-end gap-3">
               <button onClick={() => setDownloadModalOpen(false)} className="px-5 py-2.5 rounded-xl text-sm font-bold text-gray-400 hover:text-white hover:bg-gray-800 transition-colors">Cancel</button>
               <button onClick={proceedToFormatSelection} className={`px-6 py-2.5 rounded-xl text-sm font-bold text-white transition-all shadow-lg transform active:scale-95 flex items-center gap-2 ${downloadType === 'student' ? 'bg-purple-600 hover:bg-purple-500 shadow-purple-900/20' : 'bg-green-600 hover:bg-green-500 shadow-green-900/20'}`}>
-                Continue <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" /></svg>
+                Continue <ChevronRightIcon className="w-4 h-4" />
               </button>
             </div>
           </div>
@@ -1371,7 +1370,7 @@ const QuestionPaperGenerator: React.FC = () => {
             <div className="p-6 border-b border-gray-800 flex justify-between items-center bg-gray-800/30">
               <h3 className="text-xl font-bold text-white">Download Format</h3>
               <button onClick={() => setFormatModalOpen(false)} className="text-gray-400 hover:text-white transition-colors">
-                <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                <XIcon className="w-6 h-6" />
               </button>
             </div>
             
@@ -1379,7 +1378,7 @@ const QuestionPaperGenerator: React.FC = () => {
               <p className="text-sm text-gray-400 mb-2">Choose your preferred file format to download.</p>
               <div onClick={() => setSelectedFormat('pdf')} className={`p-5 rounded-2xl border-2 cursor-pointer transition-all flex items-start gap-4 ${selectedFormat === 'pdf' ? 'border-red-500 bg-red-500/10' : 'border-gray-700 bg-gray-800/40 hover:border-gray-500'}`}>
                 <div className={`p-3 rounded-xl flex-shrink-0 ${selectedFormat === 'pdf' ? 'bg-red-500 text-on-accent' : 'bg-gray-700 text-gray-400'}`}>
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-6 h-6"><path strokeLinecap="round" strokeLinejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
+                  <DocumentTextIcon className="w-6 h-6" />
                 </div>
                 <div>
                   <h4 className={`text-base font-bold ${selectedFormat === 'pdf' ? 'text-red-400' : 'text-gray-200'}`}>PDF Format</h4>
@@ -1388,7 +1387,7 @@ const QuestionPaperGenerator: React.FC = () => {
               </div>
               <div onClick={() => setSelectedFormat('docx')} className={`p-5 rounded-2xl border-2 cursor-pointer transition-all flex items-start gap-4 ${selectedFormat === 'docx' ? 'border-blue-500 bg-blue-500/10' : 'border-gray-700 bg-gray-800/40 hover:border-gray-500'}`}>
                 <div className={`p-3 rounded-xl flex-shrink-0 ${selectedFormat === 'docx' ? 'bg-blue-500 text-on-accent' : 'bg-gray-700 text-gray-400'}`}>
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-6 h-6"><path strokeLinecap="round" strokeLinejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.148.42-.24.63-.114.288-.257.565-.406.827m7.36-92a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0z" /></svg>
+                  <ClipboardDocumentListIcon className="w-6 h-6" />
                 </div>
                 <div>
                   <h4 className={`text-base font-bold ${selectedFormat === 'docx' ? 'text-blue-400' : 'text-gray-200'}`}>DOCX Format</h4>
@@ -1403,7 +1402,7 @@ const QuestionPaperGenerator: React.FC = () => {
                 {exporting ? (
                   <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.3" strokeWidth="3" /><path d="M21 12a9 9 0 00-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" /></svg>
                 ) : (
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>
+                  <DownloadIcon className="w-4 h-4" />
                 )}
                 {exporting ? 'Preparing formulas…' : `Download ${selectedFormat.toUpperCase()}`}
               </button>
@@ -1428,7 +1427,7 @@ const QuestionPaperGenerator: React.FC = () => {
                 </div>
               </div>
               <button onClick={closeHistoryQuestions} className="p-2.5 rounded-xl border border-gray-700/50 bg-gray-800/60 hover:bg-gray-700 hover:text-white text-gray-400 transition-all">
-                <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                <XIcon className="w-5 h-5" />
               </button>
             </div>
             
@@ -1447,7 +1446,7 @@ const QuestionPaperGenerator: React.FC = () => {
                 </div>
               ) : historyQuestions.length === 0 && !historyQuestionsError ? (
                 <div className="text-center text-gray-500 py-16 flex flex-col items-center">
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 mb-4 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                  <DocumentTextIcon className="h-12 w-12 mb-4 text-gray-600" />
                   <p className="font-medium">No question data available.</p>
                 </div>
               ) : (

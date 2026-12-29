@@ -3,10 +3,8 @@ import React, { useState, useEffect } from 'react';
 import { useData } from '../../../../contexts/DataContext';
 import { useAuth } from '../../../../contexts/AuthContext';
 import { AcademicClass, WeeklySchedule } from '../../../../types';
-import {
-    PlusIcon, TrashIcon, AcademicCapIcon,
-    ChevronDownIcon, XIcon, CheckCircleIcon, ClipboardIcon
-} from '../../../../components/icons';
+import { ChevronDownIcon } from '../../../../components/icons';
+import { PlusIcon, TrashIcon, AcademicCapIcon, XIcon, CheckCircleIcon, ClipboardIcon } from '../../../../components/icons8Line';
 import ModalPortal from '../../../../components/ModalPortal';
 import { isOnlineTest, testStatus, testDate, formatTestDate } from '../../../../utils/testSchedule';
 

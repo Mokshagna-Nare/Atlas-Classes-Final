@@ -1,4 +1,5 @@
 import React from 'react';
+import { ATLAS_LOGO } from '../../../components/brand';
 import { Link } from 'react-router-dom';
 import { focusRing } from '../ui';
 
@@ -18,7 +19,7 @@ const Footer: React.FC<FooterProps> = ({ scrollToSection }) => {
         <div className="flex flex-col md:flex-row justify-between items-center gap-6">
              <div className="text-center md:text-left">
                 <img
-                    src="https://i.postimg.cc/xdCpx0Kj/Logo-new-(1).png"
+                    src={ATLAS_LOGO}
                     alt="Atlas Classes"
                     className="h-12 w-auto object-contain mb-4 mx-auto md:mx-0 opacity-80"
                 />

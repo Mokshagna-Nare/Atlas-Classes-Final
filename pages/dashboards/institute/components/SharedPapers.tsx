@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
+import { PageHeader } from '../../../../components/ui/admin';
+import { SendTile } from '../../../../components/icons8';
 import { useData } from '../../../../contexts/DataContext';
 import { useAuth } from '../../../../contexts/AuthContext';
 import { AdminQuestionPaper } from '../../../../types';
-import { GlobeAltIcon, DocumentDuplicateIcon, ArrowUpTrayIcon } from '../../../../components/icons';
+import { GlobeAltIcon, DocumentDuplicateIcon, ArrowUpTrayIcon } from '../../../../components/icons8Line';
 
 const base64ToBlob = (base64: string, mimeType: string): Blob => {
     const bytes = atob(base64);
@@ -36,10 +38,7 @@ const SharedPapers: React.FC = () => {
 
     return (
         <div className="space-y-6">
-            <div>
-                <h2 className="text-3xl font-extrabold text-white">Shared Papers</h2>
-                <p className="text-sm text-gray-500 mt-1">Question papers Atlas has shared with your institute.</p>
-            </div>
+            <PageHeader icon={SendTile} title="Shared Papers" subtitle="Question papers Atlas has shared with your institute." />
 
             {error && <p role="alert" className="text-sm text-red-300 bg-red-500/10 border border-red-500/25 rounded-xl p-3">{error}</p>}
 

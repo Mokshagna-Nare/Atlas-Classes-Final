@@ -1,10 +1,13 @@
 import React from 'react';
+import { PageHeader } from '../../../../components/ui/admin';
+import { ChartTile } from '../../../../components/icons8';
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, BarChart, Bar, Cell, Legend } from 'recharts';
 import { useAuth } from '../../../../contexts/AuthContext';
 import { useInstituteAnalytics, InstituteStudentRow } from '../../../../hooks/useInstituteAnalytics';
 import { Card, StatTile, EmptyNote, Skeleton, AccuracyBars, tooltipStyle, tooltipItem, tooltipLabel, perfText, shortDate } from '../../../../components/analytics/AnalyticsUI';
 import { useChartColors, ChartColors } from '../../../../hooks/useChartColors';
-import { UserGroupIcon, ClipboardDocumentListIcon, ChartPieIcon, ShieldCheckIcon, ChartBarIcon, AcademicCapIcon, SparklesIcon, TrophyIcon, InformationCircleIcon, ChevronUpIcon } from '../../../../components/icons';
+import { ChevronUpIcon } from '../../../../components/icons';
+import { UserGroupIcon, ClipboardDocumentListIcon, ChartPieIcon, ShieldCheckIcon, ChartBarIcon, AcademicCapIcon, SparklesIcon, TrophyIcon, InformationCircleIcon } from '../../../../components/icons8Line';
 
 // Score bands, lowest to highest
 const bandColors = (cc: ChartColors) => [cc.red, cc.orange, cc.amber, cc.greenSoft, cc.green];
@@ -32,10 +35,7 @@ const Analysis: React.FC = () => {
   const { analytics: a, loading, error } = useInstituteAnalytics(user?.id);
 
   const header = (
-    <div>
-      <h2 className="text-3xl font-black text-white">Campus-Wide Analytics</h2>
-      <p className="text-sm text-gray-500 mt-1">How every student and class is doing across all online tests.</p>
-    </div>
+    <PageHeader icon={ChartTile} title="Campus-Wide Analytics" subtitle="How every student and class is doing across all online tests." />
   );
 
   if (loading) {

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FolderTile } from '../../../../../components/icons8';
 import { PageHeader, primaryBtn, secondaryBtn } from '../../../../../components/ui/admin';
 import { AdminAvatar, AvatarStack, FileGlyph, I, MenuItems, StarSolid, Toast, useMenu } from './FileParts';
 import { Ico, IconComp } from './icons';
@@ -663,7 +664,7 @@ const FilesPage: React.FC = () => {
   if (setupNeeded) {
     return (
       <div className="space-y-6">
-        <PageHeader eyebrow="Workspace" title="Files" subtitle="Upload, organise and share files with other admins" />
+        <PageHeader icon={FolderTile} title="Files" subtitle="Upload, organise and share files with other admins" />
         <div className="max-w-2xl space-y-3 rounded-2xl bg-amber-400/[0.06] p-5 text-sm text-amber-100 ring-1 ring-inset ring-amber-400/25 light:text-amber-900">
           <p className="font-bold">Files needs a one-time database setup</p>
           <ol className="list-decimal space-y-1 pl-5">
@@ -707,7 +708,7 @@ const FilesPage: React.FC = () => {
   return (
     <div className="space-y-6" {...pageDrop}>
       <PageHeader
-        eyebrow="Workspace"
+        icon={FolderTile}
         title="Files"
         subtitle="Upload, organise and share files with other admins"
         aside={

@@ -1,7 +1,7 @@
 import React from 'react';
 import AuthScreen from '../../components/auth/AuthScreen';
 import AdminSignInPanel from '../../components/auth/AdminSignInPanel';
-import { Squares2X2Icon, ShieldCheckIcon, GlobeAltIcon } from '../../components/icons';
+import { BooksTile, VerifiedShieldTile, InstituteTile } from '../../components/icons8';
 
 const AdminLogin: React.FC = () => (
   <AuthScreen
@@ -13,9 +13,9 @@ const AdminLogin: React.FC = () => (
     panel={<AdminSignInPanel />}
     headline={<>Run the entire network <span className="bg-gradient-to-r from-emerald-300 to-atlas-primary bg-clip-text text-transparent">from one console.</span></>}
     features={[
-      { icon: Squares2X2Icon, title: 'Question bank', text: 'Upload, review, and organize every question.' },
-      { icon: ShieldCheckIcon, title: 'Proctoring oversight', text: 'Review flagged attempts across all institutes.' },
-      { icon: GlobeAltIcon, title: 'Partner network', text: 'Onboard institutes and manage their access.' },
+      { icon: BooksTile, title: 'Question bank', text: 'Upload, review, and organize every question.' },
+      { icon: VerifiedShieldTile, title: 'Proctoring oversight', text: 'Review flagged attempts across all institutes.' },
+      { icon: InstituteTile, title: 'Partner network', text: 'Onboard institutes and manage their access.' },
     ]}
   />
 );

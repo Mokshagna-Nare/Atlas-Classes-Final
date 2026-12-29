@@ -1,10 +1,8 @@
 import React, { useState } from 'react';
+import { ATLAS_LOGO, ILEARN_LOGO } from '../../../components/brand';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import {
-  ChartBarIcon, DocumentTextIcon, ClipboardCheckIcon, DocumentDuplicateIcon,
-  UserGroupIcon, AcademicCapIcon, GlobeAltIcon
-} from '../../../components/icons';
+import { ChartTile, PeopleTile, GraduationTile, ChecklistTile, CertificateTile, PapersTile, SendTile } from '../../../components/icons8';
 import DashboardShell, { ShellNavGroup } from '../../../components/shell/DashboardShell';
 import Tests from './components/Tests';
 import Results from './components/Results';
@@ -19,22 +17,22 @@ type DashboardView = 'tests' | 'papers' | 'results' | 'analysis' | 'shared-paper
 const NAV: ShellNavGroup<DashboardView>[] = [
   {
     heading: 'Overview',
-    items: [{ view: 'analysis', label: 'Analysis', subtitle: 'Campus-wide performance', icon: ChartBarIcon, hasOwnHeading: true }],
+    items: [{ view: 'analysis', label: 'Analysis', subtitle: 'Campus-wide performance', icon: ChartTile, hasOwnHeading: true }],
   },
   {
     heading: 'People',
     items: [
-      { view: 'students', label: 'Students', subtitle: 'Enroll and manage student logins', icon: UserGroupIcon, hasOwnHeading: true },
-      { view: 'academics', label: 'Academics', subtitle: 'Classes, weekly plans, and test status', icon: AcademicCapIcon },
+      { view: 'students', label: 'Students', subtitle: 'Enroll and manage student logins', icon: PeopleTile, hasOwnHeading: true },
+      { view: 'academics', label: 'Academics', subtitle: 'Classes, weekly plans, and test status', icon: GraduationTile },
     ],
   },
   {
     heading: 'Assessments',
     items: [
-      { view: 'tests', label: 'Tests', subtitle: 'Your institute tests', icon: ClipboardCheckIcon, hasOwnHeading: true },
-      { view: 'results', label: 'Results', subtitle: 'Results across your students', icon: DocumentTextIcon, hasOwnHeading: true },
-      { view: 'papers', label: 'Question Papers', subtitle: 'Papers and downloads', icon: DocumentDuplicateIcon, hasOwnHeading: true },
-      { view: 'shared-papers', label: 'Shared Papers', subtitle: 'Papers shared with you by Atlas', icon: GlobeAltIcon, hasOwnHeading: true },
+      { view: 'tests', label: 'Tests', subtitle: 'Your institute tests', icon: ChecklistTile, hasOwnHeading: true },
+      { view: 'results', label: 'Results', subtitle: 'Results across your students', icon: CertificateTile, hasOwnHeading: true },
+      { view: 'papers', label: 'Question Papers', subtitle: 'Papers and downloads', icon: PapersTile, hasOwnHeading: true },
+      { view: 'shared-papers', label: 'Shared Papers', subtitle: 'Papers shared with you by Atlas', icon: SendTile, hasOwnHeading: true },
     ],
   },
 ];
@@ -66,9 +64,9 @@ const InstituteDashboard: React.FC = () => {
       portalLabel="Institute Console"
       brand={
         <div className="flex items-center gap-3">
-          <img src="https://i.postimg.cc/xdCpx0Kj/Logo-new-(1).png" alt="Atlas Classes" className="h-10 w-auto object-contain" />
+          <img src={ATLAS_LOGO} alt="Atlas Classes" className="h-10 w-auto object-contain" />
           <div className="h-8 w-px bg-white/10 shrink-0" />
-          <img src="https://i.postimg.cc/Y9jSSdVL/Logo-(ilearn).png" alt="iLearn" className="w-24 h-auto object-contain" />
+          <img src={ILEARN_LOGO} alt="iLearn" className="w-24 h-auto object-contain" />
         </div>
       }
       groups={NAV}

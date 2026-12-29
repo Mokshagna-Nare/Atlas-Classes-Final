@@ -1,13 +1,15 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ATLAS_MARK } from '../brand';
 import { LogoutIcon, MenuIcon, XIcon } from '../icons';
 import WelcomeSplash, { shouldShowWelcome } from './WelcomeSplash';
 import ThemeToggle from '../ui/ThemeToggle';
+import { Icons8Credit, TileComponent, TileTone } from '../icons8';
 
 export interface ShellNavItem<V extends string> {
   view: V;
   label: string;
   subtitle: string;
-  icon: React.FC<{ className?: string }>;
+  icon: TileComponent;
   /** The page renders its own headline, so the top bar shows only the breadcrumb. */
   hasOwnHeading?: boolean;
   /** Small count shown on the right of the item (e.g. open tasks). */
@@ -18,6 +20,8 @@ export interface ShellNavItem<V extends string> {
 
 export interface ShellNavGroup<V extends string> {
   heading: string;
+  /** One colour for the whole group's tiles; without it each tile keeps its own. */
+  tone?: TileTone;
   items: ShellNavItem<V>[];
 }
 
@@ -78,10 +82,12 @@ const LiveClock: React.FC = () => {
 // toggled from the edge handle, the top-bar button or ⌘/Ctrl + B.
 // ---------------------------------------------------------------------------
 const RAIL_KEY = (portal: string) => `atlas-sidebar-rail:${portal}`;
+const FOLDED_KEY = (portal: string) => `atlas-sidebar-folded:${portal}`;
+// On short screens (most laptops) the menu rows below sit closer together, so more of it fits.
+/** Groups can be folded only where the menu is long enough to need it. */
+const FOLDABLE_FROM = 9;
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 const SHORTCUT = IS_MAC ? '⌘B' : 'Ctrl+B';
-/** The "A" of the Atlas Classes logo (same artwork as the site's favicon). */
-const ATLAS_MARK = 'https://i.postimg.cc/7hZVtdz9/Favicon-(without-BG)-(1).png';
 
 function useDesktop() {
   const query = '(min-width: 768px)';
@@ -110,7 +116,22 @@ function DashboardShell<V extends string>({
   const rail = collapsed && desktop; // the phone drawer always shows the full panel
   const mainRef = useRef<HTMLDivElement>(null);
 
-  const active = groups.flatMap(g => g.items).find(i => i.view === activeView);
+  const activeGroup = groups.find(g => g.items.some(i => i.view === activeView));
+  const active = activeGroup?.items.find(i => i.view === activeView);
+
+  // Folded groups, remembered per portal. The open section always stays visible.
+  const foldable = groups.reduce((n, g) => n + g.items.length, 0) >= FOLDABLE_FROM;
+  const [folded, setFolded] = useState<string[]>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(FOLDED_KEY(portalLabel)) || '[]');
+      return Array.isArray(saved) ? saved : [];
+    } catch { return []; }
+  });
+  const toggleFold = (heading: string) => {
+    const next = folded.includes(heading) ? folded.filter(h => h !== heading) : [...folded, heading];
+    setFolded(next);
+    try { localStorage.setItem(FOLDED_KEY(portalLabel), JSON.stringify(next)); } catch { /* optional */ }
+  };
   const handleWelcomeDone = useCallback(() => setShowWelcome(false), []);
 
   useEffect(() => {
@@ -224,20 +245,48 @@ function DashboardShell<V extends string>({
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-emerald-300/35 to-transparent light:via-brand-line" aria-hidden="true" />
         </div>
 
-        <nav className={`flex-grow overflow-y-auto overflow-x-hidden pt-5 pb-4 transition-[padding] ${ease} ${rail ? 'px-3 space-y-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden' : 'px-4 space-y-7'}`} aria-label={`${portalLabel} navigation`} onScroll={hideTip}>
-          {groups.map((group, groupIndex) => (
+        <nav className={`flex-grow overflow-y-auto overflow-x-hidden pt-5 md:[@media(max-height:950px)]:pt-3 pb-4 transition-[padding] ${ease} ${rail ? 'px-3 space-y-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden' : 'px-3 space-y-3 [scrollbar-width:thin] [scrollbar-color:transparent_transparent] hover:[scrollbar-color:rgb(148_163_184/0.35)_transparent]'}`} aria-label={`${portalLabel} navigation`} onScroll={hideTip}>
+          {groups.map((group, groupIndex) => {
+            const isFolded = foldable && !rail && folded.includes(group.heading);
+            const hiddenItems = isFolded ? group.items.filter(i => i.view !== activeView) : [];
+            const hiddenCount = hiddenItems.reduce((n, i) => n + (i.badge || 0), 0);
+            const hiddenAlert = hiddenItems.some(i => i.badge && i.badgeTone === 'alert');
+            return (
             <div key={group.heading}>
               {rail ? (
                 groupIndex > 0 && <div className="mx-auto mb-3 h-px w-8 bg-white/10 light:bg-gray-700" aria-hidden="true" />
+              ) : foldable ? (
+                <button
+                  type="button"
+                  onClick={() => toggleFold(group.heading)}
+                  aria-expanded={!isFolded}
+                  className="group/head mb-1 flex w-full items-center gap-3 rounded-lg px-3 py-1.5 md:[@media(max-height:950px)]:py-1 text-gray-400 outline-none transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-emerald-400 animate-fade-in"
+                >
+                  <span className="whitespace-nowrap text-[10px] font-black uppercase tracking-[0.25em]">{group.heading}</span>
+                  <span className="h-px flex-1 bg-gradient-to-r from-white/10 to-transparent light:from-gray-700" aria-hidden="true" />
+                  {hiddenCount > 0 && (
+                    <span className={`min-w-[1.25rem] rounded-full px-1.5 text-center text-[10px] font-black leading-[1.25rem] tabular-nums ${hiddenAlert ? 'bg-rose-500/20 text-rose-200 light:bg-rose-500 light:text-on-accent' : 'bg-emerald-400/15 text-emerald-200 light:bg-brand-pale light:text-brand-deep'}`} aria-label={`${hiddenCount} open`}>
+                      {hiddenCount > 99 ? '99+' : hiddenCount}
+                    </span>
+                  )}
+                  <svg className={`h-3 w-3 shrink-0 transition-transform duration-300 motion-reduce:transition-none ${isFolded ? '-rotate-90' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6} aria-hidden="true">
+                    <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </button>
               ) : (
-                <p className="px-3 mb-2.5 whitespace-nowrap text-[10px] font-black uppercase tracking-[0.25em] text-gray-600 animate-fade-in">{group.heading}</p>
+                <div className="mb-2 flex items-center gap-3 px-3 animate-fade-in">
+                  <p className="whitespace-nowrap text-[10px] font-black uppercase tracking-[0.25em] text-gray-400">{group.heading}</p>
+                  <span className="h-px flex-1 bg-gradient-to-r from-white/10 to-transparent light:from-gray-700" aria-hidden="true" />
+                </div>
               )}
-              <div className="space-y-1">
+              <div>
                 {group.items.map(({ view, label, subtitle, icon: Icon, badge, badgeTone }) => {
                   const isActive = activeView === view;
+                  const isHidden = isFolded && !isActive;
                   return (
+                    <div key={view} inert={isHidden} className={`grid grid-cols-1 transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${isHidden ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100'}`}>
+                    <div className={`min-h-0 ${isHidden ? 'overflow-hidden' : 'pb-1 md:[@media(max-height:950px)]:pb-0.5'}`}>
                     <button
-                      key={view}
                       onClick={() => go(view)}
                       onMouseEnter={e => showTip(e, { label, sub: subtitle, badge, alert: badgeTone === 'alert' })}
                       onMouseLeave={hideTip}
@@ -245,13 +294,13 @@ function DashboardShell<V extends string>({
                       onBlur={hideTip}
                       aria-current={isActive ? 'page' : undefined}
                       aria-label={rail ? `${label}${badge ? `, ${badge} open` : ''}` : undefined}
-                      className={`group relative w-full flex items-center gap-3 rounded-xl py-2.5 text-sm font-semibold transition-all duration-200 ${rail ? 'px-[10px]' : 'px-3'} ${
-                        isActive ? 'bg-atlas-primary/10 text-white light:bg-gray-100 light:text-on-accent light:shadow-[0_6px_16px_-6px_rgba(16,24,40,0.4)]' : 'text-gray-400 hover:bg-white/[0.04] hover:text-white light:hover:bg-gray-800'
+                      className={`group relative w-full flex items-center gap-3 rounded-2xl py-0.5 md:[@media(max-height:950px)]:py-0 text-sm font-semibold outline-none transition-all duration-200 focus-visible:ring-2 focus-visible:ring-emerald-400 active:scale-[0.98] motion-reduce:transition-none ${rail ? 'px-[9px]' : 'px-2.5'} ${
+                        isActive ? 'bg-gradient-to-r from-emerald-400/[0.18] via-emerald-400/[0.08] to-emerald-400/[0.03] text-white shadow-[inset_0_0_0_1px_rgba(52,211,153,0.22),0_12px_28px_-18px_rgba(16,185,129,0.9)] light:bg-none light:bg-gray-100 light:text-on-accent light:shadow-[0_6px_16px_-6px_rgba(16,24,40,0.4)]' : 'text-gray-300 hover:bg-white/[0.05] hover:text-white light:hover:bg-gray-800'
                       }`}
                     >
-                      <span className={`absolute left-0 top-1/2 -translate-y-1/2 h-6 w-1 rounded-r-full bg-atlas-primary transition-all duration-300 light:hidden ${isActive ? 'opacity-100' : 'opacity-0 -translate-x-1'} ${rail ? '-left-3' : ''}`} />
-                      <span className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors ${isActive ? 'bg-atlas-primary/15 text-atlas-primary light:bg-paper/15 light:text-[#6ee7b7]' : 'bg-white/[0.03] text-gray-500 group-hover:text-gray-300 light:bg-gray-800 light:text-gray-500 light:group-hover:text-gray-200'}`}>
-                        <Icon className="h-5 w-5" />
+                      <span className={`absolute left-0 top-1/2 -translate-y-1/2 h-7 w-1 rounded-r-full bg-gradient-to-b from-emerald-300 to-atlas-primary shadow-[0_0_12px_rgba(52,211,153,0.8)] transition-all duration-300 light:hidden ${isActive ? 'opacity-100' : 'opacity-0 -translate-x-1'} ${rail ? '-left-3' : ''}`} />
+                      <span className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl md:[@media(max-height:950px)]:h-9`}>
+                        <Icon tone={group.tone} className={`h-9 w-9 md:[@media(max-height:950px)]:h-8 md:[@media(max-height:950px)]:w-8 transition duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-0.5 group-hover:brightness-110 motion-reduce:transition-none ${isActive ? 'brightness-110' : ''}`} />
                         {rail && !!badge && (
                           <span className={`absolute -right-1.5 -top-1.5 min-w-[1.1rem] rounded-full px-1 text-center text-[10px] font-black leading-[1.1rem] tabular-nums ring-2 ring-atlas-soft animate-success-pop light:ring-paper ${badgeTone === 'alert' ? 'bg-rose-500 text-white light:text-on-accent' : 'bg-emerald-400 text-gray-950 light:bg-atlas-primary light:text-on-accent'}`} aria-hidden="true">
                             {badge > 9 ? '9+' : badge}
@@ -266,11 +315,15 @@ function DashboardShell<V extends string>({
                         </span>
                       )}
                     </button>
+                    </div>
+                    </div>
                   );
                 })}
               </div>
             </div>
-          ))}
+            );
+          })}
+          <div className={rail ? 'pt-1 text-center' : 'px-3'}><Icons8Credit short={rail} /></div>
         </nav>
 
         {/* Profile zone */}
@@ -309,7 +362,7 @@ function DashboardShell<V extends string>({
               <span className={`min-w-0 flex-1 ${rail ? 'hidden' : 'animate-fade-in'}`}>
                 <span className="block truncate text-sm font-bold text-white" title={user.name}>{user.name}</span>
                 {user.caption && (
-                  <span className="relative block h-4 overflow-hidden text-[11px] text-gray-500">
+                  <span className="relative block h-4 overflow-hidden text-[11px] text-gray-400">
                     <span className={`block truncate transition-transform duration-200 ${onOpenProfile ? 'group-hover/me:-translate-y-4' : ''}`}>{user.caption}</span>
                     {onOpenProfile && <span className="block truncate text-emerald-300 transition-transform duration-200 group-hover/me:-translate-y-4 light:text-brand-deep">Profile &amp; settings</span>}
                   </span>
@@ -356,13 +409,23 @@ function DashboardShell<V extends string>({
           <button onClick={() => setIsSidebarOpen(true)} className="md:hidden text-gray-300 p-1" aria-label="Open menu">
             <MenuIcon className="h-6 w-6" />
           </button>
+          {active && !active.hasOwnHeading && <active.icon tone={activeGroup?.tone} className="hidden h-10 w-10 shrink-0 sm:inline-flex" />}
           <div className="min-w-0 flex-1">
             <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm min-w-0">
               <span className="hidden sm:inline text-gray-500 font-semibold shrink-0">{portalLabel}</span>
               <span className="hidden sm:inline text-gray-700 shrink-0">/</span>
-              <span className="text-lg sm:text-xl font-black text-white tracking-tight truncate">{active?.label}</span>
+              {active?.hasOwnHeading ? (
+                // The page shows its own title, so this stays a quiet "where am I".
+                <>
+                  <span className="hidden md:inline text-gray-500 font-semibold shrink-0">{activeGroup?.heading}</span>
+                  <span className="hidden md:inline text-gray-700 shrink-0">/</span>
+                  <span className="font-bold text-white truncate" aria-current="page">{active.label}</span>
+                </>
+              ) : (
+                <span className="text-lg sm:text-xl font-black text-white tracking-tight truncate">{active?.label}</span>
+              )}
             </nav>
-            {active && !active.hasOwnHeading && <p className="text-xs sm:text-sm text-gray-500 truncate mt-0.5">{active.subtitle}</p>}
+            {active && !active.hasOwnHeading && <p className="text-xs sm:text-sm text-gray-400 truncate mt-0.5">{active.subtitle}</p>}
           </div>
           <LiveClock />
           <ThemeToggle />

@@ -1,9 +1,11 @@
 import React, { useMemo, useState } from 'react';
+import { PageHeader } from '../../../../components/ui/admin';
+import { ChecklistTile } from '../../../../components/icons8';
 import { useData } from '../../../../contexts/DataContext';
 import { useAuth } from '../../../../contexts/AuthContext';
 import CreateTestModal from './CreateTestModal';
 import { Test } from '../../../../types';
-import { PlusIcon, PencilSquareIcon, TrashIcon, ClipboardCheckIcon, ShieldCheckIcon } from '../../../../components/icons';
+import { PlusIcon, PencilSquareIcon, TrashIcon, ClipboardCheckIcon, ShieldCheckIcon } from '../../../../components/icons8Line';
 import { isOnlineTest, testStatus, testDate, formatTestDate, TestStatus } from '../../../../utils/testSchedule';
 
 type Filter = 'all' | 'online' | 'offline';
@@ -51,10 +53,7 @@ const Tests: React.FC = () => {
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <h2 className="text-3xl font-extrabold text-white">Tests</h2>
-          <p className="text-sm text-gray-500 mt-1">Online tests assigned by Atlas, plus offline tests you schedule yourself.</p>
-        </div>
+        <PageHeader icon={ChecklistTile} title="Tests" subtitle="Online tests assigned by Atlas, plus offline tests you schedule yourself." />
         <button onClick={openCreate} className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-black text-sm text-atlas-black bg-gradient-to-r from-atlas-primary to-emerald-400 hover:shadow-[0_12px_40px_-12px_rgba(16,185,129,0.9)] hover:-translate-y-0.5 active:scale-[0.98] transition-all shrink-0">
           <PlusIcon className="h-4 w-4" /> Schedule offline test
         </button>

@@ -4,7 +4,8 @@ import { supabase } from '../../services/supabase';
 import api from '../../services/api';
 import { authReturnUrl } from '../../services/authRedirect';
 import { useAuth } from '../../contexts/AuthContext';
-import { EnvelopeIcon, KeyIcon, EyeIcon, EyeSlashIcon, ArrowLeftIcon, CheckCircleIcon, ShieldCheckIcon, ClipboardIcon } from '../icons';
+import { EyeIcon, EyeSlashIcon, ArrowLeftIcon, CheckCircleIcon, ClipboardIcon } from '../icons';
+import { VerifiedShieldTile, LockGlyph, MailGlyph, MailTile } from '../icons8';
 
 // Admin console sign-in:
 //   1. Google, or email + password (the backend login refuses admins, so this is the only way in)
@@ -38,7 +39,7 @@ const friendly = (raw: string): string => {
 };
 
 const fieldWrap = 'group flex items-center gap-3 px-4 rounded-xl bg-atlas-black/60 border border-white/10 light:bg-paper light:border-field-line/40 focus-within:border-atlas-primary/60 focus-within:ring-4 focus-within:ring-atlas-primary/10 transition-all';
-const fieldInput = 'w-full py-3.5 bg-transparent outline-none text-white placeholder-gray-600 text-sm';
+const fieldInput = 'w-full py-3.5 bg-transparent outline-none text-white placeholder-gray-500 text-sm';
 const primaryBtn = 'relative w-full overflow-hidden rounded-xl py-3.5 font-black text-sm bg-gradient-to-r from-atlas-primary to-emerald-400 text-atlas-black transition-all duration-300 hover:shadow-[0_12px_40px_-12px_rgba(16,185,129,0.9)] hover:-translate-y-0.5 active:scale-[0.99] disabled:opacity-60 disabled:cursor-wait disabled:hover:translate-y-0';
 const linkBtn = 'text-sm font-bold text-atlas-primary hover:text-emerald-300 transition-colors';
 
@@ -60,7 +61,7 @@ const ErrorNote: React.FC<{ text: string }> = ({ text }) => (
 const Heading: React.FC<{ title: string; text: React.ReactNode }> = ({ title, text }) => (
   <>
     <h2 className="text-2xl sm:text-3xl font-black tracking-tight">{title}</h2>
-    <p className="text-sm text-gray-500 mt-2 leading-relaxed">{text}</p>
+    <p className="text-sm text-gray-400 mt-2 leading-relaxed">{text}</p>
   </>
 );
 
@@ -310,7 +311,7 @@ const AdminSignInPanel: React.FC = () => {
     case 'mfa-verify':
       return (
         <>
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-atlas-primary/10 border border-atlas-primary/25 text-atlas-primary mb-5"><ShieldCheckIcon className="h-6 w-6" /></div>
+          <VerifiedShieldTile className="mb-5 h-12 w-12" />
           <Heading title="Two-step verification" text={step.intent === 'reset' ? 'Before you choose a new password, enter the 6-digit code from your authenticator app.' : 'Enter the 6-digit code from your authenticator app.'} />
           <div className="mt-7"><CodeInput disabled={busy} onComplete={code => verifyCode(step.factorId, code, step.intent)} /></div>
           {busy && <p className="mt-3 text-center text-xs text-gray-500">Verifying…</p>}
@@ -326,14 +327,14 @@ const AdminSignInPanel: React.FC = () => {
           <Heading title="Choose a new password" text={`At least ${MIN_PASSWORD} characters, with letters and a number. Don't reuse a password from another site.`} />
           <form onSubmit={saveNewPassword} className="mt-7 space-y-4">
             <div className={fieldWrap}>
-              <KeyIcon className="h-5 w-5 text-gray-600 shrink-0" />
+              <LockGlyph className="h-5 w-5 shrink-0 text-gray-500 transition-colors group-focus-within:text-atlas-primary" />
               <input type={showPassword ? 'text' : 'password'} autoComplete="new-password" value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="New password" required autoFocus className={fieldInput} />
               <button type="button" onClick={() => setShowPassword(s => !s)} className="p-1 text-gray-500 hover:text-white shrink-0" aria-label={showPassword ? 'Hide password' : 'Show password'}>
                 {showPassword ? <EyeSlashIcon className="h-5 w-5" /> : <EyeIcon className="h-5 w-5" />}
               </button>
             </div>
             <div className={fieldWrap}>
-              <KeyIcon className="h-5 w-5 text-gray-600 shrink-0" />
+              <LockGlyph className="h-5 w-5 shrink-0 text-gray-500 transition-colors group-focus-within:text-atlas-primary" />
               <input type={showPassword ? 'text' : 'password'} autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="Repeat new password" required className={fieldInput} />
             </div>
             {newPassword && passwordProblem && <p className="text-xs text-amber-400">{passwordProblem}</p>}
@@ -352,7 +353,7 @@ const AdminSignInPanel: React.FC = () => {
           <Heading title="Reset your password" text="Enter your admin email and we'll send you a link to choose a new password." />
           <form onSubmit={sendReset} className="mt-7 space-y-5">
             <div className={fieldWrap}>
-              <EnvelopeIcon className="h-5 w-5 text-gray-600 shrink-0" />
+              <MailGlyph className="h-5 w-5 shrink-0 text-gray-500 transition-colors group-focus-within:text-atlas-primary" />
               <input type="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@atlasclasses.com" required autoFocus className={fieldInput} />
             </div>
             {error && <ErrorNote text={error} />}
@@ -367,7 +368,7 @@ const AdminSignInPanel: React.FC = () => {
     case 'forgot-sent':
       return (
         <>
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-atlas-primary/10 border border-atlas-primary/25 text-atlas-primary mb-5"><EnvelopeIcon className="h-6 w-6" /></div>
+          <MailTile className="mb-5 h-12 w-12" />
           <Heading title="Check your email" text={<>If <span className="text-gray-300 font-semibold">{step.email}</span> belongs to an administrator, a reset link is on its way. Open it in this browser. The link works once and expires within an hour.</>} />
           <button type="button" onClick={() => setStep({ name: 'signin' })} className={`mt-7 ${linkBtn}`}>Back to sign in</button>
         </>
@@ -388,17 +389,17 @@ const AdminSignInPanel: React.FC = () => {
           </button>
           {googleEnabled === false && <p className="mt-2 text-center text-[11px] text-gray-600">Google sign-in hasn't been switched on yet.</p>}
 
-          <div className="my-6 flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.2em] text-gray-600">
+          <div className="my-6 flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.2em] text-gray-500">
             <span className="h-px flex-1 bg-white/10" /> or with email <span className="h-px flex-1 bg-white/10" />
           </div>
 
           <form onSubmit={signInWithPassword} className="space-y-4">
             <div className={fieldWrap}>
-              <EnvelopeIcon className="h-5 w-5 text-gray-600 shrink-0" />
+              <MailGlyph className="h-5 w-5 shrink-0 text-gray-500 transition-colors group-focus-within:text-atlas-primary" />
               <input type="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@atlasclasses.com" required className={fieldInput} aria-label="Email address" />
             </div>
             <div className={fieldWrap}>
-              <KeyIcon className="h-5 w-5 text-gray-600 shrink-0" />
+              <LockGlyph className="h-5 w-5 shrink-0 text-gray-500 transition-colors group-focus-within:text-atlas-primary" />
               <input type={showPassword ? 'text' : 'password'} autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Password" required className={fieldInput} aria-label="Password" />
               <button type="button" onClick={() => setShowPassword(s => !s)} className="p-1 text-gray-500 hover:text-white shrink-0" aria-label={showPassword ? 'Hide password' : 'Show password'}>
                 {showPassword ? <EyeSlashIcon className="h-5 w-5" /> : <EyeIcon className="h-5 w-5" />}

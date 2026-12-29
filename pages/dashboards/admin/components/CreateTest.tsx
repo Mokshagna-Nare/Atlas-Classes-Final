@@ -1,13 +1,14 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { LaptopTile } from '../../../../components/icons8';
 import { supabase } from '../../../../services/supabase';
-import { InformationCircleIcon, UserGroupIcon } from '../../../../components/icons';
+import { InformationCircleIcon, UserGroupIcon } from '../../../../components/icons8Line';
 import { RichMathText } from '../../../../utils/renderMath';
 import MultiSelectDropdown, { FilterOption } from '../../../../components/ui/MultiSelectDropdown';
 import SelectMenu from '../../../../components/ui/SelectMenu';
 import DateTimePicker from '../../../../components/ui/DateTimePicker';
 import ModalPortal from '../../../../components/ModalPortal';
 import { useOngoingTask } from '../../../../contexts/BackgroundTasks';
-import { Svg, Card, Field, inputCls, primaryBtn, InstituteAvatar } from '../../../../components/ui/admin';
+import { Svg, Card, Field, inputCls, primaryBtn, InstituteAvatar, PageHeader } from '../../../../components/ui/admin';
 
 // ---------------------------------------------------------------------------
 // Question pool facets
@@ -752,13 +753,7 @@ const CreateTest: React.FC = () => {
   return (
     <div className="space-y-6 text-white pb-20">
       {published && <PublishedModal test={published} onClose={() => setPublished(null)} />}
-      <div>
-        <h2 className="text-3xl font-extrabold tracking-tight">Create Online Test</h2>
-        <p className="mt-1.5 flex items-center gap-2 text-sm text-gray-400">
-          <InformationCircleIcon className="h-4 w-4" />
-          Configure the test, build its question pool, and choose who can take it.
-        </p>
-      </div>
+      <PageHeader icon={LaptopTile} title="Create Online Test" subtitle="Configure the test, build its question pool, and choose who can take it." />
 
       {/* ── 1. Settings ── */}
       <Card step={1} title="Test settings" subtitle="Name, duration and the window in which the test can be taken.">

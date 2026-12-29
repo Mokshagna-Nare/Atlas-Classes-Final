@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { PageHeader } from '../../../../components/ui/admin';
+import { CertificateTile } from '../../../../components/icons8';
 import { ResponsiveContainer, BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 import { useAuth } from '../../../../contexts/AuthContext';
 import { useInstituteAnalytics, InstituteTestStat } from '../../../../hooks/useInstituteAnalytics';
 import { Card, StatTile, EmptyNote, Skeleton, AccuracyBars, tooltipStyle, tooltipItem, tooltipLabel, perfText } from '../../../../components/analytics/AnalyticsUI';
 import { useChartColors, ChartColors } from '../../../../hooks/useChartColors';
-import { ArrowLeftIcon, ArrowRightIcon, UserGroupIcon, ChartBarIcon, TrophyIcon, ShieldCheckIcon, ArrowUpTrayIcon, MagnifyingGlassIcon, DocumentTextIcon, AcademicCapIcon } from '../../../../components/icons';
+import { ArrowLeftIcon, ArrowRightIcon, UserGroupIcon, ChartBarIcon, TrophyIcon, ShieldCheckIcon, ArrowUpTrayIcon, MagnifyingGlassIcon, DocumentTextIcon, AcademicCapIcon } from '../../../../components/icons8Line';
 
 // Score bands, lowest to highest
 const bandColors = (cc: ChartColors) => [cc.red, cc.orange, cc.amber, cc.greenSoft, cc.green];
@@ -129,10 +131,7 @@ const Results: React.FC = () => {
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const header = (
-    <div>
-      <h2 className="text-3xl font-extrabold text-white">Results</h2>
-      <p className="text-sm text-gray-500 mt-1">Every online test your students have taken, with full class results.</p>
-    </div>
+    <PageHeader icon={CertificateTile} title="Results" subtitle="Every online test your students have taken, with full class results." />
   );
 
   if (loading) return <div className="space-y-6">{header}<div className="space-y-3">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24" />)}</div></div>;

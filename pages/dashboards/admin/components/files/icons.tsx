@@ -1,73 +1,61 @@
 import React from 'react';
-// IconScout Unicons (line set), imported one by one so only these end up in the bundle.
-import UilAngleDown from '@iconscout/react-unicons/icons/uil-angle-down';
-import UilAngleLeft from '@iconscout/react-unicons/icons/uil-angle-left';
-import UilAngleRight from '@iconscout/react-unicons/icons/uil-angle-right';
-import UilApps from '@iconscout/react-unicons/icons/uil-apps';
-import UilArchiveAlt from '@iconscout/react-unicons/icons/uil-archive-alt';
-import UilBracketsCurly from '@iconscout/react-unicons/icons/uil-brackets-curly';
-import UilCheck from '@iconscout/react-unicons/icons/uil-check';
-import UilCloudUpload from '@iconscout/react-unicons/icons/uil-cloud-upload';
-import UilCopy from '@iconscout/react-unicons/icons/uil-copy';
-import UilDownloadAlt from '@iconscout/react-unicons/icons/uil-download-alt';
-import UilEllipsisV from '@iconscout/react-unicons/icons/uil-ellipsis-v';
-import UilExclamationTriangle from '@iconscout/react-unicons/icons/uil-exclamation-triangle';
-import UilExternalLinkAlt from '@iconscout/react-unicons/icons/uil-external-link-alt';
-import UilEye from '@iconscout/react-unicons/icons/uil-eye';
-import UilFile from '@iconscout/react-unicons/icons/uil-file';
-import UilFileAlt from '@iconscout/react-unicons/icons/uil-file-alt';
-import UilFileBlank from '@iconscout/react-unicons/icons/uil-file-blank';
-import UilFileGraph from '@iconscout/react-unicons/icons/uil-file-graph';
-import UilFileLandscapeAlt from '@iconscout/react-unicons/icons/uil-file-landscape-alt';
-import UilFolder from '@iconscout/react-unicons/icons/uil-folder';
-import UilFolderOpen from '@iconscout/react-unicons/icons/uil-folder-open';
-import UilFolderPlus from '@iconscout/react-unicons/icons/uil-folder-plus';
-import UilFolderUpload from '@iconscout/react-unicons/icons/uil-folder-upload';
-import UilGlobe from '@iconscout/react-unicons/icons/uil-globe';
-import UilHistory from '@iconscout/react-unicons/icons/uil-history';
-import UilHouseUser from '@iconscout/react-unicons/icons/uil-house-user';
-import UilImage from '@iconscout/react-unicons/icons/uil-image';
-import UilInfoCircle from '@iconscout/react-unicons/icons/uil-info-circle';
-import UilLinkH from '@iconscout/react-unicons/icons/uil-link-h';
-import UilListUl from '@iconscout/react-unicons/icons/uil-list-ul';
-import UilLockAlt from '@iconscout/react-unicons/icons/uil-lock-alt';
-import UilMusic from '@iconscout/react-unicons/icons/uil-music';
-import UilPen from '@iconscout/react-unicons/icons/uil-pen';
-import UilPlus from '@iconscout/react-unicons/icons/uil-plus';
-import UilPresentation from '@iconscout/react-unicons/icons/uil-presentation';
-import UilRedo from '@iconscout/react-unicons/icons/uil-redo';
-import UilSearch from '@iconscout/react-unicons/icons/uil-search';
-import UilSearchMinus from '@iconscout/react-unicons/icons/uil-search-minus';
-import UilSearchPlus from '@iconscout/react-unicons/icons/uil-search-plus';
-import UilSortAmountDown from '@iconscout/react-unicons/icons/uil-sort-amount-down';
-import UilStar from '@iconscout/react-unicons/icons/uil-star';
-import UilTable from '@iconscout/react-unicons/icons/uil-table';
-import UilTimes from '@iconscout/react-unicons/icons/uil-times';
-import UilTrashAlt from '@iconscout/react-unicons/icons/uil-trash-alt';
-import UilUserPlus from '@iconscout/react-unicons/icons/uil-user-plus';
-import UilUsersAlt from '@iconscout/react-unicons/icons/uil-users-alt';
-import UilVideo from '@iconscout/react-unicons/icons/uil-video';
-import UisStar from '@iconscout/react-unicons-solid/icons/uis-star';
+import { line } from '../../../../../components/icons8Line';
 
-export type IconComp = React.ComponentType<any>;
+export type IconComp = React.FC<{ className?: string }>;
 
 export const I = {
-  // actions
-  dots: UilEllipsisV, star: UilStar, starSolid: UisStar, share: UilUsersAlt, userPlus: UilUserPlus, download: UilDownloadAlt,
-  eye: UilEye, move: UilFolderOpen, copy: UilCopy, link: UilLinkH, info: UilInfoCircle, edit: UilPen, trash: UilTrashAlt,
-  restore: UilRedo, upload: UilCloudUpload, folderPlus: UilFolderPlus, folderUp: UilFolderUpload, plus: UilPlus,
-  close: UilTimes, check: UilCheck, warning: UilExclamationTriangle, search: UilSearch, sort: UilSortAmountDown,
-  zoomIn: UilSearchPlus, zoomOut: UilSearchMinus, external: UilExternalLinkAlt, globe: UilGlobe, lock: UilLockAlt,
-  // layout / navigation
-  grid: UilApps, list: UilListUl, home: UilHouseUser, clock: UilHistory,
-  chevronRight: UilAngleRight, chevronLeft: UilAngleLeft, chevronDown: UilAngleDown,
-  // file types
-  folder: UilFolder, pdf: UilFileAlt, image: UilImage, video: UilVideo, audio: UilMusic, doc: UilFileAlt, sheet: UilTable,
-  slides: UilPresentation, text: UilFileBlank, code: UilBracketsCurly, archive: UilArchiveAlt, other: UilFile,
-  graph: UilFileGraph, landscape: UilFileLandscapeAlt,
+  dots: line.menu2,
+  star: line.star,
+  starSolid: line.starFilled,
+  share: line.conference,
+  userPlus: line.addUserMale,
+  download: line.download,
+  eye: line.visible,
+  move: line.openedFolder,
+  copy: line.copy,
+  link: line.link,
+  info: line.info,
+  edit: line.edit,
+  trash: line.trash,
+  restore: line.undo,
+  upload: line.uploadToCloud,
+  folderPlus: line.addFolder,
+  folderUp: line.upload,
+  plus: line.plusMath,
+  close: line.multiply,
+  check: line.checkmark,
+  warning: line.error,
+  search: line.search,
+  sort: line.genericSorting,
+  zoomIn: line.zoomIn,
+  zoomOut: line.zoomOut,
+  external: line.externalLink,
+  globe: line.globe,
+  lock: line.lock,
+  grid: line.grid2,
+  list: line.list,
+  home: line.home,
+  clock: line.timeMachine,
+  chevronRight: line.forward,
+  chevronLeft: line.back,
+  chevronDown: line.expandArrow,
+  folder: line.folderInvoices,
+  pdf: line.pdf,
+  image: line.image,
+  video: line.videoFile,
+  audio: line.musicalNotes,
+  doc: line.document,
+  sheet: line.xls,
+  slides: line.presentation,
+  text: line.txt,
+  code: line.code,
+  archive: line.zip,
+  other: line.file,
+  graph: line.statistics,
+  landscape: line.image,
 };
 
-/** An IconScout icon sized by its class (CSS width/height win over the SVG's own size). */
+/** An icon sized by its class. */
 export const Ico: React.FC<{ i: IconComp; className?: string }> = ({ i: Icon, className = 'h-4 w-4' }) => (
-  <Icon className={`shrink-0 ${className}`} aria-hidden="true" focusable="false" />
+  <Icon className={`shrink-0 ${className}`} />
 );

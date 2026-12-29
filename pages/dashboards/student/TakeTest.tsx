@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { ATLAS_LOGO } from '../../../components/brand';
 import ThemeToggle from '../../../components/ui/ThemeToggle';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../../../services/api';
@@ -118,7 +119,7 @@ const ICONS = {
   eraser: 'M9.75 9.75l4.5 4.5m0-4.5l-4.5 4.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
 };
 
-const BRAND_LOGO = 'https://i.postimg.cc/xdCpx0Kj/Logo-new-(1).png';
+const BRAND_LOGO = ATLAS_LOGO;
 
 // ---------------------------------------------------------------------------
 // Shared shells (module level so React keeps their identity across renders —

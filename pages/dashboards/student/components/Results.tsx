@@ -7,7 +7,7 @@ import { useAuth } from '../../../../contexts/AuthContext';
 import { useStudentResults } from '../../../../hooks/useStudentResults';
 import { useChartColors } from '../../../../hooks/useChartColors';
 import { tooltipStyle, tooltipItem, tooltipLabel } from '../../../../components/analytics/AnalyticsUI';
-import { XIcon, InformationCircleIcon, ChartBarIcon, SparklesIcon, CheckCircleIcon, TrophyIcon, ShieldCheckIcon } from '../../../../components/icons';
+import { XIcon, InformationCircleIcon, ChartBarIcon, SparklesIcon, CheckCircleIcon, TrophyIcon, ShieldCheckIcon } from '../../../../components/icons8Line';
 import ModalPortal from '../../../../components/ModalPortal';
 import { replacePlaceholdersWithImages } from '../../../../utils/imagePlaceholder';
 import { markersToHtml, RichMathText } from '../../../../utils/renderMath';

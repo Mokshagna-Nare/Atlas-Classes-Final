@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import MathText from './MathText';
 import { Checkbox, Label, TextArea } from './ui';
+import { ICONS, Svg } from '../../../../../components/ui/admin';
 import MathEditor from '../../../../../components/math/MathEditor';
 
 // Review step before generated questions go into the question bank: every question is shown in
@@ -41,15 +42,7 @@ const actionBtn =
 const fieldClass =
   'w-full px-3.5 py-2.5 bg-gray-900 border border-gray-700 rounded-xl text-sm text-white focus:border-green-500 outline-none transition-colors';
 
-const Icon: React.FC<{ d: string; className?: string }> = ({ d, className = 'h-4 w-4' }) => (
-  <svg className={className} fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" aria-hidden="true">
-    <path strokeLinecap="round" strokeLinejoin="round" d={d} />
-  </svg>
-);
-const EDIT = 'M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125';
-const TRASH = 'M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0';
-const CHECK = 'M4.5 12.75l6 6 9-13.5';
-const WARN = 'M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z';
+const { edit: EDIT, trash: TRASH, check: CHECK, warning: WARN } = ICONS;
 
 // ---------- Editor ----------
 
@@ -127,7 +120,7 @@ const RowEditor: React.FC<{ row: BankRow; onSave: (row: BankRow) => void; onCanc
         <div className="flex items-center gap-3">
           <img src={draft.imageUrl} alt="Question figure" className="h-16 rounded-lg bg-white p-1" />
           <button type="button" onClick={() => set('imageUrl', null)} className={`${actionBtn} text-rose-300 ring-rose-400/30 hover:bg-rose-500/10`}>
-            <Icon d={TRASH} /> Remove figure
+            <Svg d={TRASH} /> Remove figure
           </button>
         </div>
       )}
@@ -142,7 +135,7 @@ const RowEditor: React.FC<{ row: BankRow; onSave: (row: BankRow) => void; onCanc
         <button type="button" onClick={onCancel} className={`${actionBtn} text-gray-300 ring-white/10 hover:bg-white/[0.06] light:ring-gray-700 light:hover:bg-gray-800`}>Cancel</button>
         <button type="button" onClick={save} disabled={!!problem}
           className={`${actionBtn} bg-green-600 text-on-accent ring-green-500 hover:bg-green-500`}>
-          <Icon d={CHECK} /> Save changes
+          <Svg d={CHECK} /> Save changes
         </button>
       </div>
     </div>
@@ -171,7 +164,7 @@ const RowPreview: React.FC<{ row: BankRow }> = ({ row }) => {
             <div key={i} className={`flex items-start gap-3 rounded-xl p-3 ring-1 ring-inset ${correct === i ? 'bg-emerald-500/10 ring-emerald-400/40' : 'bg-black/20 ring-white/[0.06] light:bg-gray-950 light:ring-gray-700'}`}>
               <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-xs font-black ${correct === i ? 'bg-emerald-400 text-gray-950' : 'bg-white/[0.06] text-gray-400 light:bg-paper light:ring-1 light:ring-gray-700'}`}>{LETTERS[i]}</span>
               <div className="min-w-0 flex-1 text-sm text-gray-200"><MathText text={opt} /></div>
-              {correct === i && <Icon d={CHECK} className="h-4 w-4 shrink-0 text-emerald-300" />}
+              {correct === i && <Svg d={CHECK} className="h-4 w-4 shrink-0 text-emerald-300" />}
             </div>
           ))}
         </div>
@@ -183,12 +176,12 @@ const RowPreview: React.FC<{ row: BankRow }> = ({ row }) => {
 
       {!row.answer && (
         <p className="mt-3 flex items-center gap-2 rounded-xl bg-amber-400/[0.08] px-3 py-2 text-xs font-semibold text-amber-300 ring-1 ring-inset ring-amber-400/25">
-          <Icon d={WARN} /> No correct answer — edit it, or it will be added as flagged.
+          <Svg d={WARN} /> No correct answer — edit it, or it will be added as flagged.
         </p>
       )}
       {row.review_notes && (
         <p className="mt-3 flex items-start gap-2 rounded-xl bg-amber-400/[0.08] px-3 py-2 text-xs text-amber-200 ring-1 ring-inset ring-amber-400/25">
-          <Icon d={WARN} className="mt-px h-4 w-4 shrink-0 text-amber-300" /> <span><b>Review note:</b> {row.review_notes}</span>
+          <Svg d={WARN} className="mt-px h-4 w-4 shrink-0 text-amber-300" /> <span><b>Review note:</b> {row.review_notes}</span>
         </p>
       )}
       {row.explanation && (
@@ -266,11 +259,11 @@ const BankReviewList: React.FC<{
                 <div className="flex flex-wrap items-center justify-end gap-2 border-t border-white/[0.06] px-4 py-3 sm:px-5 light:border-gray-700">
                   <button type="button" disabled={disabled} onClick={() => setEditing(index)}
                     className={`${actionBtn} bg-emerald-400/10 text-emerald-300 ring-emerald-400/30 hover:bg-emerald-400/20 light:bg-brand-pale light:text-brand-deep light:ring-brand-line`}>
-                    <Icon d={EDIT} /> Edit
+                    <Svg d={EDIT} /> Edit
                   </button>
                   <button type="button" disabled={disabled} onClick={() => remove(index)} title="Leave this question out of the upload"
                     className={`${actionBtn} text-rose-300 ring-rose-400/30 hover:bg-rose-500/10`}>
-                    <Icon d={TRASH} /> Delete
+                    <Svg d={TRASH} /> Delete
                   </button>
                 </div>
               </>

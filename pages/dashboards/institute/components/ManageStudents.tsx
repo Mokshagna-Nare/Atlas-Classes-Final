@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { PeopleTile } from '../../../../components/icons8';
 import { useData } from '../../../../contexts/DataContext';
 import { useAuth } from '../../../../contexts/AuthContext';
 import { useInstituteAnalytics } from '../../../../hooks/useInstituteAnalytics';
@@ -18,7 +19,7 @@ const ManageStudents: React.FC = () => {
   return (
     <div className="space-y-6 text-white">
       <PageHeader
-        eyebrow="Students"
+        icon={PeopleTile}
         title="Student management"
         subtitle={instituteClasses.length
           ? 'Every student, their class and how they are doing. Click a student for their full test history.'

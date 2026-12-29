@@ -1,16 +1,9 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { BooksTile } from '../../../../components/icons8';
 import { useData } from '../../../../contexts/DataContext';
 import { MCQ } from '../../../../types';
 import { getCorrectOptionIndex } from '../../../../utils/mcqAnswer';
-import {
-  FlagIcon,
-  PencilSquareIcon,
-  TrashIcon,
-  FunnelIcon,
-  InformationCircleIcon,
-  PhotoIcon,
-  MagnifyingGlassIcon
-} from '../../../../components/icons';
+import { FlagIcon, PencilSquareIcon, TrashIcon, FunnelIcon, InformationCircleIcon, PhotoIcon, MagnifyingGlassIcon } from '../../../../components/icons8Line';
 import { getQuestionImages, getOptionImages, McqImageList } from '../../../../utils/mcqContent';
 import ModalPortal from '../../../../components/ModalPortal';
 import MultiSelectDropdown, { FilterOption } from '../../../../components/ui/MultiSelectDropdown';
@@ -635,12 +628,12 @@ const QuestionBank: React.FC<QuestionBankProps> = ({ onEdit }) => {
         <div className="pointer-events-none absolute -top-24 -left-16 h-56 w-56 rounded-full bg-emerald-500/10 blur-3xl" aria-hidden="true" />
 
         <div className="relative flex flex-col xl:flex-row xl:items-center gap-5 p-5 sm:p-6">
-          <div className="shrink-0 xl:pr-2">
-            <h2 className="text-3xl font-extrabold tracking-tight">Question Bank</h2>
-            <p className="mt-1.5 flex items-center gap-2 whitespace-nowrap text-sm text-gray-400">
-              <InformationCircleIcon className="h-4 w-4 shrink-0" />
-              Manage and review your MCQ repository
-            </p>
+          <div className="flex shrink-0 items-center gap-4 xl:pr-2">
+            <BooksTile className="hidden h-14 w-14 shrink-0 sm:inline-flex" />
+            <div>
+              <h2 className="text-2xl font-black tracking-tight sm:text-3xl">Question Bank</h2>
+              <p className="mt-1 text-sm text-gray-400">Manage and review your MCQ repository</p>
+            </div>
           </div>
 
           <div className="flex-1 grid grid-cols-2 sm:grid-cols-5 gap-3">

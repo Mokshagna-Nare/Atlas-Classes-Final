@@ -1,7 +1,9 @@
 import React from 'react';
+import { PageHeader } from '../../../../components/ui/admin';
+import { PapersTile } from '../../../../components/icons8';
 import { useData } from '../../../../contexts/DataContext';
 import { useAuth } from '../../../../contexts/AuthContext';
-import { DocumentDuplicateIcon, InformationCircleIcon } from '../../../../components/icons';
+import { DocumentDuplicateIcon, InformationCircleIcon } from '../../../../components/icons8Line';
 
 // Paper files were never persisted (only a file name was kept, and the live `tests` table
 // has no column for it), so this lists what exists and says plainly what doesn't yet.
@@ -12,10 +14,7 @@ const QuestionPapers: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-3xl font-extrabold text-white">Question Papers</h2>
-        <p className="text-sm text-gray-500 mt-1">Paper files attached to your institute's tests.</p>
-      </div>
+      <PageHeader icon={PapersTile} title="Question Papers" subtitle="Paper files attached to your institute's tests." />
 
       <div className="flex items-start gap-3 p-4 rounded-2xl bg-sky-500/[0.06] border border-sky-500/20">
         <InformationCircleIcon className="h-5 w-5 text-sky-400 shrink-0 mt-0.5" />

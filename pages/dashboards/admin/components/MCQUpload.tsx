@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { QuestionAnswerTile } from '../../../../components/icons8';
 import MathEditor from '../../../../components/math/MathEditor';
 import { useOngoingTask } from '../../../../contexts/BackgroundTasks';
 import { useData } from '../../../../contexts/DataContext';
@@ -471,7 +472,8 @@ const MCQUpload: React.FC<MCQUploadProps> = ({ editingMcq, onFinished }) => {
       )}
 
       <PageHeader
-        eyebrow={editingMcq ? 'Question Bank' : 'Content'}
+        icon={QuestionAnswerTile}
+        eyebrow={editingMcq ? 'Question Bank' : undefined}
         title={editingMcq ? 'Edit question' : uploadMode === 'bulk' ? 'Bulk upload' : 'Add a question'}
         subtitle={
           editingMcq

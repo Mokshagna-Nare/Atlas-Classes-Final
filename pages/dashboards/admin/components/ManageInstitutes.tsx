@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { InstituteTile } from '../../../../components/icons8';
 import { useData } from '../../../../contexts/DataContext';
 import { Institute } from '../../../../types';
 import { supabase } from '../../../../services/supabase';
@@ -159,7 +160,7 @@ const ManageInstitutes: React.FC = () => {
   return (
     <div className="space-y-6 text-white">
       <PageHeader
-        eyebrow="Network"
+        icon={InstituteTile}
         title="Partner institutes"
         subtitle="Schools on Atlas Classes, their logins and how their students are doing."
         aside={

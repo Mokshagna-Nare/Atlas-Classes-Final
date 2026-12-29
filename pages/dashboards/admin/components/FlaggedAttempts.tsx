@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
+import { PageHeader } from '../../../../components/ui/admin';
+import { WarningShieldTile } from '../../../../components/icons8';
 import { supabase } from '../../../../services/supabase';
-import { ShieldCheckIcon, InformationCircleIcon, TrashIcon, CheckCircleIcon } from '../../../../components/icons';
+import { ShieldCheckIcon, InformationCircleIcon, TrashIcon, CheckCircleIcon } from '../../../../components/icons8Line';
 
 interface FlaggedAttempt {
     id: string;
@@ -51,15 +53,7 @@ const FlaggedAttempts: React.FC = () => {
 
     return (
         <div className="space-y-6 text-white">
-            <div>
-                <h2 className="text-3xl font-extrabold mb-1 flex items-center gap-3">
-                    <ShieldCheckIcon className="h-7 w-7 text-amber-400" /> Flagged Attempts
-                </h2>
-                <p className="text-sm text-gray-400 flex items-center gap-2">
-                    <InformationCircleIcon className="h-4 w-4" />
-                    Attempts auto-flagged by proctoring (3+ tab switches or fullscreen exits). Review and clear, or delete to allow a retake.
-                </p>
-            </div>
+            <PageHeader icon={WarningShieldTile} title="Flagged Attempts" subtitle="Attempts auto-flagged by proctoring (3+ tab switches or fullscreen exits). Review and clear, or delete to allow a retake." />
 
             <div className="bg-gray-900/40 border border-gray-800 rounded-3xl overflow-hidden shadow-2xl">
                 <table className="w-full text-left">

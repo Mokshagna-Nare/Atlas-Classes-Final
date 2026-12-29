@@ -1,10 +1,12 @@
 
 import React, { useState } from 'react';
+import { PageHeader } from '../../../../components/ui/admin';
+import { UploadTile } from '../../../../components/icons8';
 import { convertHtmlToTest } from '../../../../services/geminiService';
 import { supabase } from '../../../../services/supabase';
 import { Question } from '../../../../types';
 import { markersToHtml, RichMathText } from '../../../../utils/renderMath';
-import { SparklesIcon, DocumentTextIcon, ArrowRightIcon, CodeBracketIcon } from '../../../../components/icons';
+import { SparklesIcon, DocumentTextIcon, ArrowRightIcon, CodeBracketIcon } from '../../../../components/icons8Line';
 
 import { useOngoingTask } from '../../../../contexts/BackgroundTasks';
 
@@ -144,12 +146,7 @@ const AIPaperGenerator: React.FC = () => {
 
     return (
         <div>
-            <div className="flex justify-between items-center mb-6">
-                 <div>
-                    <h2 className="text-2xl font-bold text-atlas-primary">HTML Exam Converter</h2>
-                    <p className="text-gray-400 text-sm mt-1">Convert HTML document code into interactive tests.</p>
-                 </div>
-            </div>
+            <div className="mb-6"><PageHeader icon={UploadTile} title="HTML Exam Converter" subtitle="Convert HTML document code into interactive tests." /></div>
 
             <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
                 {/* Input Panel */}

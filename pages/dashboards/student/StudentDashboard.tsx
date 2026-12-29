@@ -1,7 +1,8 @@
 import React, { useCallback, useState } from 'react';
+import { ATLAS_LOGO } from '../../../components/brand';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { Squares2X2Icon, ClipboardCheckIcon, DocumentTextIcon, ChartPieIcon, CreditCardIcon } from '../../../components/icons';
+import { HomeTile, ChecklistTile, CertificateTile, ChartTile, CardsTile } from '../../../components/icons8';
 import DashboardShell, { ShellNavGroup } from '../../../components/shell/DashboardShell';
 import Tests from './components/Tests';
 import Results from './components/Results';
@@ -14,16 +15,17 @@ export type DashboardView = 'profile' | 'tests' | 'results' | 'analytics' | 'fee
 const NAV: ShellNavGroup<DashboardView>[] = [
   {
     heading: 'Learning',
+    tone: 'emerald',
     items: [
-      { view: 'profile', label: 'Overview', subtitle: 'Your progress at a glance', icon: Squares2X2Icon },
-      { view: 'tests', label: 'My Tests', subtitle: 'Tests assigned to your class', icon: ClipboardCheckIcon },
-      { view: 'results', label: 'Results', subtitle: 'Every attempt, reviewed question by question', icon: DocumentTextIcon },
-      { view: 'analytics', label: 'Analytics', subtitle: 'Overall, test-wise, and date-range insights', icon: ChartPieIcon },
+      { view: 'profile', label: 'Overview', subtitle: 'Your progress at a glance', icon: HomeTile },
+      { view: 'tests', label: 'My Tests', subtitle: 'Tests assigned to your class', icon: ChecklistTile },
+      { view: 'results', label: 'Results', subtitle: 'Every attempt, reviewed question by question', icon: CertificateTile },
+      { view: 'analytics', label: 'Analytics', subtitle: 'Overall, test-wise, and date-range insights', icon: ChartTile },
     ],
   },
   {
     heading: 'Account',
-    items: [{ view: 'fees', label: 'Fees', subtitle: 'Your fee schedule and payment history', icon: CreditCardIcon }],
+    items: [{ view: 'fees', label: 'Fees', subtitle: 'Your fee schedule and payment history', icon: CardsTile }],
   },
 ];
 
@@ -52,7 +54,7 @@ const StudentDashboard: React.FC = () => {
   return (
     <DashboardShell<DashboardView>
       portalLabel="Student Portal"
-      brand={<img src="https://i.postimg.cc/xdCpx0Kj/Logo-new-(1).png" alt="Atlas Classes" className="h-14 w-auto object-contain" />}
+      brand={<img src={ATLAS_LOGO} alt="Atlas Classes" className="h-14 w-auto object-contain" />}
       groups={NAV}
       activeView={activeView}
       onNavigate={goTo}

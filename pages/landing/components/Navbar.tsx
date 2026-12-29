@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { ATLAS_LOGO } from '../../../components/brand';
 import ThemeToggle from '../../../components/ui/ThemeToggle';
 import { Link } from 'react-router-dom';
 import { NAV_LINKS } from '../../../constants';
@@ -266,7 +267,7 @@ const Navbar: React.FC<NavbarProps> = ({ activeSection, scrollToSection }) => {
                 {/* Logo */}
                 <button type="button" aria-label="Atlas Classes — back to top" className={`z-50 flex flex-shrink-0 items-center justify-self-start rounded-lg transition-transform duration-300 ease-premium hover:scale-105 ${focusRing}`} onClick={() => handleNavClick('home')}>
                     <img 
-                        src="https://i.postimg.cc/xdCpx0Kj/Logo-new-(1).png" 
+                        src={ATLAS_LOGO} 
                         alt="Atlas Classes" 
                         className={`w-auto object-contain drop-shadow-[0_0_10px_rgba(16,185,129,0.2)] transition-[height] duration-500 ease-premium ${compact ? 'h-9 sm:h-10 lg:h-11' : 'h-10 sm:h-12 lg:h-[62px]'}`}
                     />

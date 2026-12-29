@@ -1,5 +1,6 @@
 
 import React, { useState } from 'react';
+import { ATLAS_LOGO } from '../../components/brand';
 import { Link } from 'react-router-dom';
 import { ArrowLeftIcon, ChevronDownIcon } from '../../components/icons';
 import { buttonPrimary, buttonSecondary, cardHover, cardStatic, fieldInput, focusRing } from '../landing/ui';
@@ -223,7 +224,7 @@ const CareersPage: React.FC = () => {
                 <div className="container mx-auto px-4 sm:px-6 py-3 flex justify-between items-center gap-4">
                     <Link to="/" className={`flex items-center rounded-lg ${focusRing}`} aria-label="Atlas Classes home">
                         <img 
-                            src="https://i.postimg.cc/xdCpx0Kj/Logo-new-(1).png" 
+                            src={ATLAS_LOGO} 
                             alt="Atlas Classes" 
                             className="h-11 sm:h-14 w-auto object-contain" 
                         />

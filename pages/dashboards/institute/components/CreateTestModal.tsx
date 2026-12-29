@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useData } from '../../../../contexts/DataContext';
 import { useAuth } from '../../../../contexts/AuthContext';
-import { XIcon, ClipboardCheckIcon } from '../../../../components/icons';
+import { XIcon, ClipboardCheckIcon } from '../../../../components/icons8Line';
 import ModalPortal from '../../../../components/ModalPortal';
 import { Test } from '../../../../types';
 

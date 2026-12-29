@@ -1,32 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { PageHeader } from '../../../../components/ui/admin';
+import { ChecklistTile } from '../../../../components/icons8';
 import { supabase } from '../../../../services/supabase';
-import { InformationCircleIcon, TrashIcon } from '../../../../components/icons';
+import { InformationCircleIcon, TrashIcon, ChartBarIcon, DownloadIcon, LinkIcon, XIcon } from '../../../../components/icons8Line';
 import ModalPortal from '../../../../components/ModalPortal';
-
-// Icons
-const CopyLinkIcon = ({ className }: { className?: string }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className={className}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
-  </svg>
-);
-
-const ChartBarIcon = ({ className }: { className?: string }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className={className}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25C7 12 7.5 12.504 7.5 13.125v6.75C7.5 20.496 7 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
-  </svg>
-);
-
-const CloseIcon = ({ className }: { className?: string }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className={className}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-  </svg>
-);
-
-const DownloadIcon = ({ className }: { className?: string }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className={className}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
-  </svg>
-);
 
 const ManageTests: React.FC = () => {
   const [tests, setTests] = useState<any[]>([]);
@@ -162,13 +139,7 @@ const ManageTests: React.FC = () => {
 
   return (
     <div className="space-y-6 text-white relative">
-      <div>
-        <h2 className="text-3xl font-extrabold mb-1">Manage Online Tests</h2>
-        <p className="text-sm text-gray-400 flex items-center gap-2">
-          <InformationCircleIcon className="h-4 w-4" /> 
-          View all tests, manage statuses, and review student attempt results.
-        </p>
-      </div>
+      <PageHeader icon={ChecklistTile} title="Manage Online Tests" subtitle="View all tests, manage statuses, and review student attempt results." />
 
       {loadError && (
         <div className="flex flex-col gap-3 rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm font-semibold text-rose-200 sm:flex-row sm:items-center sm:justify-between">
@@ -236,7 +207,7 @@ const ManageTests: React.FC = () => {
                       <div className="flex items-center justify-end gap-2">
                         {/* Copy Link Button */}
                         <button onClick={() => copyTestLink(test.id)} className={`p-2 rounded-lg transition-colors flex items-center gap-1 ${isCopied ? 'text-green-400 bg-green-500/10' : 'text-blue-400 hover:text-white hover:bg-blue-500/20'}`} title="Copy Public Link">
-                          <CopyLinkIcon className="h-5 w-5" />
+                          <LinkIcon className="h-5 w-5" />
                           {isCopied && <span className="text-[10px] font-bold uppercase pr-1">Copied</span>}
                         </button>
                         
@@ -281,7 +252,7 @@ const ManageTests: React.FC = () => {
                   <DownloadIcon className="h-4 w-4" /> Download CSV
                 </button>
                 <button onClick={() => setViewingResults(null)} className="p-2 bg-gray-800 hover:bg-red-500/20 hover:text-red-400 rounded-xl transition">
-                  <CloseIcon className="h-6 w-6" />
+                  <XIcon className="h-6 w-6" />
                 </button>
               </div>
             </div>
