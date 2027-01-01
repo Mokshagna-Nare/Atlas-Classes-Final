@@ -47,6 +47,7 @@ export const ICONS = {
   chart: 'symbol:chart',
   skill: 'symbol:skill',
   stack: 'symbol:stack',
+  layers: 'symbol:layers',
   link: 'symbol:link',
   user: 'symbol:user',
   users: 'symbol:users',
@@ -106,6 +107,7 @@ const SYMBOLS: Record<string, G.IconComponent> = {
   [ICONS.chart]: G.ChartBarIcon,
   [ICONS.skill]: G.PuzzlePieceIcon,
   [ICONS.stack]: G.CircleStackIcon,
+  [ICONS.layers]: G.Square3Stack3DIcon,
   [ICONS.link]: G.LinkIcon,
   [ICONS.user]: G.UserIcon,
   [ICONS.users]: G.UsersIcon,
@@ -174,9 +176,11 @@ export const Card: React.FC<{
   banded?: boolean;
   /** With `banded`: the hint goes under the title instead. */
   hintBelow?: boolean;
+  /** With `banded` and `step`: a filled step number and a larger title, for the main steps of a page. */
+  prominent?: boolean;
   className?: string;
   bodyClassName?: string;
-}> = ({ step, icon, title, subtitle, aside, children, raised, banded, hintBelow, className = '', bodyClassName = 'p-5 sm:p-6' }) => (
+}> = ({ step, icon, title, subtitle, aside, children, raised, banded, hintBelow, prominent, className = '', bodyClassName = 'p-5 sm:p-6' }) => (
   <section
     className={`relative rounded-2xl bg-gradient-to-b from-gray-900/80 to-gray-900/50 ring-1 ring-inset ring-white/[0.07] shadow-[0_20px_50px_-24px_rgb(var(--shadow-rgb)/calc(0.9*var(--shadow-k))),inset_0_1px_0_rgba(255,255,255,0.04)] light:rounded-[1.25rem] light:from-paper light:to-paper light:ring-gray-700 light:shadow-[0_1px_2px_rgba(16,24,40,0.04),0_12px_32px_-12px_rgba(16,24,40,0.10)] ${raised ? 'z-10' : ''} ${className}`}
   >
@@ -184,13 +188,15 @@ export const Card: React.FC<{
       ? 'gap-x-6 gap-y-1.5 rounded-t-2xl border-emerald-400/15 bg-gradient-to-r from-emerald-400/[0.16] via-emerald-400/[0.08] to-emerald-400/[0.03] py-3 shadow-[inset_0_1px_0_rgba(110,231,183,0.14)] light:rounded-t-[1.25rem] light:border-brand-line/40 light:from-brand-pale light:via-brand-pale/60 light:to-paper light:shadow-none'
       : 'gap-3 border-white/[0.06] py-4 light:border-gray-700'}`}>
       <div className="flex items-center gap-3">
-        {step !== undefined ? (
+        {step !== undefined && prominent ? (
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-emerald-400 to-emerald-500 text-base font-black text-gray-950 shadow-[0_0_20px_-4px_rgba(16,185,129,0.8),inset_0_1px_0_rgba(255,255,255,0.35)] light:from-brand-pale light:to-brand-pale light:text-brand-deep light:shadow-none light:ring-[1.5px] light:ring-inset light:ring-atlas-primary/70">{step}</span>
+        ) : step !== undefined ? (
           <span className={`flex h-8 w-8 shrink-0 items-center justify-center bg-emerald-400/10 text-sm font-black text-emerald-300 ring-inset light:text-brand-deep light:ring-brand-line ${banded ? 'rounded-full ring-[1.5px] ring-emerald-400/70 shadow-[0_0_16px_-4px_rgba(16,185,129,0.7)] light:bg-paper light:shadow-none' : 'rounded-xl ring-1 ring-emerald-400/30 light:bg-brand-pale'}`}>{step}</span>
         ) : icon ? (
           <IconTile icon={icon} className="h-8 w-8" />
         ) : null}
         <div>
-          <h3 className="text-lg font-bold tracking-tight">{title}</h3>
+          <h3 className={`${prominent ? 'text-xl' : 'text-lg'} font-bold tracking-tight`}>{title}</h3>
           {subtitle && (!banded || hintBelow) && <p className={`text-xs ${banded ? 'mt-0.5 text-gray-400' : 'text-gray-500'}`}>{subtitle}</p>}
         </div>
       </div>

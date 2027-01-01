@@ -530,6 +530,11 @@ button:focus-visible > span > .nav-tile { filter: none; }
   body:has(main .animate-view-in:not([hidden]) .form-action-bar:not(.hidden *)) .quick-add-button { bottom: 7.25rem; }
   body:has(main .animate-view-in:not([hidden]) .form-action-bar:not(.hidden *)) .quick-add-panel { bottom: 11.5rem; max-height: calc(100% - 12.5rem); }
 }
+/* A main button that scrolls with its page: lift the Task button only while the two would touch. */
+@media (max-width: 1699px) {
+  body:has([data-beside-task-button]) .quick-add-button { bottom: 8.5rem; }
+  body:has([data-beside-task-button]) .quick-add-panel { bottom: 12.75rem; max-height: calc(100% - 13.75rem); }
+}
 @media (max-width: 639px) {
   body:has(main .animate-view-in:not([hidden]) .form-action-bar:not(.hidden *)) .quick-add-button { bottom: 9rem; }
 }

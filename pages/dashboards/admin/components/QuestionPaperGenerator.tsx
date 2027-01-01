@@ -119,11 +119,14 @@ const LEVELS = [
   { key: 'hard', label: 'Hard', text: 'text-rose-300', bar: 'bg-rose-400', accent: 'accent-rose-500' },
 ] as const;
 type Track = 'track1' | 'track2';
+/** Sentence-style labels for the exam details form. */
+const plainLabels = '[&>div>span]:!text-[13px] [&>div>span]:!font-semibold [&>div>span]:!normal-case [&>div>span]:!tracking-normal [&>div>span]:!text-gray-200';
 const countCls = `${inputCls} !w-20 !px-2 text-center text-base font-bold tabular-nums`;
 
 const QuestionPaperGenerator: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabView>('generator');
   useEffect(() => { setMessage(null); }, [activeTab]);
+  const saveDraftRef = useRef<HTMLButtonElement>(null);
 
   // --- FLOW STATES ---
   const [creationStep, setCreationStep] = useState<1 | 2>(1);
@@ -882,16 +885,37 @@ const QuestionPaperGenerator: React.FC = () => {
     );
   };
 
+  // The floating Task button sits in the bottom 80px of the screen. While Save Draft is in that
+  // strip it is marked, and styles.css lifts the Task button so it never covers it.
+  useEffect(() => {
+    const save = saveDraftRef.current;
+    if (!save) return;
+    let observer: IntersectionObserver | undefined;
+    const watch = () => {
+      observer?.disconnect();
+      observer = new IntersectionObserver(([entry]) => save.toggleAttribute('data-beside-task-button', entry.isIntersecting), {
+        rootMargin: `-${Math.max(0, window.innerHeight - 80)}px 0px 0px 0px`,
+      });
+      observer.observe(save);
+    };
+    watch();
+    window.addEventListener('resize', watch);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', watch);
+    };
+  }, [creationStep, activeTab]);
+
   return (
     <div className="text-white relative min-h-screen">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-8 reveal-on-scroll">
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 mb-8 reveal-on-scroll">
         <PageHeader icon={PrinterTile} title="Question Paper" subtitle="Generate tailored question papers or manage history." />
 
-        <div className="bg-gray-900/60 backdrop-blur-xl p-1.5 rounded-2xl border border-gray-800/80 shadow-inner flex items-center gap-1 w-full md:w-auto overflow-hidden">
-          <button onClick={() => setActiveTab('generator')} className={`flex-1 md:w-48 py-2.5 px-4 rounded-xl text-sm font-bold transition-all duration-300 relative ${activeTab === 'generator' ? 'text-white bg-gray-800 shadow-md border border-gray-700/50' : 'text-gray-500 hover:text-gray-300 hover:bg-gray-800/50 border border-transparent'}`}>
+        <div className="bg-gray-900/60 backdrop-blur-xl p-1.5 rounded-2xl border border-gray-800/80 shadow-inner flex items-center gap-1 w-full lg:w-auto overflow-hidden">
+          <button onClick={() => setActiveTab('generator')} className={`flex-1 lg:w-48 py-2.5 px-4 rounded-xl text-sm font-bold transition-all duration-300 relative ${activeTab === 'generator' ? 'text-white bg-gray-800 shadow-md border border-gray-700/50' : 'text-gray-500 hover:text-gray-300 hover:bg-gray-800/50 border border-transparent'}`}>
             <span className="relative z-10 flex items-center justify-center gap-2"><PlusIcon className="w-4 h-4" /> Generator</span>
           </button>
-          <button onClick={() => setActiveTab('history')} className={`flex-1 md:w-48 py-2.5 px-4 rounded-xl text-sm font-bold transition-all duration-300 relative ${activeTab === 'history' ? 'text-white bg-gray-800 shadow-md border border-gray-700/50' : 'text-gray-500 hover:text-gray-300 hover:bg-gray-800/50 border border-transparent'}`}>
+          <button onClick={() => setActiveTab('history')} className={`flex-1 lg:w-48 py-2.5 px-4 rounded-xl text-sm font-bold transition-all duration-300 relative ${activeTab === 'history' ? 'text-white bg-gray-800 shadow-md border border-gray-700/50' : 'text-gray-500 hover:text-gray-300 hover:bg-gray-800/50 border border-transparent'}`}>
             <span className="relative z-10 flex items-center justify-center gap-2"><ClockIcon className="w-4 h-4" /> Database</span>
           </button>
         </div>
@@ -904,12 +928,12 @@ const QuestionPaperGenerator: React.FC = () => {
             {/* ================================= STEP 1: SETUP ================================= */}
             {creationStep === 1 && (
               <div className="space-y-5">
-                <Card banded hintBelow step={1} title="Exam Draft Details" subtitle="Configure the blueprint and rules. You can save this draft and resume adding questions later.">
-                  <div className="grid grid-cols-1 gap-x-5 gap-y-4 md:grid-cols-4">
-                    <Field label="Exam name" required className="md:col-span-2">
+                <Card banded hintBelow prominent step={1} title="Exam Draft Details" subtitle="Configure the blueprint and rules. You can save this draft and resume adding questions later.">
+                  <div className={`grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2 xl:grid-cols-4 ${plainLabels}`}>
+                    <Field label="Exam name" required className="xl:col-span-2">
                       <input type="text" aria-label="Exam name" placeholder="e.g., Mid-Term Assessment" value={examName} onChange={e => setExamName(e.target.value)} className={inputCls} />
                     </Field>
-                    <Field label="Exam date" required className="md:col-span-2">
+                    <Field label="Exam date" required className="xl:col-span-2">
                       <input type="date" aria-label="Exam date" value={examDate} onChange={e => setExamDate(e.target.value)} className={`${inputCls} cursor-pointer [color-scheme:dark] light:[color-scheme:light]`} />
                     </Field>
                     <Field label="Grade" required>
@@ -930,6 +954,7 @@ const QuestionPaperGenerator: React.FC = () => {
                 <Card
                   banded
                   hintBelow
+                  prominent
                   step={2}
                   title="Subject Breakdown"
                   subtitle="Allocate questions per subject based on your pattern."
@@ -939,9 +964,9 @@ const QuestionPaperGenerator: React.FC = () => {
                     </div>
                   }
                 >
-                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
+                  <div className="grid grid-cols-1 gap-3 md:gap-4 lg:grid-cols-2">
                     {Object.keys(subjectConfig).length === 0 ? (
-                      <p className="rounded-xl border border-dashed border-white/15 px-4 py-6 text-center text-sm text-gray-400 md:col-span-2 light:border-gray-600">{assessmentType === 'Test' ? 'Choose an exam pattern to set up the subjects.' : 'Select an assessment type to configure subjects.'}</p>
+                      <p className="rounded-xl border border-dashed border-white/15 px-4 py-6 text-center text-sm text-gray-400 lg:col-span-2 light:border-gray-600">{assessmentType === 'Test' ? 'Choose an exam pattern to set up the subjects.' : 'Select an assessment type to configure subjects.'}</p>
                     ) : (
                       Object.entries(subjectConfig).map(([subj, counts]) => {
                         const tile = SUBJECT_TILES[subj.toLowerCase()];
@@ -967,19 +992,19 @@ const QuestionPaperGenerator: React.FC = () => {
                     )}
                   </div>
 
-                  <div className="mt-5 grid grid-cols-1 rounded-2xl bg-black/20 ring-1 ring-inset ring-white/[0.07] sm:grid-cols-2 light:bg-gray-950 light:ring-gray-700">
+                  <div className="mt-5 grid grid-cols-1 rounded-2xl bg-gradient-to-r from-emerald-400/[0.09] to-emerald-400/[0.03] ring-1 ring-inset ring-emerald-400/20 sm:grid-cols-2 light:from-brand-pale/70 light:to-brand-pale/30 light:ring-brand-line/60">
                     <div className="flex items-center gap-4 p-4 sm:px-6">
-                      <IconTile icon={ICONS.stack} tone="emerald" className="h-11 w-11" />
+                      <IconTile icon={ICONS.layers} tone="emerald" className="h-11 w-11" />
                       <div>
                         <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-gray-400">Total questions</p>
                         <p className="text-2xl font-bold tabular-nums text-emerald-300" aria-live="polite">{totalQuestionsNeeded}</p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-4 border-t border-white/[0.07] p-4 sm:border-l sm:border-t-0 sm:px-6 light:border-gray-700">
+                    <div className="flex items-center gap-4 border-t border-emerald-400/15 p-4 sm:border-l sm:border-t-0 sm:px-6 light:border-brand-line/60">
                       <IconTile icon={ICONS.clock} tone="amber" className="h-11 w-11" />
-                      <label className="flex flex-1 flex-wrap items-center justify-between gap-3">
-                        <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-gray-400">Duration (mins) <span className="text-rose-400">*</span></span>
-                        <input type="number" min="1" value={duration} onChange={e => setDuration(e.target.value === '' ? '' : parseInt(e.target.value, 10))} className={`${countCls} !w-24 !text-amber-300`} />
+                      <label className="block">
+                        <span className="mb-1 block text-[11px] font-bold uppercase tracking-[0.14em] text-gray-400">Duration (mins) <span className="text-rose-400">*</span></span>
+                        <input type="number" min="1" value={duration} onChange={e => setDuration(e.target.value === '' ? '' : parseInt(e.target.value, 10))} className={`${inputCls} !h-10 !w-28 !px-3 !text-2xl font-bold tabular-nums !text-amber-300`} />
                       </label>
                     </div>
                   </div>
@@ -988,7 +1013,7 @@ const QuestionPaperGenerator: React.FC = () => {
                     <div className="min-w-0 flex-1" aria-live="polite">
                       {message && <p className={`text-sm font-bold animate-fade-in ${message.type === 'error' ? 'text-red-400' : 'text-green-400'}`}>{message.text}</p>}
                     </div>
-                    <button onClick={handleCreateExamProceed} disabled={saving} className={`${blueBtn} sm:min-w-[17rem]`}>
+                    <button ref={saveDraftRef} onClick={handleCreateExamProceed} disabled={saving} className={`${blueBtn} sm:min-w-[22rem]`}>
                       {saving ? 'Creating Draft...' : 'Save Draft & Proceed'} <ArrowRightIcon className="w-4 h-4" />
                     </button>
                   </div>

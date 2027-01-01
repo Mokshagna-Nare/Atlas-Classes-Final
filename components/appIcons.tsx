@@ -108,5 +108,5 @@ export {
   LockClosedIcon as LockIcon, MagnifyingGlassIcon, MagnifyingGlassMinusIcon, MagnifyingGlassPlusIcon, MicrophoneIcon, MinusIcon,
   MusicalNoteIcon, NoSymbolIcon, PauseCircleIcon, PencilIcon, PencilSquareIcon, PhotoIcon, PlusIcon, PresentationChartBarIcon,
   PuzzlePieceIcon, QueueListIcon, ShieldCheckIcon, SignalIcon, SparklesIcon, Squares2X2Icon, StarIcon, TableCellsIcon, TagIcon,
-  RocketLaunchIcon, TrashIcon, TrophyIcon, UserGroupIcon, UserIcon, UserPlusIcon, UsersIcon, VariableIcon, XMarkIcon as XIcon,
+  RocketLaunchIcon, Square3Stack3DIcon, TrashIcon, TrophyIcon, UserGroupIcon, UserIcon, UserPlusIcon, UsersIcon, VariableIcon, XMarkIcon as XIcon,
 } from '@heroicons/react/20/solid';
