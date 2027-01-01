@@ -2,27 +2,23 @@
 import React from 'react';
 import { COURSES_DATA } from '../../../constants';
 import { Course } from '../../../types';
-import { ArrowRightIcon, AxisIllustration, CompassIllustration, NexusIllustration } from '../../../components/icons';
+import { ArrowRightIcon } from '../../../components/icons';
+import { Aurora, Emblem, EmblemName } from '../emblems';
 import { Reveal, SectionHeading, SECTION_SPACING } from '../motion';
 import { useFeatures } from '../features';
 import { buttonSecondary, cardHover, cardStatic, lightCardWash } from '../ui';
 
-const courseIcons: { [key: string]: React.FC<{ className?: string }> } = {
-    COMPASS: CompassIllustration,
-    AXIS: AxisIllustration,
-    NEXUS: NexusIllustration,
-};
+const COURSE_EMBLEMS: Record<string, EmblemName> = { COMPASS: 'compass', AXIS: 'medical', NEXUS: 'nexus' };
 
 const CourseCard: React.FC<{ course: Course; onEnquire: (title: string) => void }> = ({ course, onEnquire }) => {
-    const Icon = courseIcons[course.code ?? ''];
     return (
-    <article className={`group/card ${cardHover} ${lightCardWash} h-full p-8 sm:p-10 flex flex-col items-center text-center overflow-hidden`}>
+    <article className={`group/card ${cardHover} ${lightCardWash} h-full p-8 pt-14 sm:p-10 sm:pt-16 flex flex-col items-center text-center overflow-hidden`}>
         <div className="pointer-events-none absolute -top-24 left-1/2 h-48 w-48 -translate-x-1/2 rounded-full bg-atlas-primary/10 blur-3xl transition-all duration-700 ease-premium group-hover/card:bg-atlas-primary/20 group-hover/card:scale-125 light:inset-x-0 light:top-0 light:left-0 light:bg-transparent light:group-hover/card:bg-transparent light:h-52 light:w-auto light:translate-x-0 light:rounded-none light:blur-0 light:bg-[linear-gradient(180deg,rgba(232,247,240,1),rgba(232,247,240,0))] light:group-hover/card:scale-100 light:group-hover/card:bg-[linear-gradient(180deg,rgba(214,242,229,1),rgba(214,242,229,0))] light:hidden" aria-hidden="true" />
-        <div className={`relative p-6 bg-atlas-dark rounded-full mb-8 border border-white/10 shadow-inner transition-[border-color,box-shadow] duration-500 ease-premium group-hover/card:border-emerald-400/40 group-hover/card:shadow-[0_0_0_6px_rgba(16,185,129,0.06),0_0_40px_-6px_rgba(16,185,129,0.55)] light:border-brand-line light:bg-paper light:shadow-[0_1px_2px_rgba(16,24,40,0.05),0_12px_28px_-14px_rgba(15,122,85,0.30)] light:group-hover/card:border-[#a9dcc3] light:group-hover/card:shadow-[0_0_0_8px_rgba(15,122,85,0.06),0_16px_32px_-14px_rgba(15,122,85,0.36)]`}>
-            <span className="block transition-transform duration-700 ease-premium group-hover/card:-translate-y-1 group-hover/card:scale-110 group-hover/card:-rotate-6">
-                {Icon && <Icon className="h-24 w-24 text-atlas-primary light:text-brand-deep mb-6" />}
-            </span>
-        </div>
+        <span className="relative mb-8 inline-flex transition-transform duration-500 ease-premium group-hover/card:-translate-y-1 group-hover/card:scale-105">
+            <span aria-hidden="true" className="absolute -inset-5 rounded-[38%] border border-emerald-300/15 light:border-brand-line" />
+            <span aria-hidden="true" className="absolute -inset-10 rounded-[40%] border border-emerald-300/[0.07] light:border-brand-line/50" />
+            <Emblem name={COURSE_EMBLEMS[course.code ?? ''] ?? 'nexus'} className="h-28 w-28" />
+        </span>
         <h3 className={`relative text-xl sm:text-2xl font-bold text-white mb-4 transition-colors duration-500 group-hover/card:text-emerald-300 light:group-hover/card:text-brand-deep`}>{course.title}</h3>
         {course.code && <p className="relative -mt-2 mb-4 text-sm font-semibold tracking-wide text-emerald-300 light:text-brand-deep">{course.code}</p>}
         <p className="relative text-gray-400 mb-8 flex-grow leading-relaxed text-base sm:text-lg">{course.description}</p>
@@ -42,7 +38,8 @@ const Courses: React.FC<{ onEnquire: (programTitle: string) => void }> = ({ onEn
   const { seniorClasses } = useFeatures();
   return (
     <section className={`${SECTION_SPACING} bg-canvas relative light:bg-canvas-cool`}>
-      <div className="container mx-auto px-6">
+      <Aurora />
+      <div className="container relative mx-auto px-6">
         <SectionHeading
           eyebrow="Programmes"
           title={seniorClasses ? 'Programmes for Grades 6–12' : 'Programmes for Grades 6–10'}

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CheckCircleIcon, MinusCircleIcon, XCircleIcon } from '@heroicons/react/24/solid';
+import { Aurora, Emblem } from '../emblems';
 import { Reveal, SectionHeading, SECTION_SPACING } from '../motion';
 import { useFeatures } from '../features';
 import { buttonPrimary, buttonSecondary, cardStatic, focusRing } from '../ui';
@@ -78,12 +79,16 @@ const SampleTest: React.FC<{ onBookDemo: () => void }> = ({ onBookDemo }) => {
 
   return (
     <section className={`${SECTION_SPACING} relative bg-canvas-cool`}>
-      <div className="container mx-auto px-6">
+      <Aurora />
+      <div className="container relative mx-auto px-6">
         <SectionHeading eyebrow="Sample test" title="Try the test yourself" subtitle="Ten questions, ten minutes. No login, and nothing is saved." className="!mb-10" />
         <Reveal className="mx-auto max-w-4xl">
           <div className={`${cardStatic} overflow-hidden`}>
             {stage === 'intro' && (
               <div className="flex flex-col items-center gap-7 px-6 py-12 text-center sm:px-10 sm:py-14">
+                <div className="flex items-center gap-3 sm:gap-4">
+                  {(['physics', 'chemistry', 'biology', 'mathematics'] as const).map(name => <Emblem key={name} name={name} className="h-14 w-14 sm:h-[4.5rem] sm:w-[4.5rem]" />)}
+                </div>
                 <div>
                   <h3 className="text-2xl font-bold text-white">Atlas sample test</h3>
                   <p className="mx-auto mt-2 max-w-md leading-relaxed text-gray-400">You’ll see the timer, question palette and review options your students use. Full tests also run in full screen.</p>

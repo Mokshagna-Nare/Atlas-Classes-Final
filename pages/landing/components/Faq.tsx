@@ -1,5 +1,6 @@
 import React from 'react';
 import { ChevronDownIcon } from '@heroicons/react/24/solid';
+import { Aurora } from '../emblems';
 import { Reveal, SectionHeading, SECTION_SPACING } from '../motion';
 import { Features, useFeatures } from '../features';
 import { cardStatic, focusRing } from '../ui';
@@ -22,7 +23,8 @@ const Faq: React.FC = () => {
   const QUESTIONS = questions(useFeatures());
   return (
   <section className={`${SECTION_SPACING} relative bg-canvas light:bg-paper`}>
-    <div className="container mx-auto px-6">
+    <Aurora />
+    <div className="container relative mx-auto px-6">
       <SectionHeading eyebrow="FAQ" title="Questions schools ask us" className="!mb-10" />
       <Reveal className="mx-auto max-w-3xl space-y-3">
         {QUESTIONS.map(({ q, a }) => (

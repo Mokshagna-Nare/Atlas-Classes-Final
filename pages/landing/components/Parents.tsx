@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckIcon } from '@heroicons/react/24/solid';
+import { Aurora, Tick } from '../emblems';
 import { Reveal, SectionHeading, SECTION_SPACING } from '../motion';
 import { useFeatures } from '../features';
 
@@ -10,12 +10,13 @@ const Parents: React.FC = () => {
   const { marking } = useFeatures();
   return (
     <section className={`${SECTION_SPACING} relative bg-canvas light:bg-paper`}>
-      <div className="container mx-auto grid items-center gap-12 px-6 lg:grid-cols-2 lg:gap-20">
+      <Aurora side="right" />
+      <div className="container relative mx-auto grid items-center gap-12 px-6 lg:grid-cols-2 lg:gap-20">
         <div>
           <SectionHeading align="left" eyebrow="For parents" title="Parents know how every test went" subtitle="After a test, each parent gets a short report they can read in a minute." className="!mb-8" />
           <ul className="space-y-4">
             {['Sent on WhatsApp, or as a PDF you can share', 'Score, rank and weak topics in plain words', 'Fewer “how is my child doing?” calls to your office'].map(point => (
-              <li key={point} className="flex items-start gap-3 text-lg text-gray-300"><CheckIcon className="mt-1.5 h-5 w-5 shrink-0 text-atlas-primary" />{point}</li>
+              <li key={point} className="flex items-start gap-3 text-lg text-gray-300"><Tick className="mt-1" />{point}</li>
             ))}
           </ul>
         </div>

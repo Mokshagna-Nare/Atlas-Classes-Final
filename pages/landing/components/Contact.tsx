@@ -1,12 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { EnvelopeIcon, MapPinIcon } from '../../../components/icons';
+import { Emblem } from '../emblems';
 import { Reveal, SectionHeading, SECTION_SPACING, prefersReducedMotion } from '../motion';
 import { CONTACT_EMAIL, sendEnquiry } from '../../../services/enquiries';
 import { buttonPrimary, buttonSecondary, cardHover, cardInteractive, fieldInput } from '../ui';
 
 /** Round icon badge on the contact cards. */
-const contactIcon = 'mr-5 rounded-full bg-white/[0.05] p-3.5 text-atlas-primary shadow-inner transition-all duration-500 ease-premium group-hover/card:scale-110 group-hover/card:shadow-glow light:border light:border-brand-line light:bg-brand-pale light:text-brand-deep light:shadow-none light:group-hover/card:bg-atlas-primary light:group-hover/card:text-on-accent light:group-hover/card:shadow-[0_8px_18px_-8px_rgba(21,128,90,0.5)]';
-
 interface ContactProps {
   /** Set when a visitor clicks "Enquire" on a program card; pre-fills the message. */
   enquiry?: { message: string; at: number } | null;
@@ -153,7 +151,7 @@ const Contact: React.FC<ContactProps> = ({ enquiry }) => {
   };
 
   const contactLinks = [
-    { href: `mailto:${CONTACT_EMAIL}`, label: 'Email Us', value: CONTACT_EMAIL, Icon: EnvelopeIcon, external: false },
+    { href: `mailto:${CONTACT_EMAIL}`, label: 'Email Us', value: CONTACT_EMAIL, external: false },
   ];
 
   return (
@@ -178,16 +176,14 @@ const Contact: React.FC<ContactProps> = ({ enquiry }) => {
                 />
 
                 <div data-spotlight-group className="space-y-4">
-                    {contactLinks.map(({ href, label, value, Icon, external }, i) => (
+                    {contactLinks.map(({ href, label, value, external }, i) => (
                         <Reveal key={href} delay={i * 100}>
                             <a
                                 href={href}
                                 {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                                 className={`group/card flex items-center p-5 ${cardInteractive}`}
                             >
-                                <span className={`${contactIcon} group-hover/card:bg-atlas-primary group-hover/card:text-gray-950`}>
-                                    <Icon className="h-6 w-6" />
-                                </span>
+                                <Emblem name="mail" className="mr-5 h-16 w-16" />
                                 <span className="min-w-0">
                                     <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-gray-500 light:text-gray-400">{label}</span>
                                     <span className="block text-base sm:text-lg font-bold text-white transition-colors duration-300 group-hover/card:text-emerald-300 [overflow-wrap:anywhere]">{value}</span>
@@ -198,9 +194,7 @@ const Contact: React.FC<ContactProps> = ({ enquiry }) => {
 
                     <Reveal delay={200}>
                         <div className={`group/card flex items-center p-5 ${cardHover}`}>
-                            <span className={`${contactIcon} group-hover/card:-translate-y-0.5`}>
-                                <MapPinIcon className="h-6 w-6" />
-                            </span>
+                            <Emblem name="pin" className="mr-5 h-16 w-16" />
                             <span>
                                 <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-gray-500 light:text-gray-400">Headquarters</span>
                                 <span className="block text-base sm:text-lg font-bold text-white">Bellari, Karnataka, India</span>

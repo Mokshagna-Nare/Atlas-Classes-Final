@@ -1,5 +1,6 @@
 import React from 'react';
-import { ArrowRightIcon, CheckIcon } from '@heroicons/react/24/solid';
+import { ArrowRightIcon } from '@heroicons/react/24/solid';
+import { Emblem, EmblemName, Tick } from '../emblems';
 import { useFeatures } from '../features';
 import { buttonPrimary, buttonSecondary, cardStatic } from '../ui';
 
@@ -8,6 +9,13 @@ interface HeroProps {
 }
 
 const POINTS = ['No test software to buy', 'Works on phones and computers', 'Your teachers keep teaching'];
+
+const SUBJECTS: { icon: EmblemName; name: string; topics: string }[] = [
+  { icon: 'physics', name: 'Physics', topics: 'JEE, NEET & Foundation' },
+  { icon: 'chemistry', name: 'Chemistry', topics: 'JEE, NEET & Foundation' },
+  { icon: 'biology', name: 'Biology', topics: 'NEET & Foundation' },
+  { icon: 'mathematics', name: 'Mathematics', topics: 'JEE & Foundation' },
+];
 
 /** Sample question-palette states, as in the real test screen. */
 const PALETTE = ['a', 'a', 'f', 'a', 'a', 'n', 'a', 'c', 'v', 'v', 'v', 'v'];
@@ -76,6 +84,9 @@ const ProductPreview: React.FC = () => {
           ))}
         </div>
       </div>
+      <Emblem name="physics" className="!absolute -left-3 -top-11 z-10 h-14 w-14 -rotate-6 sm:-left-11 sm:-top-14 sm:h-20 sm:w-20" />
+      <Emblem name="chemistry" className="!absolute right-7 top-[14.5rem] z-10 hidden h-[5.5rem] w-[5.5rem] rotate-6 sm:inline-flex" />
+      <Emblem name="biology" className="!absolute bottom-16 left-[4%] z-10 hidden h-20 w-20 rotate-6 sm:inline-flex" />
     </div>
     <p className="relative mt-4 text-center text-xs text-gray-500">Shown with sample data</p>
   </div>
@@ -85,6 +96,7 @@ const ProductPreview: React.FC = () => {
 const Hero: React.FC<HeroProps> = ({ scrollToSection }) => (
   <section className="relative overflow-hidden pb-20 pt-32 md:pb-28 md:pt-40 light:bg-paper">
     <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_60%_at_80%_20%,rgba(16,185,129,0.14),transparent_70%)] light:bg-[radial-gradient(45%_55%_at_82%_22%,rgba(167,243,208,0.45),transparent_72%),radial-gradient(40%_45%_at_8%_80%,rgba(209,250,229,0.6),transparent_72%)]" aria-hidden="true" />
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-72 bg-gradient-to-b from-transparent to-canvas-cool" aria-hidden="true" />
     <div className="container relative z-10 mx-auto grid items-center gap-14 px-6 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
       <div className="text-center lg:text-left">
         <p className="mb-5 text-sm font-semibold text-emerald-300 animate-fade-in-up light:text-brand-deep">For schools and coaching institutes</p>
@@ -103,11 +115,22 @@ const Hero: React.FC<HeroProps> = ({ scrollToSection }) => (
         </div>
         <ul className="mt-8 flex flex-col items-center gap-x-6 gap-y-2.5 text-sm text-gray-300 animate-fade-in-up sm:flex-row sm:flex-wrap sm:justify-center lg:justify-start" style={{ animationDelay: '0.4s' }}>
           {POINTS.map(point => (
-            <li key={point} className="flex items-center gap-2"><CheckIcon className="h-4 w-4 shrink-0 text-atlas-primary" />{point}</li>
+            <li key={point} className="flex items-center gap-2"><Tick className="" />{point}</li>
           ))}
         </ul>
       </div>
       <div className="min-w-0 animate-fade-in-up" style={{ animationDelay: '0.3s' }}><ProductPreview /></div>
+    </div>
+    <div className="container relative z-10 mx-auto mt-16 px-6 md:mt-24">
+      <p className="text-center text-sm font-semibold text-gray-400">Tests in every JEE and NEET subject</p>
+      <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-7 rounded-3xl border border-emerald-300/10 bg-gradient-to-b from-emerald-400/[0.09] to-transparent px-5 py-7 sm:px-8 lg:grid-cols-4 light:border-brand-line/70 light:from-brand-pale light:to-paper">
+        {SUBJECTS.map(({ icon, name, topics }) => (
+          <li key={name} className="flex flex-col items-center gap-3 text-center sm:flex-row sm:justify-center sm:gap-4 sm:text-left">
+            <Emblem name={icon} className="h-16 w-16" />
+            <span><b className="block text-lg font-bold tracking-tight text-white">{name}</b><span className="text-sm text-gray-400">{topics}</span></span>
+          </li>
+        ))}
+      </ul>
     </div>
   </section>
 );

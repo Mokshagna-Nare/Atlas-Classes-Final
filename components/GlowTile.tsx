@@ -49,10 +49,3 @@ export const GlowTile: React.FC<{ name: string; className?: string }> = ({ name,
     </svg>
   </span>
 );
-
-/** The same tile around any outline icon. */
-export const GlowIcon: React.FC<{ icon: React.ComponentType<React.SVGProps<SVGSVGElement>>; className?: string }> = ({ icon: Icon, className = 'h-12 w-12' }) => (
-  <span aria-hidden="true" className={`${tileCls} ${className}`}>
-    <Icon strokeWidth={1.9} className={symbolCls} />
-  </span>
-);
