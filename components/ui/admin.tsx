@@ -168,25 +168,34 @@ export const Card: React.FC<{
   aside?: React.ReactNode;
   children: React.ReactNode;
   raised?: boolean;
+  /** Form sections: a tinted title strip with the hint on its right. */
+  banded?: boolean;
   className?: string;
   bodyClassName?: string;
-}> = ({ step, icon, title, subtitle, aside, children, raised, className = '', bodyClassName = 'p-5 sm:p-6' }) => (
+}> = ({ step, icon, title, subtitle, aside, children, raised, banded, className = '', bodyClassName = 'p-5 sm:p-6' }) => (
   <section
     className={`relative rounded-2xl bg-gradient-to-b from-gray-900/80 to-gray-900/50 ring-1 ring-inset ring-white/[0.07] shadow-[0_20px_50px_-24px_rgb(var(--shadow-rgb)/calc(0.9*var(--shadow-k))),inset_0_1px_0_rgba(255,255,255,0.04)] light:rounded-[1.25rem] light:from-paper light:to-paper light:ring-gray-700 light:shadow-[0_1px_2px_rgba(16,24,40,0.04),0_12px_32px_-12px_rgba(16,24,40,0.10)] ${raised ? 'z-10' : ''} ${className}`}
   >
-    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] light:border-gray-700 px-5 sm:px-6 py-4">
+    <header className={`flex flex-wrap items-center justify-between border-b px-5 sm:px-6 ${banded
+      ? 'gap-x-6 gap-y-1.5 rounded-t-2xl border-emerald-400/15 bg-gradient-to-r from-emerald-400/[0.16] via-emerald-400/[0.08] to-emerald-400/[0.03] py-3 shadow-[inset_0_1px_0_rgba(110,231,183,0.14)] light:rounded-t-[1.25rem] light:border-brand-line/40 light:from-brand-pale light:via-brand-pale/60 light:to-paper light:shadow-none'
+      : 'gap-3 border-white/[0.06] py-4 light:border-gray-700'}`}>
       <div className="flex items-center gap-3">
         {step !== undefined ? (
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-400/10 text-sm font-black text-emerald-300 ring-1 ring-inset ring-emerald-400/30 light:bg-brand-pale light:text-brand-deep light:ring-brand-line">{step}</span>
+          <span className={`flex h-8 w-8 shrink-0 items-center justify-center bg-emerald-400/10 text-sm font-black text-emerald-300 ring-inset light:text-brand-deep light:ring-brand-line ${banded ? 'rounded-full ring-[1.5px] ring-emerald-400/70 shadow-[0_0_16px_-4px_rgba(16,185,129,0.7)] light:bg-paper light:shadow-none' : 'rounded-xl ring-1 ring-emerald-400/30 light:bg-brand-pale'}`}>{step}</span>
         ) : icon ? (
           <IconTile icon={icon} className="h-8 w-8" />
         ) : null}
         <div>
           <h3 className="text-lg font-bold tracking-tight">{title}</h3>
-          {subtitle && <p className="text-xs text-gray-500">{subtitle}</p>}
+          {subtitle && !banded && <p className="text-xs text-gray-500">{subtitle}</p>}
         </div>
       </div>
-      {aside}
+      {banded && subtitle ? (
+        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+          <p className="min-w-0 break-words text-xs text-gray-400">{subtitle}</p>
+          {aside}
+        </div>
+      ) : aside}
     </header>
     <div className={bodyClassName}>{children}</div>
   </section>

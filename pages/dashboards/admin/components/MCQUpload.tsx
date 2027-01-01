@@ -490,10 +490,10 @@ const MCQUpload: React.FC<MCQUploadProps> = ({ editingMcq, onFinished }) => {
           <BulkUploadDocx onDone={() => { setUploadMode('single'); if (onFinished) onFinished(); }} />
         </div>
       ) : (
-        <form key="single" className="space-y-6 animate-rise-in" onSubmit={handleSubmit}>
+        <form key="single" className="space-y-5 animate-rise-in" onSubmit={handleSubmit}>
           {/* ── 1. Classification ───────────────────────────────────── */}
-          <Card step={1} title="Classification" subtitle="Where this question sits in the bank." raised>
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+          <Card banded step={1} title="Classification" subtitle="Where this question sits in the bank." raised>
+            <div className="grid grid-cols-1 gap-x-5 gap-y-4 md:grid-cols-3">
               <Field label="Grade" required>
                 <SelectMenu title="Grade" value={grade} onChange={setGrade} options={GRADE_OPTIONS} placeholder="Choose grade" />
               </Field>
@@ -525,7 +525,7 @@ const MCQUpload: React.FC<MCQUploadProps> = ({ editingMcq, onFinished }) => {
           </Card>
 
           {/* ── 2. Question ─────────────────────────────────────────── */}
-          <Card step={2} title="Question" subtitle="Insert formulas and chemical equations from each field's toolbar (or press Ctrl+M).">
+          <Card banded step={2} title="Question" subtitle="Insert formulas and chemical equations from each field's toolbar (or press Ctrl+M).">
             <div className="space-y-5">
               <Field label="Question text" required>
                 <MathEditor value={question} onChange={setQuestion} rows={4} placeholder="Type the question here — insert formulas with Ctrl+M" subject={subject} ariaLabel="Question text" />
@@ -548,8 +548,8 @@ const MCQUpload: React.FC<MCQUploadProps> = ({ editingMcq, onFinished }) => {
                     </div>
                   </div>
                 ) : (
-                  <label htmlFor="question-image" className="group flex cursor-pointer items-center gap-4 rounded-xl border border-dashed border-white/15 bg-black/15 px-5 py-5 transition hover:border-emerald-400/40 hover:bg-emerald-400/[0.03]">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/[0.04] text-gray-400 ring-1 ring-inset ring-white/10 transition group-hover:text-emerald-300 group-hover:ring-emerald-400/30"><Svg d={ICONS.photo} className="h-5 w-5" /></span>
+                  <label htmlFor="question-image" className="group flex cursor-pointer items-center gap-4 rounded-xl border border-dashed border-emerald-400/30 bg-emerald-400/[0.03] px-5 py-4 transition hover:border-emerald-400/60 hover:bg-emerald-400/[0.07] light:border-brand-line light:bg-brand-pale/40 light:hover:bg-brand-pale">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-400/10 text-emerald-300 ring-1 ring-inset ring-emerald-400/25 transition group-hover:ring-emerald-400/50 light:bg-paper light:text-brand-deep light:ring-brand-line"><Svg d={ICONS.photo} className="h-5 w-5" /></span>
                     <span>
                       <span className="block text-sm font-semibold text-gray-200">Add a diagram</span>
                       <span className="block text-xs text-gray-500">PNG or JPG, shown above the options</span>
@@ -562,19 +562,20 @@ const MCQUpload: React.FC<MCQUploadProps> = ({ editingMcq, onFinished }) => {
 
           {/* ── 3. Options ──────────────────────────────────────────── */}
           <Card
+            banded
             step={3}
             title="Options"
             subtitle="Click an option's letter to mark it correct."
             aside={correctAnswerIndex !== null && <span className="rounded-lg bg-emerald-400/10 px-2.5 py-1 text-xs font-bold text-emerald-300 ring-1 ring-inset ring-emerald-400/30">Answer: {LETTERS[correctAnswerIndex]}</span>}
           >
-            <div className="space-y-3">
+            <div className="space-y-1">
               {options.map((opt, idx) => {
                 const isCorrect = correctAnswerIndex === idx;
                 return (
                   <div
                     key={idx}
-                    className={`group flex items-start gap-3 rounded-2xl p-3 ring-1 ring-inset transition-all duration-300 ${
-                      isCorrect ? 'bg-emerald-400/[0.06] ring-emerald-400/40 shadow-[0_10px_30px_-18px_rgba(16,185,129,0.8)]' : 'bg-black/15 ring-white/[0.07] hover:ring-white/15'
+                    className={`group -mx-1.5 flex items-start gap-2 rounded-2xl p-1.5 ring-1 ring-inset transition-all duration-300 sm:gap-3 ${
+                      isCorrect ? 'bg-emerald-400/[0.06] ring-emerald-400/40 shadow-[0_10px_30px_-18px_rgba(16,185,129,0.8)]' : 'ring-transparent hover:bg-white/[0.02] light:hover:bg-gray-950'
                     }`}
                   >
                     <button
@@ -582,13 +583,13 @@ const MCQUpload: React.FC<MCQUploadProps> = ({ editingMcq, onFinished }) => {
                       onClick={() => markCorrect(idx)}
                       title={isCorrect ? 'Correct answer' : 'Mark as correct'}
                       aria-pressed={isCorrect}
-                      className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-black transition-all active:scale-95 ${
-                        isCorrect ? 'bg-emerald-400 text-gray-950 shadow-[0_6px_20px_-6px_rgba(16,185,129,0.9)]' : 'bg-white/[0.05] text-gray-400 ring-1 ring-inset ring-white/10 hover:text-white hover:ring-emerald-400/40'
+                      className={`flex h-[50px] w-11 shrink-0 items-center justify-center rounded-xl text-sm font-black transition-all active:scale-95 ${
+                        isCorrect ? 'bg-emerald-400 text-gray-950 shadow-[0_6px_20px_-6px_rgba(16,185,129,0.9)]' : 'bg-white/[0.05] text-gray-200 ring-1 ring-inset ring-white/10 hover:bg-emerald-400/10 hover:text-white hover:ring-emerald-400/50 light:bg-gray-950 light:ring-gray-700'
                       }`}
                     >
                       {isCorrect ? <Svg d={ICONS.check} className="h-5 w-5" /> : LETTERS[idx]}
                     </button>
-                    <div className="min-w-0 flex-1 space-y-2">
+                    <div className="min-w-0 flex-1">
                       <MathEditor
                         singleLine
                         value={opt}
@@ -598,7 +599,7 @@ const MCQUpload: React.FC<MCQUploadProps> = ({ editingMcq, onFinished }) => {
                         ariaLabel={`Option ${LETTERS[idx]}`}
                       />
                     </div>
-                    <div className="flex shrink-0 flex-col items-center gap-2">
+                    <div className="flex shrink-0 flex-col items-center gap-1.5">
                       <input
                         ref={(el) => { optionImageInputRefs.current[idx] = el; }}
                         type="file"
@@ -610,8 +611,8 @@ const MCQUpload: React.FC<MCQUploadProps> = ({ editingMcq, onFinished }) => {
                       <label
                         htmlFor={`opt-img-${idx}`}
                         title={optionImagePreviews[idx] ? 'Replace image' : 'Add image'}
-                        className={`relative flex h-16 w-16 cursor-pointer items-center justify-center overflow-hidden rounded-xl transition-all ${
-                          optionImagePreviews[idx] ? 'bg-white/[0.03] ring-1 ring-emerald-400/40' : 'border border-dashed border-white/15 text-gray-500 hover:border-emerald-400/40 hover:text-emerald-300'
+                        className={`relative flex cursor-pointer items-center justify-center overflow-hidden rounded-xl transition-all ${
+                          optionImagePreviews[idx] ? 'h-16 w-16 bg-white/[0.03] ring-1 ring-emerald-400/40' : 'h-[50px] w-11 border border-dashed border-white/20 text-gray-400 light:border-gray-600 sm:w-16 hover:border-emerald-400/40 hover:text-emerald-300'
                         }`}
                       >
                         {optionImagePreviews[idx] ? <SafeImage src={optionImagePreviews[idx]!} alt={`Option ${LETTERS[idx]}`} className="h-full w-full object-contain p-1" /> : <Svg d={ICONS.photo} className="h-5 w-5" />}
@@ -620,7 +621,7 @@ const MCQUpload: React.FC<MCQUploadProps> = ({ editingMcq, onFinished }) => {
                         <button type="button" onClick={() => clearOptionImage(idx)} className="text-[10px] font-bold uppercase tracking-wider text-gray-500 hover:text-rose-300">Clear</button>
                       )}
                     </div>
-                    <button type="button" onClick={() => handleRemoveOption(idx)} title="Remove option" aria-label={`Remove option ${LETTERS[idx]}`} className="mt-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-gray-600 opacity-60 transition hover:bg-rose-500/10 hover:text-rose-300 group-hover:opacity-100">
+                    <button type="button" onClick={() => handleRemoveOption(idx)} title="Remove option" aria-label={`Remove option ${LETTERS[idx]}`} className="flex h-[50px] w-8 shrink-0 items-center justify-center rounded-lg text-gray-500 transition hover:bg-rose-500/10 hover:text-rose-300 sm:w-9">
                       <Svg d={ICONS.trash} />
                     </button>
                   </div>
@@ -633,15 +634,15 @@ const MCQUpload: React.FC<MCQUploadProps> = ({ editingMcq, onFinished }) => {
           </Card>
 
           {/* ── 4. Explanation & notes ──────────────────────────────── */}
-          <Card step={4} title="Explanation & notes">
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          <Card banded step={4} title="Explanation & notes">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Field label="Explanation" optional className="md:col-span-2">
                 <MathEditor value={explanation} onChange={setExplanation} rows={3} placeholder="Brief worked solution…" subject={subject} ariaLabel="Explanation" />
               </Field>
               <Field label="Remarks" optional className="md:col-span-2">
                 <input type="text" value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="Internal notes (not shown to students)" className={inputCls} />
               </Field>
-              <div className="md:col-span-2 space-y-3 border-t border-white/[0.06] pt-5">
+              <div className="md:col-span-2 space-y-3 pt-1">
                 <Toggle checked={isFlagged} onChange={setIsFlagged} tone="rose" label={<span className="inline-flex items-center gap-2"><Svg d={ICONS.flag} className={`h-4 w-4 ${isFlagged ? 'text-rose-400' : 'text-gray-500'}`} /> Flag for review</span>} />
                 {isFlagged && (
                   <textarea rows={2} value={flagReason} onChange={(e) => setFlagReason(e.target.value)} placeholder="What needs checking?" className={`${textareaCls} animate-fade-in ring-rose-400/30 focus:ring-rose-400/60`} />
@@ -651,7 +652,7 @@ const MCQUpload: React.FC<MCQUploadProps> = ({ editingMcq, onFinished }) => {
           </Card>
 
           {/* ── Actions ─────────────────────────────────────────────── */}
-          <div className="sticky bottom-4 z-20 flex flex-col gap-3 rounded-2xl bg-atlas-dark/90 p-4 ring-1 ring-inset ring-white/10 shadow-[0_20px_50px_-20px_rgb(var(--shadow-rgb)/calc(0.9*var(--shadow-k)))] backdrop-blur-xl sm:flex-row sm:items-center sm:justify-between">
+          <div className="form-action-bar sticky bottom-4 z-20 flex flex-col gap-3 rounded-2xl p-3 pl-5 backdrop-blur-xl sm:-mx-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0 flex-1" aria-live="polite">
               {notice ? (
                 <p className={`flex items-start gap-2 text-sm font-semibold animate-fade-in ${notice.tone === 'error' ? 'text-rose-300' : 'text-emerald-300'}`}>
@@ -659,7 +660,7 @@ const MCQUpload: React.FC<MCQUploadProps> = ({ editingMcq, onFinished }) => {
                   {notice.text}
                 </p>
               ) : (
-                <p className="text-sm text-gray-500">
+                <p className="text-sm font-medium text-gray-300">
                   {subject} · Grade {grade}{topic ? ` · ${topic}` : ''}{source ? ` · ${source}` : ''}
                 </p>
               )}

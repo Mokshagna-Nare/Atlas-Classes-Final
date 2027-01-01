@@ -581,7 +581,7 @@ const BulkUploadDocx: React.FC<Props> = ({ onDone }) => {
 
       {questions.length === 0 ? (
         /* ── Drop zone ─────────────────────────────────────────────────── */
-        <Card step={1} title="Choose a document" subtitle="One table per question: grade, subject, topic, question, options, answer, source…">
+        <Card banded step={1} title="Choose a document" subtitle="One table per question: grade, subject, topic, question, options, answer, source…">
           <div className="relative">
             {busyOverlay}
             <input type="file" accept=".docx" id="docx-upload" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleParse(f); e.target.value = ""; }} />
@@ -608,6 +608,7 @@ const BulkUploadDocx: React.FC<Props> = ({ onDone }) => {
         <>
           {/* ── Review toolbar ──────────────────────────────────────────── */}
           <Card
+            banded
             step={2}
             title="Review & edit"
             subtitle={fileName}
@@ -720,7 +721,7 @@ const BulkUploadDocx: React.FC<Props> = ({ onDone }) => {
           </div>
 
           {/* ── Action bar ──────────────────────────────────────────────── */}
-          <div className="sticky bottom-4 z-20 flex flex-col gap-3 rounded-2xl bg-atlas-dark/90 p-4 ring-1 ring-inset ring-white/10 shadow-[0_20px_50px_-20px_rgb(var(--shadow-rgb)/calc(0.9*var(--shadow-k)))] backdrop-blur-xl sm:flex-row sm:items-center sm:justify-between">
+          <div className="form-action-bar sticky bottom-4 z-20 flex flex-col gap-3 rounded-2xl p-3 pl-5 backdrop-blur-xl sm:-mx-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-gray-400">
               <span className="font-semibold text-white">{questions.length}</span> question{questions.length === 1 ? "" : "s"} ready
               {issueCount > 0 && <span className="text-amber-300"> · {issueCount} still need attention</span>}

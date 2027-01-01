@@ -84,7 +84,7 @@ const QuickAdd: React.FC<{ currentArea: string | null; onOpenBoard: () => void }
     <>
       {quickAdd && (
         <div ref={panelRef} role="dialog" aria-label="Add a task"
-          className="pointer-events-auto absolute bottom-24 right-3 z-40 flex max-h-[calc(100%-7rem)] w-[min(27rem,calc(100%-1.5rem))] flex-col overflow-hidden rounded-3xl bg-gradient-to-b from-atlas-raised to-atlas-dark text-white ring-1 ring-white/10 shadow-[0_30px_80px_-20px_rgb(var(--shadow-rgb)/calc(0.95*var(--shadow-k)))] animate-sheet-in sm:right-6 light:from-paper light:to-paper light:ring-gray-700">
+          className="quick-add-panel pointer-events-auto absolute bottom-24 right-3 z-40 flex max-h-[calc(100%-7rem)] w-[min(27rem,calc(100%-1.5rem))] flex-col overflow-hidden rounded-3xl bg-gradient-to-b from-atlas-raised to-atlas-dark text-white ring-1 ring-white/10 shadow-[0_30px_80px_-20px_rgb(var(--shadow-rgb)/calc(0.95*var(--shadow-k)))] animate-sheet-in sm:right-6 light:from-paper light:to-paper light:ring-gray-700">
           <header className="flex items-center gap-3 border-b border-white/[0.06] px-4 py-3 light:border-gray-700">
             <div className="grid flex-1 grid-cols-2 rounded-xl bg-black/30 p-1 ring-1 ring-inset ring-white/10 light:bg-gray-800 light:ring-gray-700" role="tablist">
               {(['voice', 'type'] as const).map(option => (
@@ -113,7 +113,7 @@ const QuickAdd: React.FC<{ currentArea: string | null; onOpenBoard: () => void }
         </div>
       )}
 
-      <div className="pointer-events-auto absolute bottom-5 right-3 z-40 flex items-center overflow-hidden rounded-full bg-gradient-to-b from-emerald-400 to-emerald-500 text-gray-950 shadow-[0_18px_40px_-14px_rgba(16,185,129,0.95)] ring-1 ring-emerald-300/40 sm:right-6 light:from-atlas-primary light:to-atlas-primary light:text-on-accent light:ring-0">
+      <div className="quick-add-button pointer-events-auto absolute bottom-5 right-3 z-40 flex items-center overflow-hidden rounded-full bg-gradient-to-b from-emerald-400 to-emerald-500 text-gray-950 shadow-[0_18px_40px_-14px_rgba(16,185,129,0.95)] ring-1 ring-emerald-300/40 sm:right-6 light:from-atlas-primary light:to-atlas-primary light:text-on-accent light:ring-0">
         <button type="button" onClick={() => setQuickAdd(quickAdd === 'voice' ? null : 'voice')} aria-label="Speak a task (Alt+T)" title="Speak a task (Alt+T)" aria-expanded={quickAdd === 'voice'}
           className="flex h-12 items-center gap-2 pl-4 pr-3 text-sm font-bold transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/70">
           <Svg d={MIC} className="h-5 w-5" />
