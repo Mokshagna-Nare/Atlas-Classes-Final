@@ -24,23 +24,11 @@ const ART = {
     <rect x="7" y="28" width="8" height="13" rx="2.5" fill={f} /><rect x="20" y="21" width="8" height="20" rx="2.5" fill={f} /><rect x="33" y="24" width="8" height="17" rx="2.5" fill={f} opacity=".9" />
     <path d="M7 19l10-8 9 5L40 6M32.5 6H40v7.5" stroke={HI} strokeWidth="2.9" />
   </>),
-  focus: ({ f }: Paint) => (<>
-    <circle cx="21" cy="21" r="14" fill={f} /><path d="M31.5 31.5L41 41" strokeWidth="4" /><path d="M14 25v-3M21 25V14" opacity=".8" /><path d="M28 25v-7" stroke={HI} strokeWidth="3.4" />
-  </>),
-  shield: ({ f }: Paint) => (<>
-    <path d="M24 5l15 5.5V23c0 9.6-6.2 16.3-15 20C15.2 39.3 9 32.6 9 23V10.5z" fill={f} /><path d="M24 11l9.5 3.5V23c0 6.2-3.7 10.7-9.5 13.5" opacity=".45" /><path d="M16.5 23.5l5.5 5.5 10-11" stroke={HI} strokeWidth="3.4" />
-  </>),
-  paper: ({ f }: Paint) => (<>
-    <path d="M10 11a5 5 0 0 1 5-5h12l11 11v20a5 5 0 0 1-5 5H15a5 5 0 0 1-5-5z" fill={f} /><path d="M27 6v7a4 4 0 0 0 4 4h7" /><path d="M17 17h4" opacity=".7" /><path d="M24 22v12M18.5 29l5.5 5.5 5.5-5.5" stroke={HI} strokeWidth="3" />
-  </>),
   crest: ({ f }: Paint) => (<>
     <path d="M10 8h28v15c0 9-5.5 15-14 19C15.5 38 10 32 10 23z" fill={f} /><path d="M10 17h28" opacity=".7" /><path d="M24 21.5l2.1 4.3 4.7.7-3.4 3.3.8 4.7-4.2-2.2-4.2 2.2.8-4.7-3.4-3.3 4.7-.7z" stroke={HI} fill={HI} fillOpacity=".3" strokeWidth="2" />
   </>),
   sets: ({ f }: Paint) => (<>
     <path d="M17 8h19a5 5 0 0 1 5 5v21" opacity=".55" /><rect x="7" y="14" width="27" height="28" rx="5" fill={f} /><path d="M14.5 34.5l6-14 6 14M16.7 30h7.6" stroke={HI} strokeWidth="2.8" />
-  </>),
-  chat: ({ f }: Paint) => (<>
-    <path d="M12 8h24a6 6 0 0 1 6 6v14a6 6 0 0 1-6 6H22l-9 8v-8h-1a6 6 0 0 1-6-6V14a6 6 0 0 1 6-6z" fill={f} /><path d="M15 26v-4M33 26v-3" opacity=".8" /><path d="M21 26V15M27 26v-7" stroke={HI} strokeWidth="3.2" />
   </>),
   students: ({ f }: Paint) => (<>
     <path d="M33 21a5.5 5.5 0 1 0-3-10M35 28c5 .8 8 4.2 8 9.5" opacity=".65" /><circle cx="19" cy="16" r="8" fill={f} /><path d="M5 41c0-8 5.6-13 14-13s14 5 14 13z" fill={f} /><path d="M14 35.5l3.5 3.5 6.5-7" stroke={HI} strokeWidth="2.9" />

@@ -16,7 +16,7 @@ const ink = 'block h-1 rounded-full bg-[#0f5f46]/25';
 
 export const FEATURE_ART = {
   tests: () => (
-    <div className={`${panel} absolute left-1/2 top-4 w-[17rem] max-w-[86%] -translate-x-1/2 p-4`}>
+    <div className={`${panel} absolute left-1/2 top-1/2 w-[20rem] max-w-[88%] -translate-x-1/2 -translate-y-1/2 p-4`}>
       <div className="mb-2.5 flex items-center justify-between text-xs"><b className="text-white">Weekly Test 6</b><span className="rounded-full bg-emerald-400/15 px-2 py-0.5 font-semibold text-emerald-300 light:bg-brand-pale light:text-brand-deep">Class 10 A</span></div>
       {([['physics', 'Physics', '82%'], ['chemistry', 'Chemistry', '64%'], ['mathematics', 'Maths', '74%']] as const).map(([icon, name, w]) => (
         <div key={name} className="mt-2 flex items-center gap-2.5"><Emblem name={icon} className="h-6 w-6" /><span className="w-16 text-xs text-gray-300">{name}</span><span className="h-1.5 flex-1 rounded-full bg-white/10 light:bg-gray-800"><span className="block h-full rounded-full bg-gradient-to-r from-emerald-500 to-emerald-300 light:to-emerald-500" style={{ width: w }} /></span></div>
@@ -24,7 +24,7 @@ export const FEATURE_ART = {
     </div>
   ),
   insight: () => (
-    <div className={`${panel} absolute left-1/2 top-4 w-[17rem] max-w-[86%] -translate-x-1/2 p-4`}>
+    <div className={`${panel} absolute left-1/2 top-1/2 w-[20rem] max-w-[88%] -translate-x-1/2 -translate-y-1/2 p-4`}>
       <div className="flex items-center justify-between text-xs"><b className="text-white">Class average</b><span className="font-bold text-emerald-300">+12%</span></div>
       <svg viewBox="0 0 240 78" className="mt-2 w-full overflow-visible" fill="none">
         <defs><linearGradient id="artArea" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#34d399" stopOpacity=".45" /><stop offset="1" stopColor="#34d399" stopOpacity="0" /></linearGradient></defs>
@@ -36,26 +36,26 @@ export const FEATURE_ART = {
     </div>
   ),
   trust: () => (
-    <div className="absolute inset-x-5 top-5 space-y-2">
-      {([['A', 'Ananya', 'Clean'], ['R', 'Rahul', 'Flagged'], ['S', 'Sana', 'Clean']] as const).map(([l, name, state], i) => (
-        <div key={name} className={`${panel} flex items-center gap-2.5 px-3 py-1.5 ${i === 1 ? 'translate-x-2' : ''}`}><Avatar letter={l} /><span className="flex-1 text-xs font-semibold text-white">{name}</span><span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${state === 'Clean' ? 'bg-emerald-400/15 text-emerald-300 light:bg-brand-pale light:text-brand-deep' : 'bg-amber-400/15 text-amber-300'}`}>{state}</span></div>
+    <div className="absolute left-1/2 top-1/2 w-[20rem] max-w-[88%] -translate-x-1/2 -translate-y-1/2 space-y-2">
+      {([['A', 'Ananya', 'Clean'], ['R', 'Rahul', 'Flagged'], ['S', 'Sana', 'Clean']] as const).map(([l, name, state]) => (
+        <div key={name} className={`${panel} flex items-center gap-2.5 px-3 py-1.5`}><Avatar letter={l} /><span className="flex-1 text-xs font-semibold text-white">{name}</span><span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${state === 'Clean' ? 'bg-emerald-400/15 text-emerald-300 light:bg-brand-pale light:text-brand-deep' : 'bg-amber-400/15 text-amber-300'}`}>{state}</span></div>
       ))}
     </div>
   ),
   papers: () => (<>
-    <Sheet back className="left-1/2 top-8 h-40 -translate-x-[88%] -rotate-12" />
-    <Sheet back className="left-1/2 top-8 h-40 -translate-x-[12%] rotate-12" />
-    <Sheet className="left-1/2 top-5 h-44 -translate-x-1/2"><b className="block text-center text-[10px] font-black text-[#0b5a41]">QUESTION PAPER</b><i className={`${ink} mt-2.5`} /><i className={`${ink} mt-1.5 w-4/5`} /><span className="my-2 block text-center font-question text-sm text-[#0b5a41]">E = mc²</span><i className={ink} /><i className={`${ink} mt-1.5 w-3/5`} /></Sheet>
+    <Sheet back className="left-1/2 top-11 h-36 -translate-x-[88%] -rotate-12" />
+    <Sheet back className="left-1/2 top-11 h-36 -translate-x-[12%] rotate-12" />
+    <Sheet className="left-1/2 top-6 h-44 -translate-x-1/2"><b className="block text-center text-[10px] font-black text-[#0b5a41]">QUESTION PAPER</b><i className={`${ink} mt-2.5`} /><i className={`${ink} mt-1.5 w-4/5`} /><span className="my-2 block text-center font-question text-sm text-[#0b5a41]">E = mc²</span><i className={ink} /><i className={`${ink} mt-1.5 w-3/5`} /></Sheet>
   </>),
   students: () => (
-    <div className="absolute inset-x-5 top-5 space-y-2">
+    <div className="absolute left-1/2 top-1/2 w-[20rem] max-w-[88%] -translate-x-1/2 -translate-y-1/2 space-y-2">
       {([['A', 'Ananya R', '10 A · 01'], ['K', 'Kiran M', '10 A · 02'], ['S', 'Sana P', '10 B · 01']] as const).map(([l, name, roll]) => (
         <div key={name} className={`${panel} flex items-center gap-2.5 px-3 py-1.5`}><Avatar letter={l} /><span className="flex-1 text-xs font-semibold text-white">{name}</span><span className="text-[11px] tabular-nums text-gray-400">{roll}</span></div>
       ))}
     </div>
   ),
   plan: () => (
-    <div className={`${panel} absolute inset-x-5 top-4 p-4`}>
+    <div className={`${panel} absolute left-1/2 top-1/2 w-[20rem] max-w-[88%] -translate-x-1/2 -translate-y-1/2 p-4`}>
       <b className="text-xs text-white">This week</b>
       <div className="mt-3 grid grid-cols-6 gap-1.5">
         {['M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <span key={i} className={`flex h-14 flex-col items-center justify-between rounded-lg py-2 text-[11px] font-bold ${i === 5 ? 'bg-gradient-to-b from-emerald-300 to-emerald-500 text-gray-950 light:from-emerald-500 light:text-[#fff]' : 'bg-white/[0.07] text-gray-300 light:bg-gray-900'}`}>{d}<i className={`h-1.5 w-1.5 rounded-full ${i === 5 ? 'bg-gray-950 light:bg-[#fff]' : i < 3 ? 'bg-emerald-400' : 'bg-white/20 light:bg-gray-600'}`} /></span>)}
@@ -63,16 +63,16 @@ export const FEATURE_ART = {
       <span className={`${line} mt-3 w-2/3`} />
     </div>
   ),
-  logo: () => (<Sheet className="left-1/2 top-5 h-44 w-36 -translate-x-1/2"><span className="flex items-center gap-2 border-b border-[#0f5f46]/20 pb-2"><Emblem name="crest" className="h-8 w-8" /><b className="text-[11px] leading-tight text-[#0b5a41]">Your School</b></span><i className={`${ink} mt-3`} /><i className={`${ink} mt-1.5 w-4/5`} /><i className={`${ink} mt-3`} /><i className={`${ink} mt-1.5 w-3/5`} /></Sheet>),
+  logo: () => (<Sheet className="left-1/2 top-6 h-44 w-36 -translate-x-1/2"><span className="flex items-center gap-2 border-b border-[#0f5f46]/20 pb-2"><Emblem name="crest" className="h-8 w-8" /><b className="text-[11px] leading-tight text-[#0b5a41]">Your School</b></span><i className={`${ink} mt-3`} /><i className={`${ink} mt-1.5 w-4/5`} /><i className={`${ink} mt-3`} /><i className={`${ink} mt-1.5 w-3/5`} /></Sheet>),
   sets: () => (<>
     {['A', 'B', 'C', 'D'].map((set, i) => (
-      <span key={set} className="absolute left-1/2 top-9" style={{ transform: `translateX(${(i - 1.5) * 46 - 56}px) translateY(${[10, 0, 0, 10][i]}px) rotate(${(i - 1.5) * 7}deg)` }}>
+      <span key={set} className="absolute left-1/2 top-6" style={{ transform: `translateX(${(i - 1.5) * 46 - 56}px) translateY(${[10, 0, 0, 10][i]}px) rotate(${(i - 1.5) * 7}deg)` }}>
         <Sheet className="h-40"><b className="block text-2xl font-black leading-none text-[#0b5a41]">{set}</b><i className={`${ink} mt-4`} /><i className={`${ink} mt-1.5 w-4/5`} /><i className={`${ink} mt-4`} /></Sheet>
       </span>
     ))}
   </>),
   parents: () => (
-    <div className={`${panel} absolute inset-x-6 top-8 rounded-tl-sm p-4`}>
+    <div className={`${panel} absolute left-1/2 top-1/2 w-[20rem] max-w-[88%] -translate-x-1/2 -translate-y-1/2 rounded-tl-sm p-4`}>
       <p className="text-xs text-gray-300">Ananya’s result: <b className="text-white">Weekly Test 6</b></p>
       <div className="mt-3 grid grid-cols-2 gap-2">{[['Score', '79%'], ['Rank', '4 of 42']].map(([k, v]) => <span key={k} className="rounded-lg bg-emerald-400/10 px-2.5 py-2 text-[11px] text-gray-400 light:bg-brand-pale">{k}<b className="block text-sm text-white">{v}</b></span>)}</div>
     </div>
