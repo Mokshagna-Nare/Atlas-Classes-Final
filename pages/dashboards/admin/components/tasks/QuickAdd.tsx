@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ICONS, Svg, primaryBtn, secondaryBtn } from '../../../../../components/ui/admin';
 import { messageOf, useTasks } from './TasksContext';
-import { FormValue, MIC, TaskForm } from './TaskParts';
+import { FormValue, MIC, StatusPill, TaskForm } from './TaskParts';
 import { emptyDraft } from './taskModel';
 import VoiceAssistant from './voice/VoiceAssistant';
 
@@ -10,7 +10,7 @@ import VoiceAssistant from './voice/VoiceAssistant';
 // section that's open.
 
 const TypedTask: React.FC<{ currentArea: string | null }> = ({ currentArea }) => {
-  const { admins, me, areas, create, addTag, openTask } = useTasks();
+  const { admins, me, areas, create, addTag, openTask, quickAddStatus } = useTasks();
   const start = (): FormValue => ({ ...emptyDraft(currentArea ? [currentArea] : []) });
   const [form, setForm] = useState<FormValue>(start);
   const [saving, setSaving] = useState(false);
@@ -22,7 +22,7 @@ const TypedTask: React.FC<{ currentArea: string | null }> = ({ currentArea }) =>
     setSaving(true);
     setError(null);
     try {
-      const [task] = await create([{ ...form, title: form.title.trim(), details: form.details.trim(), source: 'typed' }]);
+      const [task] = await create([{ ...form, title: form.title.trim(), details: form.details.trim(), source: 'typed', ...(quickAddStatus ? { status: quickAddStatus } : {}) }]);
       setSaved({ id: task.id, title: task.title });
       setForm(start());
     } catch (err) {
@@ -41,6 +41,7 @@ const TypedTask: React.FC<{ currentArea: string | null }> = ({ currentArea }) =>
           <button type="button" onClick={() => openTask(saved.id)} className="text-xs font-bold text-emerald-200 hover:text-white light:text-brand-deep">Open</button>
         </div>
       )}
+      {quickAddStatus && <p className="flex items-center gap-2 text-xs text-gray-400">Adding to <StatusPill status={quickAddStatus} /></p>}
       <TaskForm value={form} onChange={patch => { setSaved(null); setForm(prev => ({ ...prev, ...patch })); }} admins={admins} me={me} areas={areas} onCreateTag={addTag} autoFocus idPrefix="quick" />
       {error && <p role="alert" className="rounded-xl bg-rose-500/10 px-3 py-2 text-sm text-rose-200 ring-1 ring-inset ring-rose-400/30">{error}</p>}
       <button type="submit" disabled={saving || !form.title.trim()} className={`${primaryBtn} h-11 w-full text-sm`}>

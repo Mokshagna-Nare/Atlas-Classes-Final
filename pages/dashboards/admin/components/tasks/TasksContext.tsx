@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import api from '../../../../../services/api';
 import {
-  AdminUser, AreaTag, Task, TaskChanges, TaskDraft, TaskEvent, allAreas, isOverdue, istDay,
+  AdminUser, AreaTag, Task, TaskChanges, TaskDraft, TaskEvent, TaskStatus, allAreas, isOverdue, istDay,
 } from './taskModel';
 
 // Shared state for the Tasks section, the quick-add button and the task drawer: one list for
@@ -29,7 +29,9 @@ interface TasksValue {
   openTask: (id: string | null) => void;
   /** The quick-add panel ("voice" or "type"), open from anywhere in the console. */
   quickAdd: QuickAddMode | null;
-  setQuickAdd: (mode: QuickAddMode | null) => void;
+  setQuickAdd: (mode: QuickAddMode | null, status?: TaskStatus) => void;
+  /** Status a typed task starts in, when the form was opened from a board column. */
+  quickAddStatus: TaskStatus | null;
 }
 
 export type QuickAddMode = 'voice' | 'type';
@@ -51,7 +53,12 @@ export const TasksProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [error, setError] = useState<string | null>(null);
   const [lastTaskId, setLastTaskId] = useState<string | null>(null);
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
-  const [quickAdd, setQuickAdd] = useState<QuickAddMode | null>(null);
+  const [quickAdd, setQuickAddMode] = useState<QuickAddMode | null>(null);
+  const [quickAddStatus, setQuickAddStatus] = useState<TaskStatus | null>(null);
+  const setQuickAdd = useCallback((mode: QuickAddMode | null, status?: TaskStatus) => {
+    setQuickAddMode(mode);
+    setQuickAddStatus(status ?? null);
+  }, []);
   const busy = useRef(0); // pending writes: skip background refreshes so they can't undo an optimistic change
 
   const refresh = useCallback(async () => {
@@ -154,8 +161,8 @@ export const TasksProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const value = useMemo<TasksValue>(() => ({
     tasks, admins, areas, me, loading, setupNeeded, error, lastTaskId, counts,
     refresh, create, update, remove, addTag, events, comment,
-    openTaskId, openTask: setOpenTaskId, quickAdd, setQuickAdd,
-  }), [tasks, admins, areas, me, loading, setupNeeded, error, lastTaskId, counts, refresh, create, update, remove, addTag, events, comment, openTaskId, quickAdd]);
+    openTaskId, openTask: setOpenTaskId, quickAdd, setQuickAdd, quickAddStatus,
+  }), [tasks, admins, areas, me, loading, setupNeeded, error, lastTaskId, counts, refresh, create, update, remove, addTag, events, comment, openTaskId, quickAdd, setQuickAdd, quickAddStatus]);
 
   return <TasksContext.Provider value={value}>{children}</TasksContext.Provider>;
 };
