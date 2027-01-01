@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Card, Field, ICONS, IconTile, PageHeader, SUBJECT_TILES, Toggle, inputCls } from '../../../../components/ui/admin';
+import { Card, Chip, Field, ICONS, IconTile, PageHeader, SUBJECT_TILES, Svg, Toggle, dangerBtn, inputCls, primaryBtn, secondaryBtn } from '../../../../components/ui/admin';
 import SelectMenu from '../../../../components/ui/SelectMenu';
-import { CursorArrowRippleIcon, MagnifyingGlassIcon, PrinterTile, Tile } from '../../../../components/appIcons';
+import { CursorArrowRippleIcon, PrinterTile, Tile } from '../../../../components/appIcons';
 import { supabase } from '../../../../services/supabase';
 import { MCQ } from '../../../../types';
 import { markersToHtml, RichMathText } from '../../../../utils/renderMath';
 import {
-  FunnelIcon, TrashIcon, AcademicCapIcon, ArrowLeftIcon, ArrowPathIcon, ArrowRightIcon, CheckCircleIcon, ChevronRightIcon, ClipboardDocumentListIcon, ClockIcon, DocumentTextIcon, DownloadIcon, EyeIcon, LockIcon, PlusIcon, UserIcon, XIcon,
+  TrashIcon, AcademicCapIcon, ArrowLeftIcon, ArrowPathIcon, ArrowRightIcon, ChevronRightIcon, ClipboardDocumentListIcon, ClockIcon, DocumentTextIcon, DownloadIcon, EyeIcon, LockIcon, PlusIcon, UserIcon, XIcon,
 } from '../../../../components/appIcons';
 import ModalPortal from '../../../../components/ModalPortal';
 import PaperQuestionReview from './paperGenerator/PaperQuestionReview';
@@ -54,6 +54,13 @@ type TabView = 'generator' | 'history';
 type SubjectConfigType = Record<string, { track1: number | ''; track2: number | '' }>;
 type AllocationsType = Record<string, { track1: string[]; track2: string[] }>;
 
+/** Tick box used in the multi-select menus and topic lists (the row itself is the button). */
+const Tick: React.FC<{ on: boolean }> = ({ on }) => (
+  <span aria-hidden="true" className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md ring-1 ring-inset transition ${on ? 'bg-emerald-400 text-gray-950 ring-emerald-400 light:bg-atlas-primary light:text-on-accent light:ring-atlas-primary' : 'bg-black/25 ring-white/20 light:bg-paper light:ring-field-line/60'}`}>
+    {on && <Svg d={ICONS.check} className="h-3.5 w-3.5" />}
+  </span>
+);
+
 // --- Premium Reusable Multi-Select Dropdown Component ---
 const MultiSelectDropdown = ({ 
   label, options, selected, setSelected, disabled = false 
@@ -74,25 +81,22 @@ const MultiSelectDropdown = ({
   const handleToggle = (opt: string) => setSelected(prev => prev.includes(opt) ? prev.filter(x => x !== opt) : [...prev, opt]);
 
   return (
-    <div className={`relative flex flex-col gap-2 ${disabled ? 'opacity-50 pointer-events-none' : ''}`} ref={dropdownRef}>
-      <label className="text-[11px] font-extrabold text-gray-500 uppercase tracking-widest pl-1">{label}</label>
-      <div onClick={() => setIsOpen(!isOpen)} className="bg-gray-800/80 border border-gray-700/80 text-sm font-bold text-white rounded-xl px-4 py-3 cursor-pointer flex justify-between items-center hover:border-green-500 transition-colors">
-        <span className="truncate pr-2 text-gray-300">{selected.length === 0 ? 'All' : selected.join(', ')}</span>
-        <svg xmlns="http://www.w3.org/2000/svg" className={`w-4 h-4 text-gray-500 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} viewBox="0 0 20 20" fill="currentColor">
-          <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
-        </svg>
-      </div>
+    <div className={`relative ${disabled ? 'pointer-events-none opacity-50' : ''}`} ref={dropdownRef} onKeyDown={e => { if (e.key === 'Escape') setIsOpen(false); }}>
+      <Field label={label}>
+        <button type="button" disabled={disabled} onClick={() => setIsOpen(!isOpen)} aria-haspopup="listbox" aria-expanded={isOpen} aria-label={`${label}: ${selected.length ? selected.join(', ') : 'All'}`} className={`${inputCls} flex items-center gap-3 text-left focus-visible:ring-2`}>
+          <span className={`flex-1 truncate ${selected.length ? 'font-semibold text-white' : 'text-gray-400'}`}>{selected.length === 0 ? 'All' : selected.join(', ')}</span>
+          <Svg d={ICONS.chevronDown} className={`h-4 w-4 text-gray-500 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+        </button>
+      </Field>
       {isOpen && (
-        <div className="absolute top-full left-0 right-0 mt-2 bg-gray-800 border border-gray-700 rounded-xl shadow-2xl z-50 max-h-48 overflow-y-auto custom-scrollbar animate-fade-in p-1.5 space-y-0.5">
+        <div role="listbox" aria-multiselectable="true" aria-label={label} className="absolute left-0 right-0 top-full z-50 mt-2 space-y-0.5 rounded-2xl bg-gray-900 p-1.5 shadow-2xl ring-1 ring-inset ring-white/10 animate-fade-in light:bg-paper light:ring-gray-700">
           {options.map(opt => {
             const isSelected = selected.includes(opt);
             return (
-              <div key={opt} className="px-3 py-1.5 flex items-center gap-3 hover:bg-gray-700/50 rounded-lg cursor-pointer transition-colors group" onClick={(e) => { e.stopPropagation(); handleToggle(opt); }}>
-                <div className={`w-[18px] h-[18px] rounded flex items-center justify-center border-2 transition-all duration-200 flex-shrink-0 ${isSelected ? 'bg-green-500 border-green-500 scale-105' : 'bg-gray-900 border-gray-600 group-hover:border-gray-400'}`}>
-                  {isSelected && <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3.5} d="M5 13l4 4L19 7" /></svg>}
-                </div>
-                <span className={`text-sm pt-0.5 ${isSelected ? 'text-green-400 font-bold' : 'text-gray-300 font-medium'}`}>{opt}</span>
-              </div>
+              <button type="button" role="option" aria-selected={isSelected} key={opt} onClick={() => handleToggle(opt)} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm outline-none transition hover:bg-white/[0.05] focus-visible:bg-white/[0.05] light:hover:bg-brand-pale light:focus-visible:bg-brand-pale">
+                <Tick on={isSelected} />
+                <span className={isSelected ? 'font-semibold text-white light:text-brand-deep' : 'text-gray-300'}>{opt}</span>
+              </button>
             );
           })}
         </div>
@@ -107,6 +111,14 @@ const EXAM_PATTERNS = [
   { value: 'NEET', label: 'NEET' }, { value: 'JEE', label: 'JEE Main' },
   { value: 'KCET-Eng', label: 'KCET (Engineering)' }, { value: 'KCET-Agri', label: 'KCET (Agriculture)' },
 ];
+const blueBtn = 'inline-flex h-12 items-center justify-center gap-2.5 rounded-xl bg-gradient-to-b from-blue-500 to-blue-600 px-8 text-[15px] font-bold text-on-accent shadow-[0_14px_32px_-12px_rgba(37,99,235,0.9),inset_0_1px_0_rgba(255,255,255,0.25)] outline-none transition hover:brightness-110 focus-visible:ring-2 focus-visible:ring-blue-300/70 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none';
+/** Easy / Medium / Hard: the same three colours wherever difficulty is set. */
+const LEVELS = [
+  { key: 'easy', label: 'Easy', text: 'text-emerald-300', bar: 'bg-emerald-400', accent: 'accent-emerald-500' },
+  { key: 'medium', label: 'Medium', text: 'text-amber-300', bar: 'bg-amber-400', accent: 'accent-amber-500' },
+  { key: 'hard', label: 'Hard', text: 'text-rose-300', bar: 'bg-rose-400', accent: 'accent-rose-500' },
+] as const;
+type Track = 'track1' | 'track2';
 const countCls = `${inputCls} !w-20 !px-2 text-center text-base font-bold tabular-nums`;
 
 const QuestionPaperGenerator: React.FC = () => {
@@ -185,6 +197,38 @@ const QuestionPaperGenerator: React.FC = () => {
 
   const totalQuestionsNeeded = Object.values(subjectConfig).reduce((sum, c) => sum + (Number(c.track1) || 0) + (tracksEnabled ? (Number(c.track2) || 0) : 0), 0);
   const totalQuestionsFilled = Object.values(questionAllocations).reduce((sum, c) => sum + (c.track1?.length || 0) + (tracksEnabled ? (c.track2?.length || 0) : 0), 0);
+  /** "Physics", or "Physics · Track 2" when the paper has tracks. */
+  const targetLabel = (subj: string, track: Track) => (tracksEnabled ? `${subj} · Track ${track === 'track2' ? 2 : 1}` : subj);
+  /** Every subject (and track) that needs questions, in paper order. */
+  const targets = Object.keys(subjectConfig).flatMap(subj =>
+    (tracksEnabled ? ['track1', 'track2'] as Track[] : ['track1'] as Track[])
+      .map(track => ({ id: `${subj}|${track}`, subj, track, need: Number(subjectConfig[subj][track]) || 0, filled: questionAllocations[subj]?.[track]?.length || 0 }))
+      .filter(target => target.need > 0));
+  const nextTarget = targets.find(target => target.id !== currentTarget && target.filled < target.need);
+
+  /** Topics belong to one subject and picked questions to one target, so neither may carry over. */
+  const clearPicker = () => {
+    setGeneratedPaper([]);
+    setSelectedTopics([]); setSelectedSubTopics([]); setSubTopicConfig({});
+    setTopicSearch(''); setSubTopicSearch('');
+  };
+
+  const chooseTarget = (id: string) => {
+    if (id === currentTarget) return;
+    if (generatedPaper.length > 0 && !window.confirm(`${generatedPaper.length} picked question(s) for ${targetLabel(targetSubj, targetTrck)} have not been added yet. Switch and discard them?`)) return;
+    setMessage(null);
+    if (id.split('|')[0] !== targetSubj) clearPicker();
+    else setGeneratedPaper([]);
+    setCurrentTarget(id);
+  };
+
+  // Bring freshly picked questions into view: they appear below the filters.
+  const pickedRef = useRef<HTMLDivElement>(null);
+  const hasPicked = generatedPaper.length > 0;
+  useEffect(() => {
+    if (hasPicked) pickedRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [hasPicked]);
+
   const isDraftComplete = totalQuestionsNeeded > 0 && totalQuestionsFilled === totalQuestionsNeeded;
 
   // Background-task status: a paper being built (or an exam being set up) is work in progress.
@@ -205,6 +249,9 @@ const QuestionPaperGenerator: React.FC = () => {
 
   const distributionTotal = easyPercent + mediumPercent + hardPercent;
   const isDistributionValid = distributionTotal === 100;
+  const mix: Record<'easy' | 'medium' | 'hard', [number, React.Dispatch<React.SetStateAction<number>>]> = {
+    easy: [easyPercent, setEasyPercent], medium: [mediumPercent, setMediumPercent], hard: [hardPercent, setHardPercent],
+  };
   const safeDuration = Number(duration) || 0;
 
   const requestedSpecificQuestions = selectedSubTopics.reduce((acc, sub) => {
@@ -273,6 +320,7 @@ const QuestionPaperGenerator: React.FC = () => {
       
       if (data) {
         setDraftPaperId(data.id);
+        clearPicker();
         setQuestionAllocations(initialAllocations);
         setSelectedGrades([grade]); 
         setCreationStep(2);
@@ -281,7 +329,7 @@ const QuestionPaperGenerator: React.FC = () => {
         const firstSubj = Object.keys(subjectConfig)[0];
         if (firstSubj) setCurrentTarget(`${firstSubj}|track1`);
         
-        setMessage({ type: 'success', text: 'Exam Draft Saved! Start filling your buckets.' });
+        setMessage({ type: 'success', text: 'Draft saved. Choose a subject and add its questions.' });
       }
     } catch (err: any) { setMessage({ type: 'error', text: `Failed to create exam: ${err.message}` }); } 
     finally { setSaving(false); }
@@ -290,6 +338,7 @@ const QuestionPaperGenerator: React.FC = () => {
   // --- RESUME DRAFT LOGIC ---
   const handleResumeDraft = (paper: OfflinePaper) => {
     setDraftPaperId(paper.id);
+    clearPicker();
     setExamName(paper.title);
     setExamDate(paper.exam_date || '');
     setDuration(paper.duration);
@@ -392,10 +441,10 @@ const QuestionPaperGenerator: React.FC = () => {
   const handleGenerate = async () => {
     setMessage(null); setGeneratedPaper([]);
 
-    if (!currentTarget) return setMessage({ type: 'error', text: 'Please select a Subject/Track bucket from the Progress Dashboard.' });
-    if (remainingInBucket <= 0) return setMessage({ type: 'error', text: 'This bucket is already full!' });
+    if (!currentTarget) return setMessage({ type: 'error', text: 'Choose a subject above first.' });
+    if (remainingInBucket <= 0) return setMessage({ type: 'error', text: 'This subject already has all its questions.' });
     if (useDistribution && !isDistributionValid) return setMessage({ type: 'error', text: 'Difficulty percentages must add up to 100%.' });
-    if (requestedSpecificQuestions > remainingInBucket) return setMessage({ type: 'error', text: `Requested specific questions exceed remaining bucket space.` });
+    if (requestedSpecificQuestions > remainingInBucket) return setMessage({ type: 'error', text: `The sub-topic counts add up to more than the ${remainingInBucket} questions still needed.` });
 
     setGenerating(true);
     try {
@@ -464,7 +513,7 @@ const QuestionPaperGenerator: React.FC = () => {
 
       if (selectedQuestions.length > 0) {
         setGeneratedPaper(shuffleArray(selectedQuestions));
-        setMessage({ type: 'success', text: `Found ${selectedQuestions.length} questions for ${targetSubj}! Review below and Add to Draft.` });
+        setMessage({ type: 'success', text: `Found ${selectedQuestions.length} questions for ${targetLabel(targetSubj, targetTrck)}. Check them, then add them to the draft.` });
       }
 
     } catch (err: any) { setMessage({ type: 'error', text: err.message || 'Failed to generate paper.' }); } 
@@ -487,7 +536,7 @@ const QuestionPaperGenerator: React.FC = () => {
       
       setQuestionAllocations(newAllocations);
       setGeneratedPaper([]);
-      setMessage({ type: 'success', text: `Added ${newIds.length} questions to ${targetSubj} ${targetTrck.toUpperCase()}!` });
+      setMessage({ type: 'success', text: `Added ${newIds.length} questions to ${targetLabel(targetSubj, targetTrck)}.` });
     } catch (err: any) { setMessage({ type: 'error', text: `Failed to add to draft: ${err.message}` }); }
     finally { setSaving(false); }
   };
@@ -572,7 +621,7 @@ const QuestionPaperGenerator: React.FC = () => {
   };
 
   const handleClearBucket = async (subj: string, track: 'track1' | 'track2') => {
-    if (!window.confirm(`Clear all questions currently in ${subj} - ${track.toUpperCase()}?`)) return;
+    if (!window.confirm(`Clear all questions currently in ${targetLabel(subj, track)}?`)) return;
     try {
       await supabase.auth.refreshSession();
       const newAllocations = { ...questionAllocations };
@@ -753,70 +802,55 @@ const QuestionPaperGenerator: React.FC = () => {
   const renderSearchableList = (
     title: string, items: string[], selected: string[], setSelected: React.Dispatch<React.SetStateAction<string[]>>,
     searchQuery: string, setSearchQuery: React.Dispatch<React.SetStateAction<string>>, disabled: boolean, emptyMessage: string, isLoading: boolean,
-    renderBadge?: (item: string) => React.ReactNode, renderExtra?: (item: string) => React.ReactNode,
-    getItemSubject?: (item: string) => string | undefined, getItemTopic?: (item: string) => string | undefined
+    countOf: (item: string) => number, renderExtra?: (item: string) => React.ReactNode, getItemTopic?: (item: string) => string | undefined
   ) => {
     const filteredItems = items.filter(item => item.toLowerCase().includes(searchQuery.toLowerCase()));
     const handleToggle = (val: string) => setSelected(prev => prev.includes(val) ? prev.filter(v => v !== val) : [...prev, val]);
     const handleSelectAll = () => { if (selected.length === items.length && items.length > 0) setSelected([]); else setSelected([...items]); };
 
     return (
-      <div className="flex flex-col gap-3">
-        <div className="flex justify-between items-center px-1">
-          <label className="text-[13px] font-extrabold text-gray-300 uppercase tracking-widest">{title}</label>
+      <div className="flex min-w-0 flex-col gap-2">
+        <div className="flex h-7 items-center justify-between gap-3">
+          <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-gray-400">
+            {title}{selected.length > 0 && <span className="ml-2 normal-case tracking-normal text-emerald-300">{selected.length} selected</span>}
+          </span>
           {!disabled && items.length > 0 && !isLoading && (
-            <button type="button" onClick={handleSelectAll} className={`text-xs font-bold px-3 py-1 rounded-md border transition-all duration-200 ${
-              selected.length === items.length && items.length > 0 ? 'bg-gray-700/50 border-gray-600 text-gray-300 hover:bg-gray-700 hover:text-white' : 'bg-green-600/10 border-green-500/30 text-green-400 hover:bg-green-500 hover:text-on-accent hover:border-green-500'}`}>
-              {selected.length === items.length && items.length > 0 ? 'Deselect All' : 'Select All'}
+            <button type="button" onClick={handleSelectAll} className={`${secondaryBtn} h-7 !rounded-lg px-2.5 text-xs`}>
+              {selected.length === items.length ? 'Deselect all' : 'Select all'}
             </button>
           )}
         </div>
-        
-        <div className={`bg-gray-800/60 border border-gray-700/80 rounded-2xl overflow-hidden flex flex-col transition-all duration-300 shadow-lg ${disabled ? 'opacity-50 pointer-events-none' : 'focus-within:border-green-500/50 focus-within:ring-2 focus-within:ring-green-500/10'}`}>
-          <div className="relative border-b border-gray-700/60 bg-gray-900/40">
-            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-              <MagnifyingGlassIcon className="h-4 w-4 text-gray-400" />
-            </div>
-            <input type="text" placeholder={`Search ${title.toLowerCase()}...`} value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="w-full bg-transparent text-sm pl-11 pr-4 py-3.5 outline-none text-white placeholder-gray-500 font-medium transition-colors" disabled={disabled || isLoading}/>
+
+        <div className={`overflow-hidden rounded-2xl bg-black/20 ring-1 ring-inset ring-white/10 transition light:bg-paper light:ring-gray-700 ${disabled ? 'opacity-60' : 'focus-within:ring-emerald-400/50'}`}>
+          <div className="relative border-b border-white/[0.07] light:border-gray-700">
+            <Svg d={ICONS.search} className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
+            <input type="text" aria-label={`Search ${title.toLowerCase()}`} placeholder={`Search ${title.toLowerCase()}...`} value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="h-11 w-full bg-transparent pl-11 pr-4 text-sm text-white placeholder-gray-500 outline-none" disabled={disabled || isLoading} />
           </div>
 
-          <div className="h-64 overflow-y-auto p-2 space-y-1.5 custom-scrollbar relative">
+          <div className="custom-scrollbar h-72 space-y-1 overflow-y-auto p-2">
             {isLoading ? (
-              <div className="flex flex-col gap-3 p-2 animate-pulse">
-                {[1, 2, 3].map((n) => (<div key={n} className="flex items-center gap-3"><div className="w-5 h-5 rounded bg-gray-700/50 flex-shrink-0"></div><div className="h-4 bg-gray-700/50 rounded w-full max-w-[80%]"></div></div>))}
+              <div className="flex animate-pulse flex-col gap-3 p-3">
+                {[75, 55, 65, 45].map(width => (<div key={width} className="flex items-center gap-3"><div className="h-5 w-5 shrink-0 rounded-md bg-white/10 light:bg-gray-700" /><div className="h-4 rounded bg-white/10 light:bg-gray-700" style={{ width: `${width}%` }} /></div>))}
               </div>
-            ) : disabled ? (
-              <div className="h-full flex items-center justify-center p-4"><p className="text-sm text-gray-500 text-center font-medium">{emptyMessage}</p></div>
-            ) : items.length === 0 ? (
-              <div className="h-full flex items-center justify-center p-4"><p className="text-sm text-gray-500 text-center font-medium">No items found</p></div>
-            ) : filteredItems.length === 0 ? (
-              <div className="h-full flex items-center justify-center p-4"><p className="text-sm text-gray-500 text-center font-medium">No match for "{searchQuery}"</p></div>
+            ) : disabled || items.length === 0 || filteredItems.length === 0 ? (
+              <div className="flex h-full items-center justify-center p-4">
+                <p className="text-center text-sm text-gray-500">{disabled ? emptyMessage : items.length === 0 ? 'No questions in the bank match these filters' : `No match for "${searchQuery}"`}</p>
+              </div>
             ) : (
               filteredItems.map(item => {
                 const isSelected = selected.includes(item);
-                const subj = getItemSubject ? getItemSubject(item) : null;
-                const topc = getItemTopic ? getItemTopic(item) : null;
-
+                const topic = getItemTopic?.(item);
                 return (
-                  <div key={item} className={`flex flex-col p-3 rounded-xl transition-all duration-200 group animate-fade-in ${isSelected ? 'bg-gray-700/30 border border-gray-600/50 shadow-sm' : 'hover:bg-gray-700/40 border border-transparent cursor-pointer'}`} onClick={() => !isSelected && handleToggle(item)}>
-                    <div className="flex items-start justify-between cursor-pointer" onClick={(e) => { if(isSelected){ e.stopPropagation(); handleToggle(item); }}}>
-                      <div className="flex items-start gap-3.5">
-                        <div className={`mt-0.5 w-5 h-5 rounded-md flex items-center justify-center border-2 transition-all duration-200 flex-shrink-0 ${isSelected ? 'bg-green-500 border-green-500 scale-105' : 'bg-gray-900 border-gray-600 group-hover:border-gray-400'}`}>
-                          {isSelected && <svg className="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3.5} d="M5 13l4 4L19 7" /></svg>}
-                        </div>
-                        <div className="flex flex-col items-start pr-2">
-                          <span className={`text-sm leading-tight transition-colors duration-200 pt-0.5 ${isSelected ? 'text-green-400 font-bold' : 'text-gray-300 font-medium group-hover:text-white'}`}>{item}</span>
-                          {subj && (
-                            <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
-                              <span className={`text-[10px] px-1.5 py-0.5 rounded border uppercase tracking-wider font-bold text-gray-400 border-gray-600 bg-gray-700`}>{subj}</span>
-                              {topc && (<><span className="text-gray-600 text-[10px] font-black">/</span><span className="text-[10px] truncate max-w-[120px] text-gray-500">{topc}</span></>)}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                      <div className="mt-0.5">{renderBadge && renderBadge(item)}</div>
-                    </div>
-                    {isSelected && renderExtra && (<div onClick={e => e.stopPropagation()}>{renderExtra(item)}</div>)}
+                  <div key={item} className={`rounded-xl ring-1 ring-inset transition ${isSelected ? 'bg-emerald-400/[0.08] ring-emerald-400/25 light:bg-brand-pale light:ring-brand-line' : 'ring-transparent hover:bg-white/[0.04] light:hover:bg-gray-950'}`}>
+                    <button type="button" aria-pressed={isSelected} onClick={() => handleToggle(item)} className="flex w-full items-start gap-3 rounded-xl p-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60">
+                      <Tick on={isSelected} />
+                      <span className="min-w-0 flex-1">
+                        <span className={`block break-words text-sm leading-5 ${isSelected ? 'font-semibold text-white' : 'text-gray-300'}`}>{item}</span>
+                        {topic && <span className="mt-0.5 block truncate text-xs text-gray-500">{topic}</span>}
+                      </span>
+                      <span className="rounded-lg bg-white/[0.05] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-gray-400 ring-1 ring-inset ring-white/10 light:bg-gray-950 light:ring-gray-700" title="Questions in the bank">{countOf(item)}</span>
+                    </button>
+                    {isSelected && renderExtra?.(item)}
                   </div>
                 );
               })
@@ -832,15 +866,18 @@ const QuestionPaperGenerator: React.FC = () => {
     const config = subTopicConfig[subTopic] || { easy: '', medium: '', hard: '' };
     const handleChange = (diff: 'easy' | 'medium' | 'hard', val: string) => setSubTopicConfig(prev => ({ ...prev, [subTopic]: { ...prev[subTopic], [diff]: val } }));
     
-    const eExceed = (parseInt(config.easy) || 0) > stats.easy;
-    const mExceed = (parseInt(config.medium) || 0) > stats.medium;
-    const hExceed = (parseInt(config.hard) || 0) > stats.hard;
-
     return (
-      <div className="mt-4 ml-[34px] grid grid-cols-3 gap-2.5 animate-fade-in pb-1">
-        <div className="flex flex-col gap-1.5"><span className="text-[10px] text-green-400 font-bold uppercase tracking-wider pl-0.5 flex justify-between">Easy <span>{stats.easy}</span></span><input type="number" min="0" max={stats.easy} value={config.easy} onChange={e => handleChange('easy', e.target.value)} placeholder={`Max: ${stats.easy}`} className={`w-full bg-gray-900 border rounded-lg px-2 text-xs font-medium py-2 outline-none transition-colors shadow-inner placeholder-gray-600 ${eExceed ? 'border-red-500/80 text-red-400 focus:border-red-500' : 'border-gray-700/80 text-white focus:border-green-500 focus:bg-gray-800'}`} /></div>
-        <div className="flex flex-col gap-1.5"><span className="text-[10px] text-yellow-400 font-bold uppercase tracking-wider pl-0.5 flex justify-between">Medium <span>{stats.medium}</span></span><input type="number" min="0" max={stats.medium} value={config.medium} onChange={e => handleChange('medium', e.target.value)} placeholder={`Max: ${stats.medium}`} className={`w-full bg-gray-900 border rounded-lg px-2 text-xs font-medium py-2 outline-none transition-colors shadow-inner placeholder-gray-600 ${mExceed ? 'border-red-500/80 text-red-400 focus:border-red-500' : 'border-gray-700/80 text-white focus:border-yellow-500 focus:bg-gray-800'}`} /></div>
-        <div className="flex flex-col gap-1.5"><span className="text-[10px] text-red-400 font-bold uppercase tracking-wider pl-0.5 flex justify-between">Hard <span>{stats.hard}</span></span><input type="number" min="0" max={stats.hard} value={config.hard} onChange={e => handleChange('hard', e.target.value)} placeholder={`Max: ${stats.hard}`} className={`w-full bg-gray-900 border rounded-lg px-2 text-xs font-medium py-2 outline-none transition-colors shadow-inner placeholder-gray-600 ${hExceed ? 'border-red-500/80 text-red-400 focus:border-red-500' : 'border-gray-700/80 text-white focus:border-red-500 focus:bg-gray-800'}`} /></div>
+      <div className="grid grid-cols-3 gap-2.5 pb-3 pl-[2.625rem] pr-2.5 animate-fade-in">
+        {LEVELS.map(level => {
+          const available = stats[level.key];
+          const tooMany = (parseInt(config[level.key]) || 0) > available;
+          return (
+            <label key={level.key} className="flex min-w-0 flex-col gap-1">
+              <span className={`text-[11px] font-semibold ${level.text}`}>{level.label}</span>
+              <input type="number" min="0" max={available} value={config[level.key]} onChange={e => handleChange(level.key, e.target.value)} placeholder={`of ${available}`} aria-label={`${level.label} questions from ${subTopic}, ${available} available`} aria-invalid={tooMany} className={`${inputCls} !h-9 !px-2.5 tabular-nums ${tooMany ? '!text-rose-300 !ring-rose-400/60' : ''}`} />
+            </label>
+          );
+        })}
       </div>
     );
   };
@@ -862,7 +899,7 @@ const QuestionPaperGenerator: React.FC = () => {
 
       <div className="relative">
         {activeTab === 'generator' && (
-          <div className="animate-fade-in pb-24 max-w-6xl mx-auto">
+          <div className={`animate-fade-in max-w-6xl mx-auto ${creationStep === 1 || remainingInBucket <= 0 ? 'pb-24' : ''}`}>
             
             {/* ================================= STEP 1: SETUP ================================= */}
             {creationStep === 1 && (
@@ -951,7 +988,7 @@ const QuestionPaperGenerator: React.FC = () => {
                     <div className="min-w-0 flex-1" aria-live="polite">
                       {message && <p className={`text-sm font-bold animate-fade-in ${message.type === 'error' ? 'text-red-400' : 'text-green-400'}`}>{message.text}</p>}
                     </div>
-                    <button onClick={handleCreateExamProceed} disabled={saving} className="inline-flex h-12 items-center justify-center gap-2.5 rounded-xl bg-gradient-to-b from-blue-500 to-blue-600 px-8 text-[15px] font-bold text-on-accent shadow-[0_14px_32px_-12px_rgba(37,99,235,0.9),inset_0_1px_0_rgba(255,255,255,0.25)] outline-none transition hover:brightness-110 focus-visible:ring-2 focus-visible:ring-blue-300/70 active:scale-[0.98] disabled:opacity-50 sm:min-w-[17rem]">
+                    <button onClick={handleCreateExamProceed} disabled={saving} className={`${blueBtn} sm:min-w-[17rem]`}>
                       {saving ? 'Creating Draft...' : 'Save Draft & Proceed'} <ArrowRightIcon className="w-4 h-4" />
                     </button>
                   </div>
@@ -961,176 +998,182 @@ const QuestionPaperGenerator: React.FC = () => {
 
             {/* ================================= STEP 2: ITERATIVE GENERATION ================================= */}
             {creationStep === 2 && (
-              <div className="space-y-6 animate-fade-in">
-                
-                {/* --- DRAFT PROGRESS DASHBOARD --- */}
-                <div className="bg-gray-900/60 p-6 lg:p-8 rounded-3xl border border-gray-800 backdrop-blur-xl shadow-xl">
-                  <div className="flex justify-between items-start mb-6">
-                    <div>
-                      <h3 className="text-2xl font-bold text-white tracking-wide">Exam Draft: {examName}</h3>
-                      <p className="text-sm text-gray-400 mt-1">Total Progress: <span className="text-white font-bold">{totalQuestionsFilled} / {totalQuestionsNeeded} Questions</span></p>
-                    </div>
-                    <button onClick={() => setCreationStep(1)} className="px-4 py-2 rounded-xl bg-gray-800 text-gray-300 text-sm font-bold border border-gray-700 hover:bg-gray-700 hover:text-white transition-all flex items-center gap-2">
-                      <ArrowLeftIcon className="w-4 h-4" /> Edit Blueprint
+              <div className="space-y-5 animate-fade-in">
+                {/* --- PROGRESS: what the paper needs, and which subject is being filled --- */}
+                <Card
+                  banded
+                  hintBelow
+                  icon={ICONS.clipboard}
+                  title={examName}
+                  subtitle={[`Grade ${grade}${section ? ` ${section}` : ''}`, EXAM_PATTERNS.find(p => p.value === examType)?.label || 'Assignment', `${safeDuration} mins`].join(' · ')}
+                  aside={
+                    <button type="button" onClick={() => setCreationStep(1)} className={`${secondaryBtn} h-10 px-4 text-sm`}>
+                      <ArrowLeftIcon className="h-4 w-4" /> Edit Blueprint
                     </button>
+                  }
+                >
+                  <div className="mb-5">
+                    <div className="mb-2 flex items-baseline justify-between gap-4">
+                      <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-gray-400">Questions added</span>
+                      <span className="text-sm tabular-nums text-gray-400"><b className="text-xl text-emerald-300">{totalQuestionsFilled}</b> / {totalQuestionsNeeded}</span>
+                    </div>
+                    <div role="progressbar" aria-label="Questions added" aria-valuemin={0} aria-valuemax={totalQuestionsNeeded} aria-valuenow={totalQuestionsFilled} className="h-2 overflow-hidden rounded-full bg-black/30 ring-1 ring-inset ring-white/[0.07] light:bg-gray-800 light:ring-gray-700">
+                      <div className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-emerald-300 transition-[width] duration-700 light:from-atlas-primary light:to-emerald-500" style={{ width: `${totalQuestionsNeeded ? Math.min(100, (totalQuestionsFilled / totalQuestionsNeeded) * 100) : 0}%` }} />
+                    </div>
                   </div>
-                  
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+
+                  <div className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${new Set(targets.map(target => target.subj)).size === 3 ? 'lg:grid-cols-3' : 'xl:grid-cols-4'}`}>
                     {Object.keys(subjectConfig).map(subj => {
-                      const t1Req = Number(subjectConfig[subj].track1) || 0;
-                      const t2Req = tracksEnabled ? (Number(subjectConfig[subj].track2) || 0) : 0;
-                      if (t1Req === 0 && t2Req === 0) return null;
-                      
+                      const rows = targets.filter(target => target.subj === subj);
+                      if (rows.length === 0) return null;
+                      const tile = SUBJECT_TILES[subj.toLowerCase()];
                       return (
-                        <div key={subj} className="flex flex-col gap-3 p-4 bg-gray-800/40 rounded-xl border border-gray-700/50 hover:border-gray-600 transition-colors">
-                          <div className="font-bold text-sm text-gray-300">{subj}</div>
-                          {t1Req > 0 && (
-                            <div 
-                              onClick={() => setCurrentTarget(`${subj}|track1`)} 
-                              className={`flex justify-between items-center p-2.5 rounded-lg border-2 cursor-pointer transition-all ${currentTarget === `${subj}|track1` ? 'border-green-500 bg-green-500/10 scale-[1.02] shadow-lg shadow-green-900/20' : 'border-gray-700 hover:border-gray-500 bg-gray-800/50'}`}
-                            >
-                              <span className={`text-xs font-bold ${currentTarget === `${subj}|track1` ? 'text-green-400' : 'text-gray-400'}`}>Track 1</span>
-                              <span className={`text-xs tabular-nums font-bold ${(questionAllocations[subj]?.track1?.length || 0) === t1Req ? 'text-green-400' : 'text-yellow-400'}`}>{questionAllocations[subj]?.track1?.length || 0} / {t1Req}</span>
-                            </div>
-                          )}
-                          {tracksEnabled && t2Req > 0 && (
-                            <div 
-                              onClick={() => setCurrentTarget(`${subj}|track2`)} 
-                              className={`flex justify-between items-center p-2.5 rounded-lg border-2 cursor-pointer transition-all ${currentTarget === `${subj}|track2` ? 'border-green-500 bg-green-500/10 scale-[1.02] shadow-lg shadow-green-900/20' : 'border-gray-700 hover:border-gray-500 bg-gray-800/50'}`}
-                            >
-                              <span className={`text-xs font-bold ${currentTarget === `${subj}|track2` ? 'text-green-400' : 'text-gray-400'}`}>Track 2</span>
-                              <span className={`text-xs tabular-nums font-bold ${(questionAllocations[subj]?.track2?.length || 0) === t2Req ? 'text-green-400' : 'text-yellow-400'}`}>{questionAllocations[subj]?.track2?.length || 0} / {t2Req}</span>
-                            </div>
-                          )}
+                        <div key={subj} className="rounded-2xl bg-gradient-to-b from-emerald-400/[0.06] to-emerald-400/[0.015] p-3.5 ring-1 ring-inset ring-emerald-400/15 light:from-paper light:to-paper light:ring-gray-700">
+                          <div className="mb-3 flex items-center gap-3">
+                            <IconTile icon={tile?.icon ?? ICONS.book} tone={tile?.tone} className="h-9 w-9" />
+                            <span className="min-w-0 truncate text-[15px] font-bold text-white">{subj}</span>
+                          </div>
+                          <div className="space-y-2">
+                            {rows.map(({ id, track, need, filled }) => {
+                              const active = id === currentTarget;
+                              const full = filled >= need;
+                              return (
+                                <button key={id} type="button" onClick={() => chooseTarget(id)} aria-pressed={active} aria-label={`${targetLabel(subj, track)}: ${filled} of ${need} questions added`} className={`block w-full rounded-xl px-3 py-2.5 text-left outline-none ring-inset transition focus-visible:ring-2 focus-visible:ring-emerald-400/60 ${active ? 'bg-emerald-400/[0.14] ring-2 ring-emerald-400/70 light:bg-brand-pale light:ring-atlas-primary/70' : 'bg-black/25 ring-1 ring-white/10 hover:ring-white/25 light:bg-gray-950 light:ring-gray-700 light:hover:ring-brand-line'}`}>
+                                  <span className="flex items-center justify-between gap-2 text-[13px]">
+                                    <span className={`font-semibold ${active ? 'text-white light:text-brand-deep' : 'text-gray-300'}`}>{tracksEnabled ? `Track ${track === 'track2' ? 2 : 1}` : active ? 'Adding now' : full ? 'Complete' : 'Add questions'}</span>
+                                    <span className={`inline-flex items-center gap-1.5 font-bold tabular-nums ${full ? 'text-emerald-300' : 'text-amber-300'}`}>
+                                      {full && <Svg d={ICONS.done} className="h-4 w-4" />}{filled} / {need}
+                                    </span>
+                                  </span>
+                                  <span className="mt-2 block h-1 overflow-hidden rounded-full bg-white/10 light:bg-gray-700">
+                                    <span className="block h-full rounded-full bg-emerald-400 transition-[width] duration-700 light:bg-atlas-primary" style={{ width: `${Math.min(100, (filled / need) * 100)}%` }} />
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
                         </div>
-                      )
+                      );
                     })}
                   </div>
-                  
-                  <div className="mt-8 pt-6 border-t border-gray-800 flex flex-col md:flex-row justify-between items-center gap-4">
-                    <p className="text-sm text-gray-500 font-medium">{isDraftComplete ? 'All buckets are filled. You can now review and publish the final exam.' : 'Select a bucket above to start adding questions to it.'}</p>
-                    <button 
-                      onClick={handleOpenReviewModal} 
-                      disabled={!isDraftComplete}
-                      className={`px-8 py-3.5 rounded-xl font-bold text-sm transition-all shadow-lg transform active:scale-95 ${isDraftComplete ? 'bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-on-accent shadow-blue-900/30' : 'bg-gray-800 border border-gray-700 text-gray-500 cursor-not-allowed opacity-50'}`}
-                    >
-                      {isDraftComplete ? 'Review & Finalize Paper' : 'Fill All Buckets to Finalize'}
+
+                  <div className="mt-5 flex flex-col gap-4 border-t border-white/[0.07] pt-5 sm:flex-row sm:items-center sm:justify-between light:border-gray-700">
+                    <p className="text-sm text-gray-400">{isDraftComplete ? 'Every subject is complete. Review the paper, then publish it.' : 'Choose a subject above to add its questions. You can finalize once every subject is complete.'}</p>
+                    <button type="button" onClick={handleOpenReviewModal} disabled={!isDraftComplete} className={`${blueBtn} shrink-0`}>
+                      {!isDraftComplete && <LockIcon className="h-4 w-4" />} Review & Finalize {isDraftComplete && <ArrowRightIcon className="h-4 w-4" />}
                     </button>
                   </div>
-                </div>
+                </Card>
 
-                {/* --- GENERATOR UI (Target Context) --- */}
+                {/* --- PICKER for the chosen subject --- */}
                 {currentTarget && remainingInBucket > 0 ? (
-                  <div className="relative z-20 bg-gray-900/40 p-6 lg:p-8 rounded-3xl border border-gray-800 backdrop-blur-xl shadow-2xl animate-fade-in">
-                    
-                    <div className="mb-8 flex flex-col md:flex-row justify-between items-start md:items-center bg-gray-800/50 p-5 rounded-2xl border border-gray-700/50 gap-4">
-                      <div>
-                        <h4 className="text-lg font-bold text-white flex items-center gap-2">
-                          <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
-                          Generating for: <span className="text-green-400">{targetSubj} {tracksEnabled ? `(Track ${targetTrck.replace('track', '')})` : ''}</span>
-                        </h4>
-                        <p className="text-sm text-gray-400 mt-1">Need <strong className="text-white bg-gray-800 px-2 py-0.5 rounded mx-1 border border-gray-600">{remainingInBucket}</strong> more questions to complete this bucket.</p>
-                      </div>
-                      <button onClick={() => handleClearBucket(targetSubj, targetTrck)} className="text-xs font-bold text-red-400 bg-red-500/10 px-4 py-2 rounded-lg border border-red-500/20 hover:bg-red-500/20 transition-colors flex items-center gap-2">
-                        <TrashIcon className="w-3.5 h-3.5" /> Clear Bucket
-                      </button>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <MultiSelectDropdown label="Question Type" options={QUESTION_TYPE_OPTIONS} selected={selectedTypes} setSelected={setSelectedTypes} />
-                      <MultiSelectDropdown label="Difficulty" options={DIFFICULTY_OPTIONS} selected={selectedDifficulties} setSelected={setSelectedDifficulties} disabled={useDistribution} />
-                      
-                      <div className="flex flex-col gap-2 lg:col-span-2">
-                        <label className="text-[11px] font-extrabold text-green-500 uppercase tracking-widest pl-1">Specific Sub-Topic Requirement Progress</label>
-                        <div className="w-full bg-gray-900 border border-gray-700/80 rounded-xl p-3 flex flex-col justify-center h-[46px]">
-                          <div className="flex justify-between items-center px-1 mb-1">
-                            <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wide">Allocated to Sub-Topics:</span>
-                            <span className={`text-[11px] font-bold ${requestedSpecificQuestions > remainingInBucket ? 'text-red-400' : 'text-green-400'}`}>
-                              {requestedSpecificQuestions} / {remainingInBucket} Requested
-                            </span>
-                          </div>
-                          <div className="w-full bg-gray-800/80 h-1.5 rounded-full overflow-hidden border border-gray-700/50">
-                            <div className={`h-full transition-all duration-300 ${requestedSpecificQuestions > remainingInBucket ? 'bg-red-500' : 'bg-green-500'}`} style={{ width: `${Math.min((requestedSpecificQuestions / remainingInBucket) * 100, 100)}%` }}></div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="h-px w-full bg-gradient-to-r from-transparent via-gray-700 to-transparent opacity-50 my-8" />
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
-                      {renderSearchableList('Topics', availableTopics, selectedTopics, setSelectedTopics, topicSearch, setTopicSearch, false, '', loadingPool, (item) => <span className="bg-gray-800/80 border border-gray-700 text-gray-400 text-[10px] tabular-nums px-2 py-0.5 rounded-md">{availableTopicsMap[item]?.count || 0}</span>, undefined, (item) => availableTopicsMap[item]?.subject)}
-                      {renderSearchableList('Sub-Topics', availableSubTopics, selectedSubTopics, setSelectedSubTopics, subTopicSearch, setSubTopicSearch, selectedTopics.length === 0, 'Select at least one Topic first', loadingPool, (item) => <span className="bg-gray-800/80 border border-gray-700 text-gray-400 text-[10px] tabular-nums px-2 py-0.5 rounded-md">{availableSubTopicsMap[item]?.total || 0}</span>, renderSubTopicConfig, (item) => availableSubTopicsMap[item]?.subject, (item) => availableSubTopicsMap[item]?.topic)}
-                    </div>
-
-                    <div className="border border-gray-700/80 rounded-2xl p-6 bg-gray-800/40 shadow-inner mt-8">
-                      <div className="flex items-center justify-between mb-2 flex-wrap gap-4">
-                        <div className="flex items-center gap-3">
-                          <label className="relative inline-flex items-center cursor-pointer">
-                            <input type="checkbox" checked={useDistribution} onChange={e => setUseDistribution(e.target.checked)} className="sr-only peer" />
-                            <div className="w-12 h-6 bg-gray-700 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-green-500 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-paper after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-paper after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-500 shadow-inner" />
-                          </label>
-                          <div>
-                            <span className="text-sm font-bold text-white tracking-wide block">Use Global Difficulty Distribution</span>
-                            <span className="text-xs text-gray-500 block">Applies globally to the remaining questions not handled by specific sub-topic rules.</span>
-                          </div>
-                        </div>
-                        {!isDistributionValid && useDistribution && <span className="text-xs font-bold text-red-400 bg-red-500/10 px-3 py-1 rounded-full border border-red-500/20">Must equal 100%</span>}
-                      </div>
-
-                      {useDistribution && (
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 animate-fade-in mt-6">
-                          <div className="flex flex-col gap-3"><label className="text-xs font-bold text-green-400 uppercase flex items-center justify-between"><span>Easy</span><span className="bg-green-500/10 px-2 py-0.5 rounded text-green-400">{easyPercent}%</span></label><input type="range" min={0} max={100} step={5} value={easyPercent} onChange={e => setEasyPercent(parseInt(e.target.value, 10))} className="w-full accent-green-500 h-1.5 bg-gray-700 rounded-lg appearance-none cursor-pointer"/></div>
-                          <div className="flex flex-col gap-3"><label className="text-xs font-bold text-yellow-400 uppercase flex items-center justify-between"><span>Medium</span><span className="bg-yellow-500/10 px-2 py-0.5 rounded text-yellow-400">{mediumPercent}%</span></label><input type="range" min={0} max={100} step={5} value={mediumPercent} onChange={e => setMediumPercent(parseInt(e.target.value, 10))} className="w-full accent-yellow-500 h-1.5 bg-gray-700 rounded-lg appearance-none cursor-pointer"/></div>
-                          <div className="flex flex-col gap-3"><label className="text-xs font-bold text-red-400 uppercase flex items-center justify-between"><span>Hard</span><span className="bg-red-500/10 px-2 py-0.5 rounded text-red-400">{hardPercent}%</span></label><input type="range" min={0} max={100} step={5} value={hardPercent} onChange={e => setHardPercent(parseInt(e.target.value, 10))} className="w-full accent-red-500 h-1.5 bg-gray-700 rounded-lg appearance-none cursor-pointer"/></div>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="pt-6 flex justify-between items-center">
-                      <div className="flex-1 pr-4">
-                        {message && <p className={`text-sm font-bold animate-fade-in ${message.type === 'error' ? 'text-red-400' : 'text-green-400'}`}>{message.text}</p>}
-                      </div>
-                      <button onClick={handleGenerate} disabled={generating || (useDistribution && !isDistributionValid) || loadingPool} className="bg-gradient-to-r from-green-600 to-green-500 hover:from-green-500 hover:to-green-400 disabled:from-gray-700 disabled:to-gray-700 disabled:opacity-50 text-on-accent px-8 py-3.5 rounded-xl font-bold text-sm transition-all shadow-lg shadow-green-900/20 flex items-center gap-2 transform active:scale-95 whitespace-nowrap">
-                        {generating ? 'Searching Bank...' : `Generate ${remainingInBucket} Questions`}
-                        {!generating && <FunnelIcon className="h-4 w-4" />}
-                      </button>
-                    </div>
-                  </div>
-                ) : currentTarget && remainingInBucket === 0 ? (
-                  <div className="bg-green-500/10 border border-green-500/30 p-10 rounded-3xl text-center animate-fade-in">
-                    <div className="w-16 h-16 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-4 border border-green-500/40">
-                      <CheckCircleIcon className="w-8 h-8 text-green-400" />
-                    </div>
-                    <h3 className="text-2xl font-bold text-green-400 mb-2">Bucket Complete!</h3>
-                    <p className="text-sm text-gray-400 max-w-md mx-auto leading-relaxed">You have successfully added all {currentBucketQuota} required questions for {targetSubj} {targetTrck.toUpperCase()}. Select another incomplete bucket from the Progress Dashboard above.</p>
-                    <button onClick={() => handleClearBucket(targetSubj, targetTrck)} className="mt-6 text-xs font-bold text-red-400 hover:text-red-300 underline transition-colors">Clear Bucket & Start Over</button>
-                  </div>
-                ) : (
-                  <div className="bg-gray-800/40 border border-gray-700/50 p-10 rounded-3xl text-center flex flex-col items-center animate-fade-in">
-                    <Tile icon={CursorArrowRippleIcon} tone="emerald" className="mb-4 h-14 w-14" />
-                    <p className="text-gray-400 font-medium">Select a target bucket from the Dashboard above to start generating questions.</p>
-                  </div>
-                )}
-
-                {/* --- STASH PREVIEW (Pending Add) --- */}
-                {generatedPaper.length > 0 && (
-                  <div className="bg-gray-900/40 border border-gray-800 rounded-3xl overflow-hidden shadow-2xl animate-fade-in">
-                     <div className="p-6 bg-gray-800/40 border-b border-gray-800 flex justify-between items-center flex-wrap gap-4">
-                        <div>
-                          <h3 className="font-bold text-white text-lg tracking-wide">Pending Questions</h3>
-                          <p className="text-xs text-gray-400 mt-1">Review these {generatedPaper.length} questions before adding them to {targetSubj}. Preview each one, edit it, swap it for a similar question or remove it.</p>
-                        </div>
-                        <button onClick={handleAddToDraft} disabled={saving} className="bg-blue-600 hover:bg-blue-500 disabled:bg-blue-800 text-on-accent px-6 py-2.5 rounded-xl font-bold text-sm transition-all shadow-lg shadow-blue-900/20 transform active:scale-95">
-                          {saving ? 'Adding...' : `Add ${generatedPaper.length} Questions to Draft`}
+                  <>
+                    <Card
+                      raised
+                      banded
+                      hintBelow
+                      icon={SUBJECT_TILES[targetSubj.toLowerCase()]?.icon ?? ICONS.book}
+                      title={`Add questions to ${targetLabel(targetSubj, targetTrck)}`}
+                      subtitle={`${remainingInBucket} more needed. Leave the topics empty to pick from the whole subject.`}
+                      aside={currentBucketFilled > 0 && (
+                        <button type="button" onClick={() => handleClearBucket(targetSubj, targetTrck)} className={`${dangerBtn} h-9 px-3.5 text-xs`}>
+                          <TrashIcon className="h-3.5 w-3.5" /> Clear {currentBucketFilled} added
                         </button>
-                     </div>
-                     <PaperQuestionReview
-                       questions={generatedPaper}
-                       onRemove={removePending}
-                       onReplace={replacePending}
-                       onEdited={refreshPending}
-                     />
+                      )}
+                    >
+                      <div className="grid grid-cols-1 gap-x-5 gap-y-5 md:grid-cols-2">
+                        <MultiSelectDropdown label="Question type" options={QUESTION_TYPE_OPTIONS} selected={selectedTypes} setSelected={setSelectedTypes} />
+                        <MultiSelectDropdown label={useDistribution ? 'Difficulty (set by the mix below)' : 'Difficulty'} options={DIFFICULTY_OPTIONS} selected={selectedDifficulties} setSelected={setSelectedDifficulties} disabled={useDistribution} />
+                        {renderSearchableList('Topics', availableTopics, selectedTopics, setSelectedTopics, topicSearch, setTopicSearch, false, '', loadingPool, item => availableTopicsMap[item]?.count || 0)}
+                        {renderSearchableList('Sub-topics', availableSubTopics, selectedSubTopics, setSelectedSubTopics, subTopicSearch, setSubTopicSearch, selectedTopics.length === 0, 'Choose at least one topic first', loadingPool, item => availableSubTopicsMap[item]?.total || 0, renderSubTopicConfig, item => availableSubTopicsMap[item]?.topic)}
+                      </div>
+
+                      <div className="mt-5 divide-y divide-white/[0.07] rounded-2xl bg-black/20 ring-1 ring-inset ring-white/[0.07] light:divide-gray-700 light:bg-gray-950 light:ring-gray-700">
+                        <div className="p-4 sm:px-5">
+                          <div className="flex items-center justify-between gap-4 text-sm">
+                            <span className="font-semibold text-gray-300">Exact counts set by sub-topic</span>
+                            <span className={`shrink-0 font-bold tabular-nums ${requestedSpecificQuestions > remainingInBucket ? 'text-rose-300' : 'text-emerald-300'}`}>{requestedSpecificQuestions} / {remainingInBucket}</span>
+                          </div>
+                          <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-white/10 light:bg-gray-700">
+                            <div className={`h-full rounded-full transition-[width] duration-300 ${requestedSpecificQuestions > remainingInBucket ? 'bg-rose-400' : 'bg-emerald-400 light:bg-atlas-primary'}`} style={{ width: `${Math.min((requestedSpecificQuestions / remainingInBucket) * 100, 100)}%` }} />
+                          </div>
+                        </div>
+
+                        <div className="p-4 sm:px-5">
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <Toggle
+                              checked={useDistribution}
+                              onChange={setUseDistribution}
+                              label={<><span className="block">Set a difficulty mix</span><span className="block text-xs font-normal text-gray-500">For the questions not already counted by sub-topic.</span></>}
+                            />
+                            {useDistribution && <Chip tone={isDistributionValid ? 'emerald' : 'rose'}>{isDistributionValid ? 'Adds up to 100%' : `${distributionTotal}% — must be 100%`}</Chip>}
+                          </div>
+                          {useDistribution && (
+                            <div className="mt-5 animate-fade-in">
+                              <div aria-hidden="true" className="mb-5 flex h-2 overflow-hidden rounded-full bg-white/10 light:bg-gray-700">
+                                {LEVELS.map(level => <span key={level.key} className={`${level.bar} transition-[width] duration-300`} style={{ width: `${(mix[level.key][0] / Math.max(distributionTotal, 100)) * 100}%` }} />)}
+                              </div>
+                              <div className="grid grid-cols-1 gap-5 sm:grid-cols-3 sm:gap-8">
+                                {LEVELS.map(level => (
+                                  <label key={level.key} className="flex flex-col gap-3">
+                                    <span className={`flex items-baseline justify-between text-sm font-semibold ${level.text}`}>{level.label}<span className="text-base font-bold tabular-nums">{mix[level.key][0]}%</span></span>
+                                    <input type="range" aria-label={`${level.label} percent`} min={0} max={100} step={5} value={mix[level.key][0]} onChange={e => mix[level.key][1](parseInt(e.target.value, 10))} className={`h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/15 light:bg-gray-700 ${level.accent}`} />
+                                  </label>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </Card>
+
+                    {generatedPaper.length > 0 && (
+                      <div ref={pickedRef} className="scroll-mt-24">
+                        <Card banded hintBelow icon={ICONS.list} title="Check the picked questions" subtitle="Preview, edit, replace or remove any of them before adding them to the draft." aside={<Chip tone="emerald">{generatedPaper.length} question{generatedPaper.length === 1 ? '' : 's'}</Chip>} bodyClassName="">
+                          <PaperQuestionReview questions={generatedPaper} onRemove={removePending} onReplace={replacePending} onEdited={refreshPending} />
+                        </Card>
+                      </div>
+                    )}
+
+                    {/* Always in view: the next thing to do for this subject. */}
+                    <div className="form-action-bar sticky bottom-4 z-20 flex flex-col gap-3 rounded-2xl p-3 pl-5 backdrop-blur-xl sm:-mx-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="min-w-0 flex-1" aria-live="polite">
+                        <p className="text-sm text-gray-300"><b className="text-white">{targetLabel(targetSubj, targetTrck)}</b> · {generatedPaper.length > 0 ? `${generatedPaper.length} picked, not added yet` : `${remainingInBucket} more needed`}</p>
+                        {message && <p className={`text-xs animate-fade-in ${message.type === 'error' ? 'text-rose-300' : 'text-emerald-300'}`}>{message.text}</p>}
+                      </div>
+                      <div className="flex flex-col gap-3 sm:flex-row">
+                        <button type="button" onClick={handleGenerate} disabled={generating || saving || (useDistribution && !isDistributionValid) || loadingPool} className={generatedPaper.length > 0 ? `${secondaryBtn} h-12 px-5 text-sm` : `${primaryBtn} h-12 px-7 text-sm`}>
+                          <Svg d={generatedPaper.length > 0 ? ICONS.refresh : ICONS.sparkles} className={`h-4 w-4 ${generating ? 'animate-pulse' : ''}`} />
+                          {generating ? 'Searching bank…' : generatedPaper.length > 0 ? 'Pick again' : `Generate ${remainingInBucket} question${remainingInBucket === 1 ? '' : 's'}`}
+                        </button>
+                        {generatedPaper.length > 0 && (
+                          <button type="button" onClick={handleAddToDraft} disabled={saving || generating} className={`${primaryBtn} h-12 px-7 text-sm`}>
+                            <Svg d={ICONS.plus} className="h-4 w-4" /> {saving ? 'Adding…' : `Add ${generatedPaper.length} to draft`}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </>
+                ) : currentTarget ? (
+                  <Card banded icon={ICONS.done} title={`${targetLabel(targetSubj, targetTrck)} is complete`}>
+                    <div className="flex flex-col items-center gap-5 py-4 text-center">
+                      <IconTile icon={ICONS.check} tone="emerald" className="h-14 w-14" />
+                      <div className="max-w-md space-y-1.5" aria-live="polite">
+                        <p className="text-sm leading-relaxed text-gray-300">All {currentBucketQuota} questions are in the draft. {nextTarget ? `${targetLabel(nextTarget.subj, nextTarget.track)} still needs ${nextTarget.need - nextTarget.filled}.` : 'Every subject is complete — review the paper and publish it.'}</p>
+                        {message && <p className={`text-sm font-semibold ${message.type === 'error' ? 'text-rose-300' : 'text-emerald-300'}`}>{message.text}</p>}
+                      </div>
+                      <div className="flex flex-col-reverse gap-3 sm:flex-row">
+                        <button type="button" onClick={() => handleClearBucket(targetSubj, targetTrck)} className={`${dangerBtn} h-12 px-5 text-sm`}><TrashIcon className="h-4 w-4" /> Clear and start over</button>
+                        {nextTarget
+                          ? <button type="button" onClick={() => chooseTarget(nextTarget.id)} className={`${primaryBtn} h-12 px-7 text-sm`}>Continue with {targetLabel(nextTarget.subj, nextTarget.track)} <ArrowRightIcon className="h-4 w-4" /></button>
+                          : isDraftComplete && <button type="button" onClick={handleOpenReviewModal} className={blueBtn}>Review & Finalize <ArrowRightIcon className="h-4 w-4" /></button>}
+                      </div>
+                    </div>
+                  </Card>
+                ) : (
+                  <div className="flex flex-col items-center rounded-2xl bg-black/20 p-10 text-center ring-1 ring-inset ring-white/[0.07] animate-fade-in light:bg-paper light:ring-gray-700">
+                    <Tile icon={CursorArrowRippleIcon} tone="emerald" className="mb-4 h-14 w-14" />
+                    <p className="text-sm text-gray-400">Choose a subject above to start adding questions.</p>
                   </div>
                 )}
               </div>
@@ -1273,8 +1316,8 @@ const QuestionPaperGenerator: React.FC = () => {
                  if (qs.length === 0) return null;
                  return (
                    <div key={subj} className="mb-10 bg-gray-800/20 p-6 rounded-2xl border border-gray-700/30 shadow-inner">
-                     <h4 className="text-xl font-bold text-green-400 mb-6 flex items-center gap-3">
-                       <div className="h-6 w-1.5 bg-green-500 rounded-full"></div> {subj} Section <span className="text-sm font-medium text-gray-500 bg-gray-800 px-3 py-1 rounded-lg border border-gray-700">{qs.length} Qs</span>
+                     <h4 className="mb-2 flex items-center gap-3 text-lg font-bold text-white">
+                       <IconTile icon={SUBJECT_TILES[subj.toLowerCase()]?.icon ?? ICONS.book} tone={SUBJECT_TILES[subj.toLowerCase()]?.tone} className="h-9 w-9" /> {subj} <Chip>{qs.length} question{qs.length === 1 ? '' : 's'}</Chip>
                      </h4>
                      <div className="-mx-6 -mb-6">
                        <PaperQuestionReview
@@ -1290,11 +1333,11 @@ const QuestionPaperGenerator: React.FC = () => {
               )}
             </div>
 
-            <div className="p-6 border-t border-gray-800 bg-gray-800/60 flex justify-between items-center">
-              <p className="text-sm font-bold text-gray-400">Please review carefully before locking. This action cannot be easily undone.</p>
-              <div className="flex gap-3">
-                <button onClick={() => setReviewModalOpen(false)} className="px-6 py-3 rounded-xl font-bold text-gray-400 hover:text-white bg-gray-800 hover:bg-gray-700 transition-colors border border-gray-700">Cancel & Edit</button>
-                <button onClick={handleFinalizePaper} disabled={saving} className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-on-accent px-8 py-3 rounded-xl font-bold transition-all shadow-lg shadow-blue-900/20 transform active:scale-95 flex items-center gap-2">
+            <div className="p-5 sm:p-6 border-t border-gray-800 bg-gray-800/60 flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-center">
+              <p className="text-sm text-gray-400">Please review carefully before locking. This action cannot be easily undone.</p>
+              <div className="flex shrink-0 flex-wrap gap-3">
+                <button onClick={() => setReviewModalOpen(false)} className={`${secondaryBtn} h-12 px-5 text-sm`}>Cancel & Edit</button>
+                <button onClick={handleFinalizePaper} disabled={saving} className={blueBtn}>
                   {saving ? 'Locking...' : 'Lock & Publish Exam'} <LockIcon className="w-4 h-4" />
                 </button>
               </div>
@@ -1480,8 +1523,8 @@ const QuestionPaperGenerator: React.FC = () => {
       <style dangerouslySetInnerHTML={{__html: `
         .custom-scrollbar::-webkit-scrollbar { width: 6px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background-color: #374151; border-radius: 20px; }
-        .custom-scrollbar:hover::-webkit-scrollbar-thumb { background-color: #4B5563; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background-color: rgb(var(--c-gray-700)); border-radius: 20px; }
+        .custom-scrollbar:hover::-webkit-scrollbar-thumb { background-color: rgb(var(--c-gray-600)); }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
         @keyframes scaleIn { from { opacity: 0; transform: scale(0.96) translateY(10px); } to { opacity: 1; transform: scale(1) translateY(0); } }
         .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
