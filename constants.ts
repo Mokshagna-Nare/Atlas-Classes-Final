@@ -8,6 +8,7 @@ export const NAV_LINKS = [
   { name: 'How It Works', href: 'how' },
   { name: 'For Institutes', href: 'institutes' },
   { name: 'For Students', href: 'students' },
+  { name: 'Predictor', href: 'predictor' },
   { name: 'Programmes', href: 'programmes' },
   { name: 'Pricing', href: 'pricing' },
   { name: 'Team', href: 'faculty' },

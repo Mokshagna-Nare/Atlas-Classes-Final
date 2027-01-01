@@ -18,8 +18,8 @@ export const LIVE_FEATURES = {
   parentReports: false,
   /** Practice tests for students without an institute */
   freePractice: false,
-  /** Rank and college predictor (also needs real data: see PREDICTOR_DATA in Predictor.tsx) */
-  predictor: false,
+  /** Rank and college predictor. Runs on the page itself with published 2026 data: see predictor.ts */
+  predictor: true,
   /** Programmes for Classes 11–12 and PU colleges */
   seniorClasses: false,
   /** Real numbers and quotes (also needs PROOF filled in: see Proof.tsx) */

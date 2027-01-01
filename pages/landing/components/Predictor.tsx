@@ -1,87 +1,117 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
+import { Aurora } from '../emblems';
 import { Reveal, SectionHeading, SECTION_SPACING } from '../motion';
-import { useFeatures } from '../features';
 import { cardStatic, focusRing } from '../ui';
+import { Branch, BRANCHES, Chance, EXAMS, predict, rangeText } from '../predictor';
+import PillSwitch from './PillSwitch';
 
-interface ExamData {
-  name: string;
-  max: number;
-  /** [marks, rank] from highest marks to lowest; ranks between points are interpolated. */
-  points: [number, number][];
-  colleges: { name: string; closingRank: number }[];
-}
-
-/**
- * Real marks-to-rank and closing-rank data, with its source and year. The section never shows to
- * visitors while this is null, even if the switch is on.
- */
-export const PREDICTOR_DATA: { source: string; exams: ExamData[] } | null = null;
-
-/** Made-up numbers, only so the admin preview can show the layout. */
-const LAYOUT_SAMPLE: ExamData[] = [
-  { name: 'NEET', max: 720, points: [[720, 1], [600, 20000], [450, 150000], [300, 400000], [0, 2000000]], colleges: [{ name: 'Example college A', closingRank: 15000 }, { name: 'Example college B', closingRank: 60000 }, { name: 'Example college C', closingRank: 250000 }] },
-  { name: 'JEE Main', max: 300, points: [[300, 1], [220, 8000], [150, 50000], [80, 250000], [0, 1200000]], colleges: [{ name: 'Example college D', closingRank: 6000 }, { name: 'Example college E', closingRank: 40000 }, { name: 'Example college F', closingRank: 180000 }] },
-];
-
-const rankFor = (points: [number, number][], marks: number) => {
-  const i = Math.max(1, points.findIndex(([m]) => m <= marks));
-  const [m1, r1] = points[i - 1];
-  const [m2, r2] = points[i];
-  return r1 + ((m1 - marks) / (m1 - m2)) * (r2 - r1);
+const CHANCE_STYLE: Record<Chance, string> = {
+  Likely: 'bg-emerald-400/15 text-emerald-300 ring-emerald-400/30 light:bg-brand-pale light:text-brand-deep light:ring-brand-line',
+  Possible: 'bg-amber-400/15 text-amber-300 ring-amber-400/30',
+  'Aim higher': 'bg-white/[0.05] text-gray-400 ring-white/10 light:bg-gray-900 light:ring-gray-700',
 };
-const nice = (n: number) => {
-  const step = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(1, n))) - 1);
-  return Math.max(1, Math.round(n / step) * step).toLocaleString('en-IN');
+
+const ARC = 'M24 150A126 126 0 0 1 276 150';
+/** A half-circle dial that fills as the score goes up. The score itself sits in the middle. */
+const Dial: React.FC<{ share: number; children: React.ReactNode }> = ({ share, children }) => {
+  const id = useId();
+  const angle = Math.PI * (1 - share);
+  const x = 150 + 126 * Math.cos(angle);
+  const y = 150 - 126 * Math.sin(angle);
+  return (
+    <div className="relative mx-auto w-full max-w-[20rem]">
+      <svg viewBox="0 0 300 166" className="w-full overflow-visible" fill="none" aria-hidden="true">
+        <defs><linearGradient id={id} x1="24" y1="0" x2="276" y2="0" gradientUnits="userSpaceOnUse"><stop stopColor="#047857" /><stop offset=".6" stopColor="#10b981" /><stop offset="1" stopColor="#6ee7b7" /></linearGradient></defs>
+        <path d={ARC} className="stroke-white/[0.08] light:stroke-brand-pale" strokeWidth="16" strokeLinecap="round" />
+        <path d={ARC} stroke={`url(#${id})`} strokeWidth="16" strokeLinecap="round" pathLength={1} strokeDasharray={`${Math.max(0.001, share)} 2`} />
+        <circle cx={x} cy={y} r="17" fill="#34d399" opacity=".28" />
+        <circle cx={x} cy={y} r="9" fill="#f0fdf8" stroke="#10b981" strokeWidth="4" />
+      </svg>
+      <div className="absolute inset-x-0 bottom-0 flex flex-col items-center">{children}</div>
+    </div>
+  );
 };
 
 const Predictor: React.FC = () => {
-  const { preview } = useFeatures();
-  const exams = PREDICTOR_DATA?.exams ?? (preview ? LAYOUT_SAMPLE : null);
-  const [exam, setExam] = useState(0);
-  const [marks, setMarks] = useState(() => Math.round((exams?.[0].max ?? 0) * 0.75));
-  if (!exams) return null;
+  const [name, setName] = useState(EXAMS[0].name);
+  const [values, setValues] = useState<Record<string, number>>(() => Object.fromEntries(EXAMS.map(e => [e.name, e.start])));
+  const [typed, setTyped] = useState<string | null>(null);
+  const [branch, setBranch] = useState<Branch>('cse');
 
-  const { max, points, colleges } = exams[exam];
-  const rank = rankFor(points, marks);
+  const exam = EXAMS.find(e => e.name === name)!;
+  const value = values[name];
+  const percentile = exam.unit === 'percentile';
+  const show = (v: number) => (percentile ? v.toFixed(2) : String(v));
+  const { range, colleges, next } = predict(exam, value, branch);
+  const setValue = (v: number) => setValues(all => ({ ...all, [name]: Number(Math.min(exam.max, Math.max(exam.min, v)).toFixed(2)) }));
 
   return (
-    <section className={`${SECTION_SPACING} relative bg-canvas-cool`}>
-      <div className="container mx-auto px-6">
-        <SectionHeading eyebrow="Rank and college predictor" title="See where your marks could take you" subtitle="Enter your marks to see an estimated rank range and colleges to aim for." className="!mb-10" />
-        <Reveal className="mx-auto max-w-4xl">
-          <div className={`${cardStatic} grid overflow-hidden md:grid-cols-2`}>
-            <div className="p-6 sm:p-8">
-              <fieldset>
-                <legend className="text-sm font-semibold text-gray-300">Exam</legend>
-                <div className="mt-2 grid grid-cols-2 gap-2 rounded-xl bg-black/25 p-1.5 ring-1 ring-inset ring-white/10 light:bg-gray-900 light:ring-gray-700">
-                  {exams.map(({ name, max: top }, i) => (
-                    <label key={name} className={`flex min-h-[44px] cursor-pointer items-center justify-center rounded-lg text-sm font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-emerald-400/80 ${exam === i ? 'bg-emerald-400/[0.16] text-white ring-1 ring-inset ring-emerald-400/50 light:bg-paper light:text-brand-deep light:ring-brand-line' : 'text-gray-400 hover:text-white'}`}>
-                      <input type="radio" name="predictor-exam" className="sr-only" checked={exam === i} onChange={() => { setExam(i); setMarks(Math.round(top * 0.75)); }} />
-                      {name}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              <div className="mt-8 flex items-end justify-between">
-                <label htmlFor="predictor-marks" className="text-sm font-semibold text-gray-300">Your marks</label>
-                <span className="text-3xl font-bold tabular-nums text-white">{marks}<span className="text-base font-semibold text-gray-400"> / {max}</span></span>
+    <section className={`${SECTION_SPACING} relative bg-canvas light:bg-paper`}>
+      <Aurora side="right" />
+      <div className="container relative mx-auto px-6">
+        <SectionHeading eyebrow="Rank and college predictor" title="See where your marks could take you" subtitle="Move the slider to see your likely rank and the colleges within reach, based on the 2026 results." className="!mb-10" />
+        <Reveal className="mx-auto max-w-5xl">
+          <div className={`${cardStatic} grid overflow-hidden lg:grid-cols-[1fr_1.15fr]`}>
+            <div className="flex flex-col p-5 sm:p-8">
+              <PillSwitch label="Exam" options={EXAMS.map(e => ({ value: e.name, label: e.name }))} value={name} onChange={v => { setName(v); setTyped(null); }} />
+              <div className="mt-9">
+                <Dial share={(value - exam.min) / (exam.max - exam.min)}>
+                <label htmlFor="predictor-value" className="font-semibold text-gray-300">Your {exam.unit}</label>
+                <input
+                  id="predictor-value" inputMode="decimal" autoComplete="off" value={typed ?? show(value)}
+                  onFocus={e => e.target.select()}
+                  onChange={e => {
+                    const text = e.target.value.replace(percentile ? /[^\d.]/g : /\D/g, '').slice(0, percentile ? 6 : 3);
+                    setTyped(text);
+                    const n = Number(text);
+                    if (text && n >= exam.min && n <= exam.max) setValue(n);
+                  }}
+                  onBlur={() => { if (typed && Number.isFinite(Number(typed))) setValue(Number(typed)); setTyped(null); }}
+                  onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+                  className="mt-1.5 w-36 rounded-2xl border border-emerald-400/30 bg-emerald-400/[0.08] px-2 py-2 text-center font-mono text-4xl font-medium tabular-nums text-white outline-none transition focus-visible:border-emerald-400 focus-visible:shadow-[0_0_0_4px_rgba(16,185,129,0.15)] light:border-brand-line light:bg-brand-pale light:text-brand-deep"
+                />
+                <span className="mt-1.5 text-sm text-gray-400">{percentile ? 'from your NTA scorecard' : `out of ${exam.max}`}</span>
+                </Dial>
               </div>
-              <input id="predictor-marks" type="range" min={0} max={max} value={marks} onChange={e => setMarks(Number(e.target.value))} className={`mt-4 h-11 w-full cursor-pointer accent-emerald-500 ${focusRing}`} />
+              <input type="range" aria-label={`Your ${exam.unit}`} aria-valuetext={`${show(value)} ${exam.unit}`} min={exam.min} max={exam.max} step={exam.step} value={value} onChange={e => { setTyped(null); setValue(Number(e.target.value)); }} className={`mt-5 h-11 w-full cursor-pointer accent-emerald-500 ${focusRing}`} />
+              <div className="flex justify-between text-sm tabular-nums text-gray-400" aria-hidden="true"><span>{exam.min} or less</span><span>{exam.max}</span></div>
+              {percentile && (
+                <div className="mt-7 lg:mb-6">
+                  <p className="mb-2.5 font-semibold text-gray-300">Branch</p>
+                  <PillSwitch<Branch> label="Branch" options={BRANCHES} value={branch} onChange={setBranch} />
+                </div>
+              )}
+              <p className="mt-7 rounded-2xl bg-emerald-400/[0.08] px-5 py-4 text-gray-300 ring-1 ring-inset ring-emerald-400/20 lg:mt-auto light:bg-brand-pale light:ring-brand-line">
+                {next
+                  ? <><span className="block text-sm text-gray-400">Your next goal</span><b className="text-white">{next.name}</b>, at about {show(next.needs)} {exam.unit}</>
+                  : <b className="text-white">Every college in this list is within reach.</b>}
+              </p>
             </div>
-            <div className="border-t border-white/[0.07] bg-emerald-400/[0.06] p-6 sm:p-8 md:border-l md:border-t-0 light:border-brand-line/60 light:bg-brand-pale/60" aria-live="polite">
-              <p className="text-sm font-semibold text-gray-300">Estimated rank</p>
-              <p className="mt-1 text-2xl font-bold tabular-nums text-emerald-300 sm:text-3xl light:text-brand-deep">{nice(rank * 0.9)} – {nice(rank * 1.1)}</p>
-              <p className="mt-7 text-sm font-semibold text-gray-300">Colleges to aim for</p>
-              <ul className="mt-2 divide-y divide-white/[0.07] light:divide-brand-line/60">
-                {colleges.map(({ name, closingRank }) => {
-                  const chance = rank * 1.1 <= closingRank ? 'Likely' : rank * 0.9 <= closingRank ? 'Possible' : 'Needs more marks';
-                  return <li key={name} className="flex items-center justify-between gap-3 py-2.5 text-[15px] text-white"><span>{name}</span><span className={`shrink-0 text-sm font-semibold ${chance === 'Needs more marks' ? 'text-gray-400' : 'text-emerald-300 light:text-brand-deep'}`}>{chance}</span></li>;
-                })}
+            <div className="border-t border-white/[0.07] bg-emerald-400/[0.05] p-5 sm:p-8 lg:border-l lg:border-t-0 light:border-brand-line/60 light:bg-brand-pale/50">
+              <div aria-live="polite">
+                <p className="font-semibold text-gray-300">Estimated All India Rank</p>
+                <p className="mt-1 text-3xl font-extrabold tabular-nums tracking-tight text-emerald-300 sm:text-4xl light:text-brand-deep">{!range ? 'Beyond 90,000' : value === exam.min ? `Beyond ${rangeText(range).split(' ')[0]}` : rangeText(range)}</p>
+                {!range && <p className="mt-2 text-sm text-gray-400">NTA didn’t publish how many students scored below 500, so we don’t guess an exact rank here.</p>}
+              </div>
+              <ul className="mt-6 divide-y divide-white/[0.07] border-t border-white/[0.07] light:divide-brand-line/60 light:border-brand-line/60">
+                {colleges.map(({ name: college, note, closing, needs, chance }) => (
+                  <li key={college} className="flex items-center justify-between gap-3 py-3">
+                    <span className="min-w-0">
+                      <span className="block font-semibold leading-snug text-white">{college}</span>
+                      <span className="block text-sm text-gray-400">Needs ~{show(needs)} {exam.unit}<span className="max-sm:hidden"> · </span><span className="max-sm:block">{note}</span></span>
+                      <span className="sr-only">, closed at rank {closing.toLocaleString('en-IN')}</span>
+                    </span>
+                    <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ring-1 ring-inset ${CHANCE_STYLE[chance]}`}>{chance}</span>
+                  </li>
+                ))}
               </ul>
             </div>
           </div>
-          <p className="mt-4 text-center text-sm text-gray-400">
-            {PREDICTOR_DATA ? `An estimate based on ${PREDICTOR_DATA.source}. Actual ranks and cut-offs change every year.` : 'Made-up numbers to show the layout. Real exam data is needed before this goes live.'}
+          <p className="mx-auto mt-5 max-w-3xl text-center text-sm leading-relaxed text-gray-400">
+            {percentile
+              ? 'Based on NTA’s JEE Main 2026 result and the final round of JoSAA 2026, for open (General) seats.'
+              : 'Based on NTA’s NEET 2026 result and Round 3 of MCC counselling 2026, for open (General) All India Quota seats. State quota seats aren’t included.'}
+            {' '}This is an estimate: ranks and cut-offs change every year.
           </p>
         </Reveal>
       </div>

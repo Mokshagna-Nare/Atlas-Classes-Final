@@ -77,6 +77,40 @@ export const FEATURE_ART = {
       <div className="mt-3 grid grid-cols-2 gap-2">{[['Score', '79%'], ['Rank', '4 of 42']].map(([k, v]) => <span key={k} className="rounded-lg bg-emerald-400/10 px-2.5 py-2 text-[11px] text-gray-400 light:bg-brand-pale">{k}<b className="block text-sm text-white">{v}</b></span>)}</div>
     </div>
   ),
+  examScreen: () => (
+    <div className={`${panel} absolute left-1/2 top-1/2 w-[21rem] max-w-[88%] -translate-x-1/2 -translate-y-1/2 p-4`}>
+      <div className="flex items-center justify-between text-xs"><b className="text-white">Physics · Question 7</b><span className="rounded-full bg-emerald-400/15 px-2.5 py-1 font-mono font-medium text-emerald-300 light:bg-brand-pale light:text-brand-deep">42:18</span></div>
+      <div className="mt-3 grid grid-cols-[1fr_auto] gap-4">
+        <div className="space-y-2">{['A', 'B', 'C'].map((o, i) => <span key={o} className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-[11px] font-bold ring-1 ring-inset ${i === 1 ? 'bg-emerald-400/15 text-emerald-300 ring-emerald-400/60 light:bg-brand-pale light:text-brand-deep' : 'text-gray-400 ring-white/10 light:ring-gray-700'}`}>{o}<i className={`${line} ${['w-20', 'w-24', 'w-16'][i]}`} /></span>)}</div>
+        <div className="grid grid-cols-3 content-start gap-1.5">{Array.from({ length: 12 }, (_, i) => <i key={i} className={`h-5 w-5 rounded-md ${i < 5 ? 'bg-emerald-400' : i === 5 ? 'bg-amber-400' : i === 6 ? 'ring-2 ring-inset ring-emerald-400' : 'bg-white/10 light:bg-gray-800'}`} />)}</div>
+      </div>
+    </div>
+  ),
+  answerReview: () => (
+    <div className={`${panel} absolute left-1/2 top-1/2 w-[20rem] max-w-[88%] -translate-x-1/2 -translate-y-1/2 p-4`}>
+      <b className="text-xs text-white">Which gas do plants take in?</b>
+      <div className="mt-3 space-y-2 text-xs font-semibold">
+        <span className="flex justify-between rounded-lg bg-rose-400/10 px-3 py-2 text-white ring-1 ring-inset ring-rose-400/40">Oxygen<b className="text-rose-300 light:text-rose-700">Your answer ✕</b></span>
+        <span className="flex justify-between rounded-lg bg-emerald-400/15 px-3 py-2 text-white ring-1 ring-inset ring-emerald-400/50 light:bg-brand-pale">Carbon dioxide<b className="text-emerald-300 light:text-brand-deep">Correct ✓</b></span>
+        <span className="block rounded-lg px-3 py-2 text-gray-400 ring-1 ring-inset ring-white/10 light:ring-gray-700">Nitrogen</span>
+      </div>
+    </div>
+  ),
+  topics: () => (
+    <div className={`${panel} absolute left-1/2 top-1/2 w-[20rem] max-w-[88%] -translate-x-1/2 -translate-y-1/2 p-4`}>
+      <div className="mb-3 flex items-center justify-between text-xs"><b className="text-white">Your topics</b><span className="rounded-full bg-emerald-400/15 px-2 py-0.5 font-semibold text-emerald-300 light:bg-brand-pale light:text-brand-deep">Rank 4 of 42</span></div>
+      {([['Laws of motion', 88], ['Cell structure', 81], ['Ray optics', 42]] as const).map(([name, pct]) => (
+        <div key={name} className="mt-2.5 text-xs"><div className="mb-1 flex justify-between text-gray-300"><span>{name}</span><b className={pct < 50 ? 'text-amber-300 light:text-amber-700' : 'text-white'}>{pct < 50 ? 'Study this next' : `${pct}%`}</b></div><span className="block h-1.5 rounded-full bg-white/10 light:bg-gray-800"><span className={`block h-full rounded-full ${pct < 50 ? 'bg-amber-400' : 'bg-gradient-to-r from-emerald-500 to-emerald-300 light:to-emerald-500'}`} style={{ width: `${pct}%` }} /></span></div>
+      ))}
+    </div>
+  ),
+  devices: () => (
+    <div className="absolute left-1/2 top-1/2 h-40 w-72 -translate-x-1/2 -translate-y-1/2">
+      <div className={`${panel} absolute left-0 top-0 h-32 w-52 p-3`}><b className="text-[11px] text-white">Weekly Test 6</b><i className={`${line} mt-3 w-4/5`} /><i className={`${line} mt-2 w-3/5`} /><span className="mt-3 grid grid-cols-2 gap-1.5">{[0, 1, 2, 3].map(i => <i key={i} className={`h-[1.1rem] rounded-md ring-1 ring-inset ${i === 1 ? 'bg-emerald-400/25 ring-emerald-400/70' : 'ring-white/10 light:ring-gray-700'}`} />)}</span></div>
+      <i className="absolute -left-4 top-[8.25rem] h-2 w-60 rounded-full bg-gradient-to-b from-white/25 to-white/10 light:from-gray-600 light:to-gray-700" />
+      <div className={`${panel} absolute bottom-0 right-2 h-36 w-[4.75rem] !rounded-2xl p-2 pt-4 ring-2 ring-emerald-400/50 light:ring-emerald-500/50`}><i className={`${line} w-4/5`} /><i className={`${line} mt-1.5 w-3/5`} /><span className="mt-3 block space-y-1.5">{[0, 1, 2].map(i => <i key={i} className={`block h-4 rounded ring-1 ring-inset ${i === 1 ? 'bg-emerald-400/25 ring-emerald-400/70' : 'ring-white/10 light:ring-gray-700'}`} />)}</span><i className="mt-3 block h-4 rounded bg-gradient-to-b from-emerald-300 to-emerald-500" /></div>
+    </div>
+  ),
 };
 
 export type FeatureArtName = keyof typeof FEATURE_ART;

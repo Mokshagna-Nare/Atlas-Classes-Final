@@ -3,9 +3,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import HowItWorks from './components/HowItWorks';
-import Institutes from './components/Institutes';
+import Audience, { AudienceName } from './components/Audience';
 import SampleTest from './components/SampleTest';
-import Students from './components/Students';
 import Courses from './components/Courses';
 import Predictor from './components/Predictor';
 import Parents from './components/Parents';
@@ -26,6 +25,7 @@ import { focusRing } from './ui';
 const LandingPage: React.FC<{ preview?: boolean }> = ({ preview = false }) => {
   const features = preview ? ALL_FEATURES : { ...LIVE_FEATURES, preview: false };
   const [activeSection, setActiveSection] = useState('home');
+  const [audience, setAudience] = useState<AudienceName>('institutes');
   const [showBackToTop, setShowBackToTop] = useState(false);
   // Set by a programme's "Ask about" button or "Get a quote"; pre-fills the contact form.
   const [enquiry, setEnquiry] = useState<{ message: string; at: number } | null>(null);
@@ -33,9 +33,10 @@ const LandingPage: React.FC<{ preview?: boolean }> = ({ preview = false }) => {
   const sectionRefs = {
     home: useRef<HTMLDivElement>(null),
     how: useRef<HTMLDivElement>(null),
+    /** Institutes and students share this section; its switch picks which one shows. */
     institutes: useRef<HTMLDivElement>(null),
     sample: useRef<HTMLDivElement>(null),
-    students: useRef<HTMLDivElement>(null),
+    predictor: useRef<HTMLDivElement>(null),
     programmes: useRef<HTMLDivElement>(null),
     faculty: useRef<HTMLDivElement>(null),
     pricing: useRef<HTMLDivElement>(null),
@@ -61,7 +62,7 @@ const LandingPage: React.FC<{ preview?: boolean }> = ({ preview = false }) => {
     let currentSection = 'home';
     NAV_LINKS.forEach((link) => {
       const ref = sectionRefs[link.href as keyof typeof sectionRefs];
-      if (ref.current) {
+      if (ref?.current) {
         const sectionTop = ref.current.offsetTop - 150; // Adjusted offset for better detection
         const sectionHeight = ref.current.offsetHeight;
         if (pageYOffset >= sectionTop && pageYOffset < sectionTop + sectionHeight) {
@@ -86,10 +87,12 @@ const LandingPage: React.FC<{ preview?: boolean }> = ({ preview = false }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const scrollToSection = (id: string) => {
+  const scrollToSection = (target: string) => {
+    if (target === 'institutes' || target === 'students') setAudience(target);
+    const id = target === 'students' ? 'institutes' : target;
     const ref = sectionRefs[id as keyof typeof sectionRefs];
     if (id === 'home') smoothScrollTo(0);
-    else if (ref.current) smoothScrollTo(ref.current);
+    else if (ref?.current) smoothScrollTo(ref.current);
   };
 
   const scrollToTop = () => smoothScrollTo(0);
@@ -106,14 +109,13 @@ const LandingPage: React.FC<{ preview?: boolean }> = ({ preview = false }) => {
       <div className="fixed inset-0 -z-10 bg-[radial-gradient(circle_at_top_center,rgba(16,185,129,0.08),transparent_40%)] pointer-events-none"></div>
       
       <ScrollProgress />
-      <Navbar activeSection={activeSection} scrollToSection={scrollToSection} />
+      <Navbar activeSection={activeSection === 'institutes' ? audience : activeSection} scrollToSection={scrollToSection} />
       <main>
         <div ref={sectionRefs.home} id="home"><Hero scrollToSection={scrollToSection} /></div>
         <div ref={sectionRefs.how} id="how"><HowItWorks /></div>
-        <div ref={sectionRefs.institutes} id="institutes"><Institutes onBookDemo={() => scrollToSection('contact')} /></div>
+        <div ref={sectionRefs.institutes} id="institutes"><Audience value={audience} onChange={setAudience} goTo={scrollToSection} /></div>
         <div ref={sectionRefs.sample} id="sample"><SampleTest onBookDemo={() => scrollToSection('contact')} /></div>
-        <div ref={sectionRefs.students} id="students"><Students /></div>
-        {features.predictor && <Predictor />}
+        {features.predictor && <div ref={sectionRefs.predictor} id="predictor"><Predictor /></div>}
         {features.parentReports && <Parents />}
         <div ref={sectionRefs.programmes} id="programmes"><Courses onEnquire={program => enquire(`Hi, I'd like to know more about the ${program} programme.`)} /></div>
         <Why />

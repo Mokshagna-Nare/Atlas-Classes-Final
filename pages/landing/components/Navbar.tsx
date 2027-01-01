@@ -175,7 +175,7 @@ const DesktopNav: React.FC<{ activeSection: string; onNavigate: (href: string) =
                             if (rect) setHover({ rect, visible: true });
                         }}
                         aria-current={isActive ? 'true' : undefined}
-                        className={`relative z-10 min-h-[40px] whitespace-nowrap rounded-full px-4 xl:px-6 py-2.5 text-xs xl:text-sm font-medium transition-colors duration-300 ${focusRing} ${
+                        className={`relative z-10 min-h-[40px] whitespace-nowrap rounded-full px-2.5 xl:px-3.5 2xl:px-4 py-2.5 text-xs xl:text-sm font-medium transition-colors duration-300 ${focusRing} ${
                             isActive ? 'text-white light:font-semibold light:text-brand-deep' : 'text-gray-400 hover:text-white'
                         }`}
                     >

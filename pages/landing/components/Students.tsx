@@ -1,43 +1,36 @@
 import React from 'react';
-import { Aurora, Emblem, EmblemName } from '../emblems';
 import { Link } from 'react-router-dom';
-import { Reveal, SectionHeading, SECTION_SPACING } from '../motion';
+import { Reveal } from '../motion';
 import { useFeatures } from '../features';
-import { buttonPrimary } from '../ui';
+import { buttonPrimary, buttonSecondary } from '../ui';
+import FeatureCard, { Feature } from './FeatureCard';
 
-const ITEMS: { icon: EmblemName; title: string; text: string }[] = [
-  { icon: 'timer', title: 'Practise like the real exam', text: 'A countdown timer, a question palette and “mark for review”, so computer-based exams feel familiar.' },
-  { icon: 'review', title: 'See every answer', text: 'After a test, go through it question by question: what you chose and what was correct.' },
-  { icon: 'target', title: 'Know what to study next', text: 'Your strongest and weakest topics, your score trend and your rank in each test.' },
-  { icon: 'devices', title: 'Use any device', text: 'Take tests on a phone, tablet or computer. If the internet drops, your answers stay on your device.' },
+const ITEMS: Feature[] = [
+  { art: 'examScreen', title: 'Practise like the real exam', text: 'Tests look and work like a computer-based exam, so the real one feels familiar.', points: ['A countdown timer and a question palette', 'Mark a question for review and come back to it'] },
+  { art: 'answerReview', title: 'See every answer', text: 'After a test, go through it question by question and learn from each mistake.', points: ['What you chose and what was correct', 'Open your past results at any time'] },
+  { art: 'topics', title: 'Know what to study next', text: 'Your results show what you’re good at and what needs more work.', points: ['Strongest and weakest topics', 'Your score trend and your rank in each test'] },
+  { art: 'devices', title: 'Use any device', text: 'Take tests on a phone, tablet or computer. There is nothing to install.', points: ['Your tests, results and progress in one place', 'If the internet drops, your answers stay on your device'] },
 ];
 
-const Students: React.FC = () => {
-  const { freePractice } = useFeatures();
+const Students: React.FC<{ onTrySample: () => void; onPredict: () => void }> = ({ onTrySample, onPredict }) => {
+  const { freePractice, predictor } = useFeatures();
   return (
-  <section className={`${SECTION_SPACING} relative bg-canvas light:bg-paper`}>
-    <Aurora side="right" />
-    <div className="container relative mx-auto grid gap-x-16 gap-y-4 px-6 lg:grid-cols-[1fr_1.5fr]">
-      <div className="lg:sticky lg:top-32 lg:self-start">
-        <SectionHeading align="left" eyebrow="For students" title="Practice that shows you what to fix" subtitle="Your school or institute gives you a login. Your tests, results and progress are all in one place." className="!mb-8" />
-        {freePractice && (
-          <div className="mb-8">
-            <p className="text-gray-300">Not with a school yet? You can still take practice tests.</p>
-            <Link to="/signup/student" className={`${buttonPrimary} mt-4 px-7 py-3.5 text-base`}>Start practising free</Link>
-          </div>
-        )}
-      </div>
-      <ul className="grid gap-x-10 gap-y-9 sm:grid-cols-2">
-        {ITEMS.map(({ icon, title, text }, i) => (
-          <Reveal as="li" key={title} delay={(i % 2) * 90}>
-            <Emblem name={icon} className="h-[4.5rem] w-[4.5rem]" />
-            <h3 className="mt-5 text-xl font-bold text-white">{title}</h3>
-            <p className="mt-1.5 leading-relaxed text-gray-400">{text}</p>
-          </Reveal>
+    <>
+      <div data-spotlight-group className="grid gap-5 md:grid-cols-2 lg:gap-6">
+        {ITEMS.map((item, i) => (
+          <Reveal key={item.title} delay={(i % 2) * 90} className="h-full"><FeatureCard {...item} /></Reveal>
         ))}
-      </ul>
-    </div>
-  </section>
+      </div>
+      <Reveal className="mt-12 text-center">
+        <div className="flex flex-wrap justify-center gap-3">
+          {freePractice
+            ? <Link to="/signup/student" className={`${buttonPrimary} px-8 py-4 text-base`}>Start practising free</Link>
+            : <button type="button" onClick={onTrySample} className={`${buttonPrimary} px-8 py-4 text-base`}>Try a Sample Test</button>}
+          {predictor && <button type="button" onClick={onPredict} className={`${buttonSecondary} px-8 py-4 text-base`}>Predict Your Rank</button>}
+        </div>
+        <p className="mt-3 text-sm text-gray-500 light:text-gray-400">The pictures above show sample data.</p>
+      </Reveal>
+    </>
   );
 };
 

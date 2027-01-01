@@ -1,12 +1,11 @@
 import React from 'react';
-import { Aurora, Tick } from '../emblems';
-import { FEATURE_ART, FeatureArtName } from '../featureArt';
-import { Reveal, SectionHeading, SECTION_SPACING } from '../motion';
+import { Reveal } from '../motion';
 import { Features, useFeatures } from '../features';
-import { buttonPrimary, cardHover } from '../ui';
+import { buttonPrimary } from '../ui';
+import FeatureCard, { Feature } from './FeatureCard';
 
 /** Cards with a `needs` switch stay hidden until that feature works (see features.ts). */
-const FEATURES: { art: FeatureArtName; title: string; text: string; points: string[]; needs?: keyof Features }[] = [
+const FEATURES: (Feature & { needs?: keyof Features })[] = [
   { art: 'tests', title: 'Tests made for you', text: 'Atlas creates each online test and assigns it to your classes with a start and end time.', points: ['Mixed by subject, chapter and difficulty', 'You can add your own offline tests to the calendar'] },
   { needs: 'weeklyPlans', art: 'plan', title: 'A weekly plan for every class', text: 'See what each class should cover this week and when it will be tested.', points: ['Chapters and tests side by side', 'Your teachers always know what’s next'] },
   { art: 'insight', title: 'Know who needs help', text: 'One page shows how every class is doing, and which topics are pulling marks down.', points: ['Weakest topics and subject accuracy', 'Top performers, most improved and needs attention'] },
@@ -28,36 +27,17 @@ const Institutes: React.FC<{ onBookDemo: () => void }> = ({ onBookDemo }) => {
   const features = useFeatures();
   const cards = FEATURES.filter(({ needs }) => !needs || features[needs]);
   return (
-  <section className={`${SECTION_SPACING} relative bg-canvas light:bg-paper`}>
-    <Aurora />
-    <div className="container relative mx-auto px-6">
-      <SectionHeading eyebrow="For institutes" title="What your institute gets" subtitle="A complete test programme, and one dashboard to see how it’s going." />
+    <>
       <div data-spotlight-group className="grid gap-5 md:grid-cols-2 lg:grid-cols-6 lg:gap-6">
-        {cards.map(({ art, title, text, points }, i) => (
-          <Reveal key={title} delay={(i % 3) * 90} className={`h-full ${spanFor(i, cards.length)}`}>
-            <article className={`${cardHover} flex h-full flex-col overflow-hidden`}>
-              <div aria-hidden="true" className="relative h-56 overflow-hidden border-b border-white/[0.07] bg-[radial-gradient(75%_95%_at_50%_0%,rgba(16,185,129,0.34),rgba(6,78,59,0.16)_55%,transparent)] [mask-image:linear-gradient(#000_92%,transparent)] light:border-transparent light:bg-[radial-gradient(80%_100%_at_50%_0%,#bff0d8,#eafaf2_60%,transparent)]">
-                {FEATURE_ART[art]()}
-              </div>
-              <div className="relative flex flex-1 flex-col px-6 pb-7 pt-3 sm:px-7">
-              <h3 className="text-xl font-bold text-white">{title}</h3>
-              <p className="mt-2 leading-relaxed text-gray-400">{text}</p>
-              <ul className="mt-5 space-y-2.5 border-t border-white/[0.07] pt-5 light:border-gray-700">
-                {points.map(point => (
-                  <li key={point} className="flex items-start gap-2.5 text-[15px] text-gray-300"><Tick />{point}</li>
-                ))}
-              </ul>
-              </div>
-            </article>
-          </Reveal>
+        {cards.map(({ needs, ...card }, i) => (
+          <Reveal key={card.title} delay={(i % 3) * 90} className={`h-full ${spanFor(i, cards.length)}`}><FeatureCard {...card} /></Reveal>
         ))}
       </div>
       <Reveal className="mt-12 text-center">
         <button type="button" onClick={onBookDemo} className={`${buttonPrimary} px-8 py-4 text-base`}>Book a Demo</button>
         <p className="mt-3 text-sm text-gray-500 light:text-gray-400">The pictures above show sample data.</p>
       </Reveal>
-    </div>
-  </section>
+    </>
   );
 };
 

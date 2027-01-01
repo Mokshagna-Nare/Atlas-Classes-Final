@@ -15,7 +15,7 @@ const questions = (f: Features) => [
   ...(f.parentReports ? [{ q: 'Do parents see the results?', a: 'Yes. Parents can get a short report after a test, on WhatsApp or as a PDF, with the score, rank and topics to work on.' }] : []),
   { q: 'Which classes are the programmes for?', a: f.seniorClasses ? 'The Foundation programmes are for Grades 6 to 10. We also run JEE and NEET tests for Classes 11–12 and PU colleges.' : 'The JEE, NEET and Complete Foundation programmes are for Grades 6 to 10. If you need tests for another class, ask us.' },
   { q: 'Can a student join without a school?', a: f.freePractice ? 'Yes. Create a free account and start with the practice tests. If your school joins Atlas later, it will give you a login for its own tests.' : 'Tests are assigned through a school or institute. If yours isn’t with Atlas yet, send us a message and tell us its name.' },
-  ...(f.predictor ? [{ q: 'How accurate is the rank predictor?', a: 'It is an estimate based on past results. Real ranks and cut-offs change every year, so use it to set a target, not as a promise.' }] : []),
+  ...(f.predictor ? [{ q: 'How accurate is the rank predictor?', a: 'It is an estimate based on the 2026 results from NTA and the 2026 counselling cut-offs for open (General) seats. Ranks and cut-offs change every year, so use it to set a target, not as a promise.' }] : []),
   { q: 'How much does it cost?', a: 'It depends on how many students and classes you have. Book a demo and we’ll send you a quote.' },
 ];
 

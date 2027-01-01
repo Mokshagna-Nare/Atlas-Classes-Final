@@ -31,6 +31,7 @@ const Footer: React.FC<FooterProps> = ({ scrollToSection }) => {
                 <button type="button" onClick={() => scrollToSection('home')} className={linkCls}>Home</button>
                 <button type="button" onClick={() => scrollToSection('institutes')} className={linkCls}>For Institutes</button>
                 <button type="button" onClick={() => scrollToSection('students')} className={linkCls}>For Students</button>
+                <button type="button" onClick={() => scrollToSection('predictor')} className={linkCls}>Rank Predictor</button>
                 <Link to="/careers" className={linkCls}>Careers</Link>
                 <button type="button" onClick={() => scrollToSection('contact')} className={linkCls}>Book a Demo</button>
                 <Link to="/login/admin" className={`${linkCls} !text-xs !text-gray-500 hover:!text-gray-300`}>Admin login</Link>
