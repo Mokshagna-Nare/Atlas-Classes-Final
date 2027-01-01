@@ -7,6 +7,7 @@ import MultiSelectDropdown, { FilterOption } from '../../../../components/ui/Mul
 import SelectMenu from '../../../../components/ui/SelectMenu';
 import DateTimePicker from '../../../../components/ui/DateTimePicker';
 import ModalPortal from '../../../../components/ModalPortal';
+import { cleanSource, compareSources } from '../../../../utils/sources';
 import { useOngoingTask } from '../../../../contexts/BackgroundTasks';
 import { FILTER_TILES, ICONS, IconTile, Svg, Card, Field, inputCls, primaryBtn, InstituteAvatar, PageHeader } from '../../../../components/ui/admin';
 
@@ -64,7 +65,7 @@ const DIMS: { key: Dim; title: string; label: string; fixed?: string[]; sort?: (
   },
   {
     key: 'source', title: 'Sources', label: 'Source',
-    sort: (a, b) => Number(a.label === NO_SOURCE) - Number(b.label === NO_SOURCE) || a.label.localeCompare(b.label),
+    sort: (a, b) => Number(a.label === NO_SOURCE) - Number(b.label === NO_SOURCE) || compareSources(a.label, b.label),
   },
 ];
 
@@ -409,7 +410,7 @@ const CreateTest: React.FC = () => {
           .order('id')
           .range(from, from + 999);
         if (error || !data) break;
-        rows.push(...(data as any[]).filter(r => !r.isFlagged).map(r => ({ ...r, source: String(r.source ?? '').replace(/\s+/g, ' ').trim() || NO_SOURCE })));
+        rows.push(...(data as any[]).filter(r => !r.isFlagged).map(r => ({ ...r, source: cleanSource(r.source) || NO_SOURCE })));
         if (data.length < 1000) break;
       }
       setPool(rows);

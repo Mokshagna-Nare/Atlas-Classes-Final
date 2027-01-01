@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../services/supabase';
+import { cleanSource, compareSources } from '../utils/sources';
+
+export { cleanSource };
 
 // The list of question sources offered when tagging or filtering questions: a few common
 // presets, every source already used in the bank (with how many questions use it), and any
@@ -22,9 +25,6 @@ export interface QuestionSource {
   /** Questions in the bank using it (0 for presets/custom ones not used yet). */
   count: number;
 }
-
-/** Tidies a typed source: trims and collapses inner spaces. */
-export const cleanSource = (value: string | null | undefined) => (value ?? '').replace(/\s+/g, ' ').trim();
 
 const PAGE = 1000;
 let used: Map<string, QuestionSource> | null = null; // lower-case key → most common spelling + count
@@ -64,7 +64,7 @@ function snapshot(): QuestionSource[] {
     const key = name.toLowerCase();
     if (!all.has(key)) all.set(key, { name, count: 0 });
   }
-  return [...all.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  return [...all.values()].sort((a, b) => b.count - a.count || compareSources(a.name, b.name));
 }
 
 /** Makes a newly typed source available to every picker right away. Returns the cleaned name. */

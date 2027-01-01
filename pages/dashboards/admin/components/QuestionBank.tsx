@@ -12,6 +12,7 @@ import MultiSelectDropdown, { FilterOption } from '../../../../components/ui/Mul
 import { RichMathText } from '../../../../utils/renderMath';
 
 import { supabase } from '../../../../services/supabase';
+import { cleanSource, compareSources } from '../../../../utils/sources';
 import { saveAs } from 'file-saver';
 
 interface QuestionBankProps {
@@ -111,7 +112,7 @@ const FACET_DIMS: FacetDimConfig[] = [
   {
     key: 'source', label: 'Source', secondary: true, title: 'Sources', column: 'source',
     // "No source" last; otherwise A–Z.
-    sort: (x, y) => Number(x.value === NO_SOURCE_KEY) - Number(y.value === NO_SOURCE_KEY) || x.label.localeCompare(y.label),
+    sort: (x, y) => Number(x.value === NO_SOURCE_KEY) - Number(y.value === NO_SOURCE_KEY) || compareSources(x.label, y.label),
   },
   { key: 'status', label: 'Status', secondary: true, title: 'Status', fixed: ['Clean', 'Flagged'], sort: byFixedOrder(['clean', 'flagged']), dotFor: v => (v === 'flagged' ? 'bg-rose-400' : 'bg-emerald-400') },
 ];
@@ -124,6 +125,11 @@ const rawValue = (row: FacetRow, dim: FacetDim): string => {
   if (dim === 'source') return value === null || value === undefined || !String(value).trim() ? NO_SOURCE : String(value);
   return value === null || value === undefined ? '' : String(value).trim() ? String(value) : '';
 };
+
+/** The name shown for a stored value; only sources need tidying. */
+const facetLabel = (raw: string, dim: FacetDim) => (dim === 'source' ? cleanSource(raw) : raw.trim());
+/** The key a stored value is grouped and selected by. */
+const facetKey = (raw: string, dim: FacetDim) => normalize(facetLabel(raw, dim));
 
 const FACET_PAGE = 1000;
 
@@ -221,15 +227,15 @@ const QuestionBank: React.FC<QuestionBankProps> = ({ onEdit }) => {
       for (const row of facetRows) {
         const raw = rawValue(row, dim.key);
         if (!raw) continue;
-        const key = normalize(raw);
-        const entry = map.get(key) ?? { label: raw.trim(), raws: new Map() };
+        const key = facetKey(raw, dim.key);
+        const entry = map.get(key) ?? { label: facetLabel(raw, dim.key), raws: new Map() };
         entry.raws.set(raw, (entry.raws.get(raw) ?? 0) + 1);
         map.set(key, entry);
       }
       for (const entry of map.values()) {
         if (entry.raws.size === 0) continue;
         // Show the spelling most questions use ("Easy", not the stray "easy").
-        entry.label = [...entry.raws.entries()].sort((x, y) => y[1] - x[1])[0][0].trim();
+        entry.label = facetLabel([...entry.raws.entries()].sort((x, y) => y[1] - x[1])[0][0], dim.key);
       }
       index[dim.key] = map;
     }
@@ -255,7 +261,7 @@ const QuestionBank: React.FC<QuestionBankProps> = ({ onEdit }) => {
         if (dim.key === except) return true;
         const selected = active[dim.key];
         if (!selected || selected.length === 0) return true;
-        return selected.includes(normalize(rawValue(row, dim.key)));
+        return selected.includes(facetKey(rawValue(row, dim.key), dim.key));
       }),
     []
   );
@@ -273,7 +279,7 @@ const QuestionBank: React.FC<QuestionBankProps> = ({ onEdit }) => {
         if (!rowMatches(row, filters, dimKey)) continue;
         const raw = rawValue(row, dimKey);
         if (!raw) continue;
-        const key = normalize(raw);
+        const key = facetKey(raw, dimKey);
         counts.set(key, (counts.get(key) ?? 0) + 1);
       }
       const selected = filters[dimKey];
@@ -952,7 +958,7 @@ const QuestionBank: React.FC<QuestionBankProps> = ({ onEdit }) => {
                       {(q as any).source?.trim() && (
                           <span title="Source" className="inline-flex items-center gap-1 rounded-md bg-emerald-400/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300 ring-1 ring-inset ring-emerald-400/25">
                             <BookOpenIcon className="h-3.5 w-3.5" />
-                            {(q as any).source}
+                            {cleanSource((q as any).source)}
                           </span>
                         )}
                       <span className="text-xs text-gray-400">

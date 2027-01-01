@@ -10,7 +10,7 @@ import { getCorrectOptionIndex } from '../../../../utils/mcqAnswer';
 import { RichMathText, hasMathMarkers } from '../../../../utils/renderMath';
 import SelectMenu from '../../../../components/ui/SelectMenu';
 import SourcePicker from '../../../../components/ui/SourcePicker';
-import { refreshQuestionSources } from '../../../../hooks/useQuestionSources';
+import { cleanSource, refreshQuestionSources } from '../../../../hooks/useQuestionSources';
 import {
   Svg, ICONS, Card, Field, inputCls, textareaCls, primaryBtn, secondaryBtn, Toggle, Segmented, PageHeader, AdminModal,
 } from '../../../../components/ui/admin';
@@ -234,7 +234,7 @@ const MCQUpload: React.FC<MCQUploadProps> = ({ editingMcq, onFinished }) => {
       setQuestionType(editingMcq.question_type || '');
       setDifficulty(editingMcq.difficulty || 'Medium');
       setQuestionCode(editingMcq.question_code || '');
-      setSource((editingMcq as any).source || '');
+      setSource(cleanSource((editingMcq as any).source));
       setRemarks((editingMcq as any).remarks || '');
       setPreviewUrl(editingMcq.imageUrl || null);
 
@@ -411,7 +411,7 @@ const MCQUpload: React.FC<MCQUploadProps> = ({ editingMcq, onFinished }) => {
         question_code: finalQuestionCode,
         imageUrl: finalImageUrl,
         option_images: finalOptionImages,
-        source: source.trim() || null,
+        source: cleanSource(source) || null,
         remarks: remarks || null,
         type: 'Multiple Choice' as "Multiple Choice",
         isFlagged,
