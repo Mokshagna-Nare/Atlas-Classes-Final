@@ -245,6 +245,124 @@ const EXPIRY_OPTIONS = [
   { value: '604800', label: '7 days' },
 ];
 
+/** One admin in a share dialog, with their access on the right. */
+const Person: React.FC<{ id: string | null; admins: Admin[]; me: string; right: React.ReactNode; note?: React.ReactNode }> = ({ id, admins, me, right, note }) => (
+  <div className="flex items-center gap-3 rounded-xl px-2 py-2">
+    <AdminAvatar id={id} admins={admins} me={me} size="md" />
+    <div className="min-w-0 flex-1">
+      <p className="truncate text-sm font-semibold text-white">{adminName(id, admins, me)}</p>
+      <p className="truncate text-xs text-gray-500">{note || admins.find(a => a.id === id)?.email || ''}</p>
+    </div>
+    {right}
+  </div>
+);
+
+const RANK: Record<ShareRole, number> = { viewer: 1, editor: 2 };
+const SHOWN_ITEMS = 5;
+
+/**
+ * Share several items at once. Changes apply on screen straight away (the page sends them and
+ * puts back anything the server rejects), so this only reads the current state and reports choices.
+ */
+export const ShareManyDialog: React.FC<{
+  items: FileItem[];
+  me: string;
+  admins: Admin[];
+  sharesOf: (item: FileItem) => Share[];
+  inheritedOf: (item: FileItem) => { from: FileItem; shares: Share[] }[];
+  onShare: (ids: string[], userId: string, role: ShareRole | null) => void;
+  onTeam: (role: ShareRole | null) => void;
+  onClose: () => void;
+}> = ({ items, me, admins, sharesOf, inheritedOf, onShare, onTeam, onClose }) => {
+  const [pick, setPick] = useState('');
+  const [pickRole, setPickRole] = useState<ShareRole>('viewer');
+  const others = admins.filter(a => a.id !== me);
+
+  // For each admin: the items they could be given, and what they have now.
+  const access = new Map(others.map(a => {
+    const targets = items.filter(i => i.owner_id !== a.id);
+    const roles = new Map<string, ShareRole>();
+    for (const i of targets) { const s = sharesOf(i).find(x => x.user_id === a.id); if (s) roles.set(i.id, s.role); }
+    return [a.id, { targets, roles }] as const;
+  }));
+  const people = others.filter(a => access.get(a.id)!.roles.size > 0);
+  const candidates = others.filter(a => access.get(a.id)!.roles.size < access.get(a.id)!.targets.length);
+  const through = others.filter(a => !access.get(a.id)!.roles.size && items.some(i => inheritedOf(i).some(f => f.shares.some(s => s.user_id === a.id))));
+  const owners = [...new Set(items.map(i => i.owner_id))];
+  const teams = new Set(items.map(i => i.team_access));
+  const team = teams.size === 1 ? [...teams][0] : undefined; // undefined = differs between items
+  const count = (n: number) => <>{n === items.length ? `All ${n}` : `${n} of ${items.length}`}<span className="hidden sm:inline"> items</span></>;
+
+  const add = () => {
+    const { targets, roles } = access.get(pick)!;
+    // Never lowers access someone already has; that's done from their row below.
+    onShare(targets.filter(i => !roles.has(i.id) || RANK[roles.get(i.id)!] < RANK[pickRole]).map(i => i.id), pick, pickRole);
+    setPick('');
+  };
+
+  return (
+    <AdminModal title={`Share ${items.length} items`} subtitle={items.some(i => i.kind === 'folder') ? 'Everything inside the folders is shared too' : 'Share with other admins'} icon={<Ico i={I.userPlus} className="h-5 w-5" />} onClose={onClose} width="max-w-lg"
+      footer={<button type="button" onClick={onClose} className={`${primaryBtn} px-5 py-2.5 text-sm`}>Done</button>}>
+      <ul className="mb-4 flex flex-wrap gap-1.5" aria-label="Items being shared">
+        {items.slice(0, SHOWN_ITEMS).map(i => (
+          <li key={i.id} className="flex max-w-[14rem] items-center gap-2 rounded-xl bg-white/[0.04] py-1 pl-1 pr-3 text-xs font-semibold text-gray-200 ring-1 ring-inset ring-white/[0.07] light:bg-gray-950">
+            <FileGlyph item={i} size="sm" /><span className="truncate">{i.name}</span>
+          </li>
+        ))}
+        {items.length > SHOWN_ITEMS && <li className="flex items-center px-2 text-xs font-semibold text-gray-500">and {items.length - SHOWN_ITEMS} more</li>}
+      </ul>
+
+      <div className="flex flex-wrap gap-2">
+        <div className="min-w-[12rem] flex-1">
+          <SelectMenu title="Admin" value={pick} onChange={setPick} placeholder={candidates.length ? 'Add an admin…' : 'Everyone has access'}
+            options={candidates.map(a => ({ value: a.id, label: a.name, hint: access.get(a.id)!.roles.size ? `Has ${access.get(a.id)!.roles.size} of these already` : undefined }))} />
+        </div>
+        <div className="w-36"><SelectMenu placeholder="Choose" title="Access" value={pickRole} onChange={v => setPickRole(v as ShareRole)} options={ROLE_OPTIONS} /></div>
+        <button type="button" disabled={!pick} onClick={add} className={`${primaryBtn} h-11 px-4 text-sm`}>Share</button>
+      </div>
+
+      <p className="mb-1 mt-5 text-[11px] font-bold uppercase tracking-[0.14em] text-gray-400">People with access</p>
+      <div className="divide-y divide-white/[0.05] light:divide-gray-700">
+        {owners.map(id => (
+          <Person key={`owner-${id}`} id={id} admins={admins} me={me} note={owners.length > 1 ? count(items.filter(i => i.owner_id === id).length) : undefined}
+            right={<span className="text-xs font-semibold text-gray-400">Owner</span>} />
+        ))}
+        {people.map(a => {
+          const { roles } = access.get(a.id)!;
+          const ids = [...roles.keys()];
+          const kinds = new Set(roles.values());
+          return (
+            <Person key={a.id} id={a.id} admins={admins} me={me} note={count(ids.length)}
+              right={
+                <div className="flex items-center gap-1.5">
+                  <div className="w-32"><SelectMenu placeholder="Mixed" title="Access" value={kinds.size === 1 ? [...kinds][0] : ''} onChange={v => onShare(ids, a.id, v as ShareRole)} options={ROLE_OPTIONS} /></div>
+                  <button type="button" onClick={() => onShare(ids, a.id, null)} title="Remove access" aria-label={`Remove ${a.name}`}
+                    className="flex h-9 w-9 items-center justify-center rounded-xl text-gray-500 ring-1 ring-inset ring-white/10 transition hover:bg-rose-500/10 hover:text-rose-300">
+                    <Ico i={I.close} className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              } />
+          );
+        })}
+        {through.map(a => (
+          <Person key={`through-${a.id}`} id={a.id} admins={admins} me={me} note="Through a folder these are in" right={<span className="text-xs font-semibold text-gray-500">Has access</span>} />
+        ))}
+      </div>
+
+      <div className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl bg-white/[0.03] p-4 ring-1 ring-inset ring-white/[0.07] light:bg-gray-950">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-400/10 text-emerald-300 ring-1 ring-inset ring-emerald-400/25">
+          <Ico i={team === null ? I.lock : I.globe} className="h-4 w-4" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold text-white">Admin team</p>
+          <p className="text-xs text-gray-500">{team === undefined ? 'Different for each item' : team ? `Every admin ${team === 'editor' ? 'can edit' : 'can view'} these` : 'Only the people above'}</p>
+        </div>
+        <div className="w-full sm:w-48"><SelectMenu placeholder="Mixed" title="Admin team" value={team === undefined ? 'mixed' : team || ''} onChange={v => onTeam((v || null) as ShareRole | null)} options={TEAM_OPTIONS} /></div>
+      </div>
+    </AdminModal>
+  );
+};
+
 /** Share with admins, team-wide access, and (files) a temporary download link. */
 export const ShareDialog: React.FC<{
   item: FileItem;
@@ -320,20 +438,6 @@ export const ShareDialog: React.FC<{
     }
   };
 
-  const Person: React.FC<{ id: string | null; right: React.ReactNode; note?: string }> = ({ id, right, note }) => {
-    const admin = admins.find(a => a.id === id);
-    return (
-      <div className="flex items-center gap-3 rounded-xl px-2 py-2">
-        <AdminAvatar id={id} admins={admins} me={me} size="md" />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-white">{adminName(id, admins, me)}{id === me && <span className="ml-1.5 text-xs font-medium text-gray-500">(you)</span>}</p>
-          <p className="truncate text-xs text-gray-500">{note || admin?.email || ''}</p>
-        </div>
-        {right}
-      </div>
-    );
-  };
-
   return (
     <AdminModal title={`Share "${item.name}"`} subtitle={item.kind === 'folder' ? 'Everything inside this folder is shared too' : 'Share with other admins'} icon={<Ico i={I.userPlus} className="h-5 w-5" />} onClose={onClose} width="max-w-lg"
       footer={<button type="button" onClick={onClose} className={`${primaryBtn} px-5 py-2.5 text-sm`}>Done</button>}>
@@ -350,9 +454,9 @@ export const ShareDialog: React.FC<{
 
       <p className="mb-1 mt-5 text-[11px] font-bold uppercase tracking-[0.14em] text-gray-400">People with access</p>
       <div className="divide-y divide-white/[0.05] light:divide-gray-700">
-        <Person id={item.owner_id} right={<span className="text-xs font-semibold text-gray-400">Owner</span>} />
+        <Person id={item.owner_id} admins={admins} me={me} right={<span className="text-xs font-semibold text-gray-400">Owner</span>} />
         {shares.map(s => (
-          <Person key={s.user_id} id={s.user_id} note={s.shared_by ? `Added by ${adminName(s.shared_by, admins, me)}` : undefined}
+          <Person key={s.user_id} id={s.user_id} admins={admins} me={me} note={s.shared_by ? `Added by ${adminName(s.shared_by, admins, me)}` : undefined}
             right={canManage ? (
               <div className="flex items-center gap-1.5">
                 <div className="w-32"><SelectMenu placeholder="Choose" title="Access" value={s.role} onChange={v => setRole(s.user_id, v as ShareRole)} options={ROLE_OPTIONS} /></div>
@@ -365,13 +469,13 @@ export const ShareDialog: React.FC<{
           />
         ))}
         {inherited.flatMap(({ from, shares: inh }) => inh.filter(s => s.user_id !== item.owner_id && !shares.some(x => x.user_id === s.user_id)).map(s => (
-          <Person key={`${from.id}-${s.user_id}`} id={s.user_id} note={`Through the folder "${from.name}"`}
+          <Person key={`${from.id}-${s.user_id}`} id={s.user_id} admins={admins} me={me} note={`Through the folder "${from.name}"`}
             right={<span className="text-xs font-semibold text-gray-500">{s.role === 'editor' ? 'Can edit' : 'Can view'}</span>} />
         )))}
       </div>
 
       <div className="mt-5 rounded-2xl bg-white/[0.03] p-4 ring-1 ring-inset ring-white/[0.07] light:bg-gray-950">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-400/10 text-emerald-300 ring-1 ring-inset ring-emerald-400/25">
             <Ico i={team ? I.globe : I.lock} className="h-4 w-4" />
           </span>
@@ -380,7 +484,7 @@ export const ShareDialog: React.FC<{
             <p className="text-xs text-gray-500">{team ? `Every admin ${team === 'editor' ? 'can edit' : 'can view'} this` : 'Only the people above'}</p>
           </div>
           {canManage
-            ? <div className="w-48"><SelectMenu placeholder="Choose" title="Admin team" value={team || ''} onChange={changeTeam} options={TEAM_OPTIONS} /></div>
+            ? <div className="w-full sm:w-48"><SelectMenu placeholder="Choose" title="Admin team" value={team || ''} onChange={changeTeam} options={TEAM_OPTIONS} /></div>
             : <span className="text-xs font-semibold text-gray-400">{team ? (team === 'editor' ? 'Can edit' : 'Can view') : 'Off'}</span>}
         </div>
       </div>

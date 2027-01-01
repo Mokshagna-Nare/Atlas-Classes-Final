@@ -66,6 +66,9 @@ export const filesApi = {
   copy: (id: string) => api.post<{ item: FileItem }>(`/files/${id}/copy`).then(r => r.data.item),
   share: (id: string, user_id: string, role: ShareRole | null) =>
     api.put<{ shares: Share[] }>(`/files/${id}/shares`, { user_id, role }).then(r => r.data.shares),
+  /** The same for several items at once. */
+  shareMany: (ids: string[], user_id: string, role: ShareRole | null) => inParts(ids, part => api.post('/files/share', { ids: part, user_id, role })),
+  shareTeam: (ids: string[], team_access: ShareRole | null) => inParts(ids, part => api.post('/files/share', { ids: part, team_access })),
   url: (id: string, download = false) => api.get<{ url: string }>(`/files/${id}/url`, { params: download ? { download: 1 } : {} }).then(r => r.data.url),
   /** Links to several files. `download` notes the download in each file's history. */
   urls: (ids: string[], download = false) => api.post<{ urls: Record<string, string> }>('/files/urls', { ids, download }).then(r => r.data.urls),

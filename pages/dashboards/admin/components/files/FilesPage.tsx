@@ -4,7 +4,7 @@ import { PageHeader, primaryBtn, secondaryBtn } from '../../../../../components/
 import { AdminAvatar, AvatarStack, FileGlyph, I, MenuItems, StarSolid, Toast, useMenu } from './FileParts';
 import { Ico, IconComp } from './icons';
 import { fillMissing, hasThumb, thumbOf } from './thumbs';
-import { ConfirmDialog, MoveDialog, NameDialog, ShareDialog } from './FileDialogs';
+import { ConfirmDialog, MoveDialog, NameDialog, ShareDialog, ShareManyDialog } from './FileDialogs';
 import FilePreview from './FilePreview';
 import DetailsPanel from './DetailsPanel';
 import { UploadTray, filesFromDrop, filesFromInput, useUploads } from './UploadTray';
@@ -12,7 +12,7 @@ import { ZipCards, useZips } from './ZipTray';
 import { MAX_ZIP_BYTES, planZip, safeName } from './zip';
 import ModalPortal from '../../../../../components/ModalPortal';
 import {
-  CATEGORY_META, Category, FileItem, FilesState, Share, TYPE_FILTERS, adminName, categoryOf, filesApi, firstLoad, formatBytes, isSetupError, messageOf,
+  CATEGORY_META, Category, FileItem, FilesState, Share, ShareRole, TYPE_FILTERS, adminName, categoryOf, filesApi, firstLoad, formatBytes, isSetupError, messageOf,
   previewKind, rememberFiles, rememberedFiles, timeAgo, triggerDownload,
 } from './fileModel';
 
@@ -43,6 +43,7 @@ type Dialog =
   | { kind: 'rename'; item: FileItem }
   | { kind: 'move'; items: FileItem[] }
   | { kind: 'share'; item: FileItem }
+  | { kind: 'shareMany'; items: FileItem[] }
   | { kind: 'trash'; items: FileItem[] }
   | { kind: 'delete'; items: FileItem[] }
   | { kind: 'empty' };
@@ -260,7 +261,8 @@ const FilesPage: React.FC = () => {
     if (success) say(success, 'ok', action);
     busyOps.current++;
     const done = () => { busyOps.current--; load(); };
-    return work().then(done, err => { say(messageOf(err), 'error'); done(); });
+    const before = data; // put back at once if the change fails, even when a refresh can't get through
+    return work().then(done, err => { if (optimistic && before) setData(before); say(messageOf(err), 'error'); done(); });
   };
 
   const createFolder = (name: string, color: string | null) => {
@@ -331,6 +333,25 @@ const FilesPage: React.FC = () => {
     return run(() => filesApi.restore(ids), message || `Restored ${list.length === 1 ? `"${list[0].name}"` : `${list.length} items`}`, undefined,
       () => { patch(ids, () => ({ trashed_at: null, trashed_by: null, in_trash: false })); patch(withDescendants(ids), i => (i.trashed_at ? {} : { in_trash: false })); setSelected(new Set()); });
   };
+
+  /** Share, change or stop sharing several items with one admin. */
+  const shareMany = (ids: string[], userId: string, role: ShareRole | null) => {
+    if (!ids.length) return;
+    const who = adminName(userId, admins, me);
+    const what = ids.length === 1 ? '1 item' : `${ids.length} items`;
+    const set = new Set(ids);
+    const now = new Date().toISOString();
+    return run(() => filesApi.shareMany(ids, userId, role), role ? `${who} can ${role === 'editor' ? 'edit' : 'view'} ${what}` : `${who} removed from ${what}`, undefined,
+      () => setData(d => d && {
+        ...d,
+        shares: [
+          ...d.shares.filter(s => s.user_id !== userId || !set.has(s.file_id)),
+          ...(role ? ids.map(file_id => ({ file_id, user_id: userId, role, shared_by: me, created_at: now })) : []),
+        ],
+      }));
+  };
+  const shareTeam = (ids: string[], role: ShareRole | null) =>
+    run(() => filesApi.shareTeam(ids, role), role ? `Every admin can ${role === 'editor' ? 'edit' : 'view'} ${ids.length} items` : 'Admin team access turned off', undefined, () => patch(ids, () => ({ team_access: role })));
 
   const copy = (item: FileItem) => run(() => filesApi.copy(item.id), `Copying "${item.name}"…`);
 
@@ -504,6 +525,15 @@ const FilesPage: React.FC = () => {
     for (let cur = item.parent_id ? byId.get(item.parent_id) : undefined, n = 0; cur && n < 100; cur = cur.parent_id ? byId.get(cur.parent_id) : undefined, n++) { names.unshift(cur.name); top = cur; }
     const root = top.owner_id === me && !top.parent_id ? 'My files' : 'Shared with me';
     return [root, ...names].join(' / ');
+  };
+  /** Shares on the folders above an item, which reach the item too. */
+  const inheritedOf = (item: FileItem) => {
+    const out: { from: FileItem; shares: Share[] }[] = [];
+    for (let cur = item.parent_id ? byId.get(item.parent_id) : undefined, n = 0; cur && n < 100; cur = cur.parent_id ? byId.get(cur.parent_id) : undefined, n++) {
+      const s = sharesByItem.get(cur.id);
+      if (s?.length) out.push({ from: cur, shares: s });
+    }
+    return out;
   };
   const isShared = (item: FileItem) => !!(item.team_access || sharesByItem.get(item.id)?.length);
   const sharedWith = (item: FileItem) => (sharesByItem.get(item.id) || []).map(s => s.user_id);
@@ -854,7 +884,7 @@ const FilesPage: React.FC = () => {
                 ) : (
                   <>
                     <button type="button" onClick={() => download(selectedItems)} aria-label={zipSelection ? 'Download as ZIP' : 'Download'} title={zipSelection ? 'Download as one ZIP file' : 'Download'} className={`${secondaryBtn} h-9 whitespace-nowrap px-3 text-xs`}><Ico i={I.download} /><span className="hidden sm:inline">{zipSelection ? 'Download ZIP' : 'Download'}</span></button>
-                    {selectedItems.length === 1 && <button type="button" onClick={() => setDialog({ kind: 'share', item: selectedItems[0] })} className={`${secondaryBtn} h-9 px-3 text-xs`}><Ico i={I.userPlus} /><span className="hidden sm:inline">Share</span></button>}
+                    {(selectedItems.length === 1 || bulkEdit) && <button type="button" aria-label="Share" onClick={() => setDialog(selectedItems.length === 1 ? { kind: 'share', item: selectedItems[0] } : { kind: 'shareMany', items: selectedItems })} className={`${secondaryBtn} h-9 px-3 text-xs`}><Ico i={I.userPlus} /><span className="hidden sm:inline">Share</span></button>}
                     <button type="button" onClick={() => toggleStar(selectedItems)} className={`${secondaryBtn} h-9 px-3 text-xs`}><Ico i={I.star} /><span className="hidden sm:inline">{selectedItems.every(i => stars.has(i.id)) ? 'Unstar' : 'Star'}</span></button>
                     {bulkEdit && <button type="button" onClick={() => setDialog({ kind: 'move', items: selectedItems })} className={`${secondaryBtn} h-9 px-3 text-xs`}><Ico i={I.move} /><span className="hidden sm:inline">Move</span></button>}
                     {bulkEdit && <button type="button" onClick={() => setDialog({ kind: 'trash', items: selectedItems })} className={`${secondaryBtn} h-9 px-3 text-xs text-rose-300`}><Ico i={I.trash} /><span className="hidden sm:inline">Trash</span></button>}
@@ -993,12 +1023,12 @@ const FilesPage: React.FC = () => {
       )}
       {dialog?.kind === 'share' && byId.get(dialog.item.id) && (() => {
         const item = byId.get(dialog.item.id)!;
-        const inherited: { from: FileItem; shares: Share[] }[] = [];
-        for (let cur = item.parent_id ? byId.get(item.parent_id) : undefined; cur; cur = cur.parent_id ? byId.get(cur.parent_id) : undefined) {
-          const s = sharesByItem.get(cur.id);
-          if (s?.length) inherited.push({ from: cur, shares: s });
-        }
-        return <ShareDialog item={item} me={me} admins={admins} shares={sharesByItem.get(item.id) || []} inherited={inherited} onChanged={load} onClose={() => setDialog(null)} />;
+        return <ShareDialog item={item} me={me} admins={admins} shares={sharesByItem.get(item.id) || []} inherited={inheritedOf(item)} onChanged={load} onClose={() => setDialog(null)} />;
+      })()}
+      {dialog?.kind === 'shareMany' && (() => {
+        const chosen = dialog.items.map(i => byId.get(i.id)).filter((i): i is FileItem => !!i);
+        return <ShareManyDialog items={chosen} me={me} admins={admins} sharesOf={i => sharesByItem.get(i.id) || []} inheritedOf={inheritedOf}
+          onShare={shareMany} onTeam={role => shareTeam(chosen.map(i => i.id), role)} onClose={() => setDialog(null)} />;
       })()}
       {dialog?.kind === 'trash' && (
         <ConfirmDialog

@@ -15,6 +15,7 @@
  *   POST   /api/files/:id/star           the same for one item { starred }
  *   POST   /api/files/:id/copy           duplicate a file
  *   PUT    /api/files/:id/shares         share / change / stop { user_id, role|null }
+ *   POST   /api/files/share              the same for several  { ids, user_id, role|null } or { ids, team_access }
  *   GET    /api/files/:id/url            short-lived link to open or download (?download=1)
  *   POST   /api/files/urls               short-lived links to files { ids, download? }
  *   POST   /api/files/thumbs             short-lived links to small previews { ids }
@@ -603,6 +604,50 @@ router.put('/:id/shares', handle(async (req, res) => {
   const { data, error } = await supabaseAdmin.from('admin_file_shares').select('file_id, user_id, role, shared_by, created_at').eq('file_id', item.id);
   if (error) throw error;
   res.json({ shares: data || [] });
+}));
+
+/** Share, change or stop sharing several items at once: with one admin, or with the whole admin team. */
+router.post('/share', handle(async (req, res) => {
+  const me = req.auth.userId;
+  const ids = idList(req.body?.ids);
+  const forTeam = req.body?.team_access !== undefined;
+  const role = (forTeam ? req.body.team_access : req.body?.role) ?? null;
+  if (role !== null && !['viewer', 'editor'].includes(role)) throw new Invalid('Choose viewer or editor.');
+  const [state, admins] = await Promise.all([loadState(me), forTeam ? [] : adminList()]);
+  // Check every item first, so a selection is never half shared.
+  const chosen = ids.map(id => need(state, id, 'editor', `"${state.byId.get(id)?.name}"`).item);
+
+  if (forTeam) {
+    const changed = chosen.filter(i => i.team_access !== role).map(i => i.id);
+    for (let i = 0; i < changed.length; i += 100) {
+      const { error } = await supabaseAdmin.from('admin_files').update({ team_access: role }).in('id', changed.slice(i, i + 100));
+      if (error) throw error;
+    }
+    await logMany(changed.map(id => ({ file_id: id, actor_id: me, action: 'team_access', details: { role } })));
+    return res.json({ changed: changed.length });
+  }
+
+  const userId = String(req.body?.user_id || '');
+  const target = admins.find(a => a.id === userId);
+  if (!target) throw new Invalid('Files can only be shared with other admins.');
+  if (userId === me) throw new Invalid("You can't share with yourself.");
+  const current = new Map(state.shares.filter(s => s.user_id === userId).map(s => [s.file_id, s.role]));
+  // Items this admin owns, or that already match, need no change.
+  const changed = chosen.filter(i => i.owner_id !== userId && (current.get(i.id) ?? null) !== role).map(i => i.id);
+
+  if (role === null) {
+    for (let i = 0; i < changed.length; i += 100) {
+      const { error } = await supabaseAdmin.from('admin_file_shares').delete().eq('user_id', userId).in('file_id', changed.slice(i, i + 100));
+      if (error) throw error;
+    }
+  } else if (changed.length) {
+    const { error } = await supabaseAdmin
+      .from('admin_file_shares')
+      .upsert(changed.map(file_id => ({ file_id, user_id: userId, role, shared_by: me })), { onConflict: 'file_id,user_id' });
+    if (error) throw error;
+  }
+  await logMany(changed.map(id => ({ file_id: id, actor_id: me, action: role ? 'shared' : 'unshared', details: role ? { user_id: userId, role } : { user_id: userId } })));
+  res.json({ changed: changed.length });
 }));
 
 router.get('/:id/url', handle(async (req, res) => {
