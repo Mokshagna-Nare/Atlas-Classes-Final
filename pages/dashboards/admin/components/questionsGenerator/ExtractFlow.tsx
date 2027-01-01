@@ -5,7 +5,8 @@ import { plainMath } from './MathText';
 import ProviderPicker from './ProviderPicker';
 import MathEditor from '../../../../../components/math/MathEditor';
 import { ExtractMethod, PageResult, QGConfig, Question, RunResult, countQuestions } from './types';
-import { BusyPanel, Card, Checkbox, Label, Modal, Notice, PrimaryButton, ProgressBar, SecondaryButton, Select, TextArea, TextInput } from './ui';
+import { BusyPanel, Checkbox, Label, Modal, Notice, Panel, PanelSection, PrimaryButton, ProgressBar, SecondaryButton, Select, TextArea, TextInput, fileInputCls } from './ui';
+import { ICONS, Svg } from '../../../../../components/ui/admin';
 
 interface SourcePage {
   doc_id: string;
@@ -317,23 +318,25 @@ const ExtractFlow: React.FC<{ config: QGConfig; onDone: (result: RunResult) => v
   }, [pendingBuild, dialogOpen, extracted, ackBlank]);
 
   const settingsPanel = (
-    <div className="space-y-6 xl:sticky xl:top-24 xl:max-h-[calc(100vh-8rem)] xl:overflow-y-auto xl:pr-1 custom-scrollbar">
-      <Card title="Paper details">
-        <div className="space-y-4">
+    <>
+      <PanelSection icon={ICONS.doc} title="Paper details">
+        <div className="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="sm:col-span-2"><TextInput label="Global topic" value={topic} onChange={setTopic} /></div>
           <Select label="Subject" value={subject} options={config.subjects} onChange={setSubject} />
           <TextInput label="Grade" value={grade} onChange={setGrade} />
-          <TextInput label="Global topic" value={topic} onChange={setTopic} />
-          <Select
-            label="Difficulty (applied to every extracted question)"
-            value={difficulty}
-            options={config.plain_difficulties}
-            onChange={setDifficulty}
-          />
-          <Select label="Bloom's level (applied to every extracted question)" value={bloom} options={config.bloom_levels} onChange={setBloom} />
+          <div className="sm:col-span-2">
+            <Select
+              label="Difficulty (applied to every extracted question)"
+              value={difficulty}
+              options={config.plain_difficulties}
+              onChange={setDifficulty}
+            />
+          </div>
+          <div className="sm:col-span-2"><Select label="Bloom's level (applied to every extracted question)" value={bloom} options={config.bloom_levels} onChange={setBloom} /></div>
         </div>
-      </Card>
+      </PanelSection>
 
-      <Card title="Extraction method">
+      <PanelSection icon={ICONS.sliders} title="Extraction method">
         <div className="space-y-2">
           {config.extraction_methods.map((option) => (
             <label key={option.value} className="flex items-start gap-2.5 text-sm text-gray-300 cursor-pointer">
@@ -382,24 +385,23 @@ const ExtractFlow: React.FC<{ config: QGConfig; onDone: (result: RunResult) => v
             )}
           </div>
         )}
-      </Card>
-
-    </div>
+      </PanelSection>
+    </>
   );
 
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-[320px_1fr] gap-6 items-start">
-      {settingsPanel}
-
-      <div className="space-y-6 min-w-0">
-        <Card title={`Upload the question paper — a PDF, or page images (maximum ${config.max_pdf_pages} pages/images)`}>
+    <div className="min-w-0 space-y-6">
+      <Panel>
+        {settingsPanel}
+        <PanelSection icon={ICONS.upload} title={`Upload the question paper — a PDF, or page images (maximum ${config.max_pdf_pages} pages/images)`}>
           <input
             type="file"
             multiple
             accept="application/pdf,.pdf,image/*,.heic,.heif,.webp,.avif,.bmp,.tif,.tiff,.gif,.jfif"
             disabled={running}
             onChange={(e) => setFiles(Array.from(e.target.files || []))}
-            className="block w-full text-sm text-gray-300 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:font-bold file:bg-green-600 file:text-on-accent hover:file:bg-green-500"
+            className={fileInputCls}
+            aria-label="Choose a PDF or page images"
           />
           <p className="text-xs text-gray-500 mt-2">
             Any image works: phone photos (including iPhone HEIC), screenshots and scans in JPG, PNG, WEBP, AVIF, BMP, TIFF or GIF.
@@ -418,13 +420,14 @@ const ExtractFlow: React.FC<{ config: QGConfig; onDone: (result: RunResult) => v
               <Notice kind="error">{prepareError}</Notice>
             </div>
           )}
-        </Card>
+        </PanelSection>
+      </Panel>
 
         {pages.length > 0 && !extracted && (
           <div>
-            <h3 className="text-lg font-bold text-white mb-3">📄 Pages to extract</h3>
+            <h3 className="text-lg font-bold text-white mb-3">Pages to extract</h3>
             {pages.length > 1 && (
-              <div className="mb-3 flex items-center gap-2 rounded-2xl border border-gray-700/80 bg-gray-800/40 p-3">
+              <div className="mb-3 flex items-center gap-2 rounded-2xl border border-gray-700/80 bg-gray-800/40 light:bg-paper p-3">
                 <input
                   value={bulkSubtopic}
                   onChange={(e) => setBulkSubtopic(e.target.value)}
@@ -444,7 +447,7 @@ const ExtractFlow: React.FC<{ config: QGConfig; onDone: (result: RunResult) => v
             )}
             <div className="space-y-3">
               {pages.map((page, index) => (
-                <div key={`${page.doc_id}-${page.page_number}-${index}`} className="bg-gray-800/40 border border-gray-700/80 rounded-2xl p-4 grid grid-cols-1 md:grid-cols-[3fr_2fr] gap-4">
+                <div key={`${page.doc_id}-${page.page_number}-${index}`} className="bg-gray-800/40 light:bg-paper border border-gray-700/80 rounded-2xl p-4 grid grid-cols-1 md:grid-cols-[3fr_2fr] gap-4">
                   <div className="min-w-0">
                     <p className="text-xs text-gray-400 mb-2">
                       {page.label} —{' '}
@@ -480,7 +483,7 @@ const ExtractFlow: React.FC<{ config: QGConfig; onDone: (result: RunResult) => v
           <div key={index} className="space-y-2">
             <Notice kind={message.kind}>{message.text}</Notice>
             {message.detail !== undefined && (
-              <details className="bg-gray-800/40 border border-gray-700 rounded-xl px-4 py-2 text-sm text-gray-300">
+              <details className="bg-gray-800/40 light:bg-paper border border-gray-700 rounded-xl px-4 py-2 text-sm text-gray-300">
                 <summary className="cursor-pointer">Text that was read</summary>
                 <pre className="whitespace-pre-wrap text-xs mt-2">{message.detail}</pre>
               </details>
@@ -490,8 +493,7 @@ const ExtractFlow: React.FC<{ config: QGConfig; onDone: (result: RunResult) => v
 
         {pages.length > 0 && !extracted && (
           // Always in view at the bottom: progress while extracting, otherwise what's missing + Extract.
-          // Space is kept on the right (below on phones) for the floating Task button.
-          <div className="sticky bottom-0 z-10 -mx-2 rounded-2xl border border-gray-700/80 bg-gray-900/95 px-3 pt-3 pb-20 shadow-[0_-12px_30px_-12px_rgba(0,0,0,0.6)] backdrop-blur sm:pb-3 sm:pr-48">
+          <div className="form-action-bar sticky bottom-4 z-20 rounded-2xl p-3 pl-5 backdrop-blur-xl sm:-mx-4">
             {running ? (
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
                 <div className="min-w-0 flex-1">
@@ -506,11 +508,11 @@ const ExtractFlow: React.FC<{ config: QGConfig; onDone: (result: RunResult) => v
                   {!subtopicsReady
                     ? 'Enter a sub-topic for every page.'
                     : !providerReady
-                      ? 'Choose the AI model (Extraction method, on the left).'
+                      ? 'Choose the AI model (Extraction method, above).'
                       : 'Ready — everything is set.'}
                 </p>
                 <PrimaryButton className="lg:w-80" disabled={running || !providerReady || !subtopicsReady} onClick={extract}>
-                  🔎 Extract questions
+                  <Svg d={ICONS.search} className="h-5 w-5" /> Extract questions
                 </PrimaryButton>
               </div>
             )}
@@ -531,7 +533,7 @@ const ExtractFlow: React.FC<{ config: QGConfig; onDone: (result: RunResult) => v
 
         {extracted && (
           <div className="space-y-3">
-            {!topic.trim() && <Notice kind="info">Enter a global topic in the document settings.</Notice>}
+            {!topic.trim() && <Notice kind="info">Enter a global topic in Paper details, above.</Notice>}
             {(() => {
               const open = extracted.reduce((total, page) => total + page.questions.filter(needsCheck).length, 0);
               return open > 0 ? (
@@ -542,21 +544,19 @@ const ExtractFlow: React.FC<{ config: QGConfig; onDone: (result: RunResult) => v
               ) : null;
             })()}
             {extracted.some((page) => !page.subtopic.trim()) && <Notice kind="warning">Enter a sub-topic for every page.</Notice>}
-            {/* Stays in view while the review is scrolled, and keeps clear of the floating
-                Task button (bottom-right): space is reserved on its right (below it on phones). */}
-            <div className="sticky bottom-0 z-10 -mx-2 flex flex-col gap-3 rounded-2xl border border-gray-800 bg-gray-900/95 px-2 pt-3 pb-20 backdrop-blur sm:flex-row sm:pb-3 sm:pr-48">
+            {/* Stays in view while the review is scrolled. */}
+            <div className="form-action-bar sticky bottom-4 z-20 rounded-2xl p-3 pl-5 backdrop-blur-xl sm:-mx-4 flex flex-col gap-3 sm:flex-row">
               <SecondaryButton onClick={() => setExtracted(null)}>← Back to pages</SecondaryButton>
               <PrimaryButton
                 className="flex-1"
                 disabled={building || !topic.trim() || extracted.some((page) => !page.subtopic.trim())}
                 onClick={create}
               >
-                🚀 Create question paper from extracted questions
+                <Svg d={ICONS.rocket} className="h-5 w-5" /> Create question paper from extracted questions
               </PrimaryButton>
             </div>
           </div>
         )}
-      </div>
 
       {dialogOpen && (
         <MissingKeysDialog
@@ -620,7 +620,7 @@ const ReviewSection: React.FC<{
       </p>
 
       {/* Summary: what needs attention across every page. */}
-      <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-gray-700/80 bg-gray-800/40 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-gray-700/80 bg-gray-800/40 light:bg-paper px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-gray-300">
           <b className="text-white">{total}</b> question(s) ·{' '}
           <b className="text-green-400">{total - toCheck}</b> look fine ·{' '}
@@ -649,7 +649,7 @@ const ReviewSection: React.FC<{
           return (
             <details
               key={p}
-              className="bg-gray-800/40 border border-gray-700/80 rounded-2xl px-5 py-3"
+              className="bg-gray-800/40 light:bg-paper border border-gray-700/80 rounded-2xl px-5 py-3"
               open={p === 0 || flaggedHere > 0 || (page.checks?.length || 0) > 0}
             >
               <summary className="cursor-pointer font-bold text-gray-200">
@@ -660,7 +660,7 @@ const ReviewSection: React.FC<{
                 <TextInput label="Sub-topic" value={page.subtopic} onChange={(value) => onEditSubtopic(p, value)} />
                 {(page.checks || []).map((check, index) => (
                   <Notice key={index} kind="warning">
-                    📄 {check}
+                    {check}
                   </Notice>
                 ))}
                 {page.questions.map((question, q) => {

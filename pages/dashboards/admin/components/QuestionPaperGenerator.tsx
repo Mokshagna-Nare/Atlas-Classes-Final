@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { PageHeader } from '../../../../components/ui/admin';
+import { Card, Field, ICONS, IconTile, PageHeader, SUBJECT_TILES, Toggle, inputCls } from '../../../../components/ui/admin';
+import SelectMenu from '../../../../components/ui/SelectMenu';
 import { CursorArrowRippleIcon, MagnifyingGlassIcon, PrinterTile, Tile } from '../../../../components/appIcons';
 import { supabase } from '../../../../services/supabase';
 import { MCQ } from '../../../../types';
@@ -99,6 +100,14 @@ const MultiSelectDropdown = ({
     </div>
   );
 };
+
+const GRADES = ['10', '11', '12'].map(value => ({ value, label: `Grade ${value}` }));
+const ASSESSMENT_TYPES = [{ value: 'Assignment', label: 'Assignment' }, { value: 'Test', label: 'Competitive Test' }];
+const EXAM_PATTERNS = [
+  { value: 'NEET', label: 'NEET' }, { value: 'JEE', label: 'JEE Main' },
+  { value: 'KCET-Eng', label: 'KCET (Engineering)' }, { value: 'KCET-Agri', label: 'KCET (Agriculture)' },
+];
+const countCls = `${inputCls} !w-20 !px-2 text-center text-base font-bold tabular-nums`;
 
 const QuestionPaperGenerator: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabView>('generator');
@@ -853,118 +862,100 @@ const QuestionPaperGenerator: React.FC = () => {
 
       <div className="relative">
         {activeTab === 'generator' && (
-          <div className="animate-fade-in pb-12 max-w-6xl mx-auto">
+          <div className="animate-fade-in pb-24 max-w-6xl mx-auto">
             
             {/* ================================= STEP 1: SETUP ================================= */}
             {creationStep === 1 && (
-              <div className="bg-gray-900/40 p-8 rounded-3xl border border-gray-800 backdrop-blur-xl shadow-2xl">
-                <div className="mb-8">
-                  <h3 className="text-2xl font-bold text-white tracking-wide">Step 1: Exam Draft Details</h3>
-                  <p className="text-sm text-gray-400 mt-1">Configure the blueprint and rules. You can save this draft and resume adding questions later.</p>
-                </div>
-
-                <div className="space-y-8">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="flex flex-col gap-2.5">
-                      <label className="text-sm font-bold text-gray-400">Exam Name <span className="text-red-500">*</span></label>
-                      <input type="text" placeholder="e.g., Mid-Term Assessment" value={examName} onChange={e => setExamName(e.target.value)} className="w-full bg-gray-800/80 border border-gray-700/80 text-sm rounded-xl py-3 px-4 focus:border-green-500 outline-none text-white transition-all shadow-inner focus:ring-1 focus:ring-green-500/20"/>
-                    </div>
-                    <div className="flex flex-col gap-2.5">
-                      <label className="text-sm font-bold text-gray-400">Exam Date <span className="text-red-500">*</span></label>
-                      <input type="date" value={examDate} onChange={e => setExamDate(e.target.value)} className="w-full bg-gray-800/80 border border-gray-700/80 text-sm rounded-xl py-3 px-4 focus:border-green-500 outline-none text-white transition-all shadow-inner cursor-pointer" />
-                    </div>
+              <div className="space-y-5">
+                <Card banded hintBelow step={1} title="Exam Draft Details" subtitle="Configure the blueprint and rules. You can save this draft and resume adding questions later.">
+                  <div className="grid grid-cols-1 gap-x-5 gap-y-4 md:grid-cols-4">
+                    <Field label="Exam name" required className="md:col-span-2">
+                      <input type="text" aria-label="Exam name" placeholder="e.g., Mid-Term Assessment" value={examName} onChange={e => setExamName(e.target.value)} className={inputCls} />
+                    </Field>
+                    <Field label="Exam date" required className="md:col-span-2">
+                      <input type="date" aria-label="Exam date" value={examDate} onChange={e => setExamDate(e.target.value)} className={`${inputCls} cursor-pointer [color-scheme:dark] light:[color-scheme:light]`} />
+                    </Field>
+                    <Field label="Grade" required>
+                      <SelectMenu title="Grade" ariaLabel="Grade" value={grade} onChange={setGrade} options={GRADES} placeholder="Choose grade" />
+                    </Field>
+                    <Field label="Section" optional>
+                      <input type="text" aria-label="Section (optional)" placeholder="e.g. A" value={section} onChange={e => setSection(e.target.value)} className={inputCls} />
+                    </Field>
+                    <Field label="Assessment type">
+                      <SelectMenu title="Assessment type" ariaLabel="Assessment type" value={assessmentType} onChange={value => setAssessmentType(value as any)} options={ASSESSMENT_TYPES} placeholder="Choose type" />
+                    </Field>
+                    <Field label="Exam pattern" hint={assessmentType === 'Assignment' ? <span className="font-medium normal-case tracking-normal text-gray-500">tests only</span> : undefined}>
+                      <SelectMenu title="Exam pattern" ariaLabel="Exam pattern" value={examType} onChange={setExamType} options={EXAM_PATTERNS} placeholder="Exam pattern" disabled={assessmentType === 'Assignment'} />
+                    </Field>
                   </div>
+                </Card>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="flex flex-col gap-2.5">
-                      <label className="text-sm font-bold text-gray-400">Grade & Section <span className="text-red-500">*</span></label>
-                      <div className="flex gap-4">
-                        <select value={grade} onChange={e => setGrade(e.target.value)} className="w-1/2 bg-gray-800/80 border border-gray-700/80 text-sm rounded-xl py-3 px-4 focus:border-green-500 outline-none text-white transition-all shadow-inner appearance-none cursor-pointer">
-                          <option value="" disabled>Grade</option><option value="10">Grade 10</option><option value="11">Grade 11</option><option value="12">Grade 12</option>
-                        </select>
-                        <input type="text" placeholder="Section (Optional)" value={section} onChange={e => setSection(e.target.value)} className="w-1/2 bg-gray-800/80 border border-gray-700/80 text-sm rounded-xl py-3 px-4 focus:border-green-500 outline-none text-white transition-all shadow-inner"/>
-                      </div>
+                <Card
+                  banded
+                  hintBelow
+                  step={2}
+                  title="Subject Breakdown"
+                  subtitle="Allocate questions per subject based on your pattern."
+                  aside={
+                    <div className="flex items-center rounded-xl bg-black/25 px-3.5 py-2 ring-1 ring-inset ring-white/10 light:bg-paper light:ring-gray-700">
+                      <Toggle checked={tracksEnabled} onChange={setTracksEnabled} label="Enable Tracks" />
                     </div>
-                    
-                    <div className="flex flex-col gap-2.5">
-                       <label className="text-sm font-bold text-gray-400">Assessment Type</label>
-                       <div className="flex gap-4">
-                        <select value={assessmentType} onChange={e => setAssessmentType(e.target.value as any)} className="w-1/2 bg-gray-800/80 border border-gray-700/80 text-sm rounded-xl py-3 px-4 focus:border-green-500 outline-none text-white transition-all shadow-inner cursor-pointer">
-                          <option value="Assignment">Assignment</option><option value="Test">Competitive Test</option>
-                        </select>
-                        <select value={examType} onChange={e => setExamType(e.target.value)} disabled={assessmentType === 'Assignment'} className="w-1/2 bg-gray-800/80 border border-gray-700/80 text-sm rounded-xl py-3 px-4 focus:border-purple-500 outline-none text-white transition-all shadow-inner appearance-none cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
-                          <option value="" disabled>Exam Pattern</option><option value="NEET">NEET</option><option value="JEE">JEE Main</option><option value="KCET-Eng">KCET (Engineering)</option><option value="KCET-Agri">KCET (Agriculture)</option>
-                        </select>
-                       </div>
-                    </div>
-                  </div>
-
-                  <div className="h-px w-full bg-gradient-to-r from-transparent via-gray-700 to-transparent opacity-50" />
-
-                  {/* DYNAMIC SUBJECT TRACKS CONFIGURATOR */}
-                  <div className="bg-gray-800/30 rounded-2xl border border-gray-700/50 overflow-hidden">
-                    <div className="p-5 border-b border-gray-700/50 flex flex-wrap gap-4 justify-between items-center bg-gray-900/30">
-                      <div>
-                        <h4 className="text-white font-bold tracking-wide">Subject Breakdown</h4>
-                        <p className="text-xs text-gray-400 mt-1">Allocate questions per subject based on your pattern.</p>
-                      </div>
-                      
-                      <div className="flex items-center gap-3 bg-gray-800 px-4 py-2 rounded-xl border border-gray-700">
-                        <label className="relative inline-flex items-center cursor-pointer">
-                          <input type="checkbox" checked={tracksEnabled} onChange={e => setTracksEnabled(e.target.checked)} className="sr-only peer" />
-                          <div className="w-10 h-5 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-paper after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-paper after:border-black/10 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-500" />
-                        </label>
-                        <span className="text-sm font-bold text-gray-300">Enable Tracks</span>
-                      </div>
-                    </div>
-                    
-                    <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
-                      {Object.keys(subjectConfig).length === 0 ? (
-                        <p className="text-sm text-gray-500 italic col-span-2">Select an assessment type to configure subjects.</p>
-                      ) : (
-                        Object.entries(subjectConfig).map(([subj, counts]) => (
-                          <div key={subj} className="flex items-center justify-between p-4 bg-gray-800/50 rounded-xl border border-gray-700/80 hover:border-gray-600 transition-colors">
-                            <span className="font-bold text-gray-300 w-1/3">{subj}</span>
-                            <div className="flex gap-4 items-center justify-end w-2/3">
-                              <div className="flex items-center gap-2">
-                                {tracksEnabled && <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">T1</span>}
-                                <input type="number" min="0" value={counts.track1} onChange={e => updateSubjectTrack(subj, 'track1', e.target.value)} className="w-16 bg-gray-900 border border-gray-600 rounded-lg text-sm text-center py-2 text-white outline-none focus:border-green-500" />
-                              </div>
+                  }
+                >
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
+                    {Object.keys(subjectConfig).length === 0 ? (
+                      <p className="rounded-xl border border-dashed border-white/15 px-4 py-6 text-center text-sm text-gray-400 md:col-span-2 light:border-gray-600">{assessmentType === 'Test' ? 'Choose an exam pattern to set up the subjects.' : 'Select an assessment type to configure subjects.'}</p>
+                    ) : (
+                      Object.entries(subjectConfig).map(([subj, counts]) => {
+                        const tile = SUBJECT_TILES[subj.toLowerCase()];
+                        return (
+                          <div key={subj} className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-gradient-to-r from-emerald-400/[0.07] to-emerald-400/[0.02] p-3 pr-4 ring-1 ring-inset ring-emerald-400/15 transition hover:ring-emerald-400/35 light:from-paper light:to-paper light:ring-gray-700 light:hover:ring-brand-line">
+                            <IconTile icon={tile?.icon ?? ICONS.book} tone={tile?.tone} className="h-11 w-11" />
+                            <span className="min-w-0 flex-1 truncate text-base font-bold text-white">{subj}</span>
+                            <div className="flex items-center gap-4">
+                              <label className="flex items-center gap-2">
+                                {tracksEnabled && <span className="text-[11px] font-bold text-gray-400">T1</span>}
+                                <input type="number" min="0" aria-label={`${subj} questions${tracksEnabled ? ', track 1' : ''}`} value={counts.track1} onChange={e => updateSubjectTrack(subj, 'track1', e.target.value)} className={countCls} />
+                              </label>
                               {tracksEnabled && (
-                                <div className="flex items-center gap-2 animate-fade-in">
-                                  <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">T2</span>
-                                  <input type="number" min="0" value={counts.track2} onChange={e => updateSubjectTrack(subj, 'track2', e.target.value)} className="w-16 bg-gray-900 border border-gray-600 rounded-lg text-sm text-center py-2 text-white outline-none focus:border-blue-500" />
-                                </div>
+                                <label className="flex items-center gap-2 animate-fade-in">
+                                  <span className="text-[11px] font-bold text-gray-400">T2</span>
+                                  <input type="number" min="0" aria-label={`${subj} questions, track 2`} value={counts.track2} onChange={e => updateSubjectTrack(subj, 'track2', e.target.value)} className={countCls} />
+                                </label>
                               )}
                             </div>
                           </div>
-                        ))
-                      )}
-                    </div>
-                    <div className="p-4 bg-gray-900/60 border-t border-gray-700/50 flex justify-between items-center">
-                      <div className="flex items-center gap-6">
-                        <div className="flex flex-col">
-                          <span className="text-[10px] text-gray-500 font-extrabold uppercase tracking-widest">Total Questions</span>
-                          <span className="text-lg font-bold text-green-400">{totalQuestionsNeeded}</span>
-                        </div>
-                        <div className="flex flex-col">
-                          <span className="text-[10px] text-gray-500 font-extrabold uppercase tracking-widest">Duration (Mins) <span className="text-red-500">*</span></span>
-                          <input type="number" value={duration} onChange={e => setDuration(e.target.value === '' ? '' : parseInt(e.target.value, 10))} className="w-20 bg-gray-800 border border-gray-700 rounded-lg text-sm font-bold text-yellow-400 px-3 py-1 outline-none focus:border-yellow-500"/>
-                        </div>
+                        );
+                      })
+                    )}
+                  </div>
+
+                  <div className="mt-5 grid grid-cols-1 rounded-2xl bg-black/20 ring-1 ring-inset ring-white/[0.07] sm:grid-cols-2 light:bg-gray-950 light:ring-gray-700">
+                    <div className="flex items-center gap-4 p-4 sm:px-6">
+                      <IconTile icon={ICONS.stack} tone="emerald" className="h-11 w-11" />
+                      <div>
+                        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-gray-400">Total questions</p>
+                        <p className="text-2xl font-bold tabular-nums text-emerald-300" aria-live="polite">{totalQuestionsNeeded}</p>
                       </div>
                     </div>
+                    <div className="flex items-center gap-4 border-t border-white/[0.07] p-4 sm:border-l sm:border-t-0 sm:px-6 light:border-gray-700">
+                      <IconTile icon={ICONS.clock} tone="amber" className="h-11 w-11" />
+                      <label className="flex flex-1 flex-wrap items-center justify-between gap-3">
+                        <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-gray-400">Duration (mins) <span className="text-rose-400">*</span></span>
+                        <input type="number" min="1" value={duration} onChange={e => setDuration(e.target.value === '' ? '' : parseInt(e.target.value, 10))} className={`${countCls} !w-24 !text-amber-300`} />
+                      </label>
+                    </div>
                   </div>
 
-                </div>
-
-                <div className="mt-8 pt-6 border-t border-gray-800 flex justify-between items-center">
-                  <div className="flex-1 pr-4">
-                    {message && <p className={`text-sm font-bold animate-fade-in ${message.type === 'error' ? 'text-red-400' : 'text-green-400'}`}>{message.text}</p>}
+                  <div className="mt-5 flex flex-col gap-4 border-t border-white/[0.07] pt-5 sm:flex-row sm:items-center sm:justify-between light:border-gray-700">
+                    <div className="min-w-0 flex-1" aria-live="polite">
+                      {message && <p className={`text-sm font-bold animate-fade-in ${message.type === 'error' ? 'text-red-400' : 'text-green-400'}`}>{message.text}</p>}
+                    </div>
+                    <button onClick={handleCreateExamProceed} disabled={saving} className="inline-flex h-12 items-center justify-center gap-2.5 rounded-xl bg-gradient-to-b from-blue-500 to-blue-600 px-8 text-[15px] font-bold text-on-accent shadow-[0_14px_32px_-12px_rgba(37,99,235,0.9),inset_0_1px_0_rgba(255,255,255,0.25)] outline-none transition hover:brightness-110 focus-visible:ring-2 focus-visible:ring-blue-300/70 active:scale-[0.98] disabled:opacity-50 sm:min-w-[17rem]">
+                      {saving ? 'Creating Draft...' : 'Save Draft & Proceed'} <ArrowRightIcon className="w-4 h-4" />
+                    </button>
                   </div>
-                  <button onClick={handleCreateExamProceed} disabled={saving} className="bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 disabled:opacity-50 text-on-accent px-8 py-3.5 rounded-xl font-bold text-sm transition-all shadow-lg shadow-blue-900/20 flex items-center gap-2 transform active:scale-95">
-                    {saving ? 'Creating Draft...' : 'Save Draft & Proceed'} <ArrowRightIcon className="w-4 h-4" />
-                  </button>
-                </div>
+                </Card>
               </div>
             )}
 

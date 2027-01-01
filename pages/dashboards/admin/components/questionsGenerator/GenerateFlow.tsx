@@ -3,7 +3,8 @@ import { useOngoingTask } from '../../../../../contexts/BackgroundTasks';
 import { QGError, qgJson, sleep } from './api';
 import ProviderPicker from './ProviderPicker';
 import { PageResult, QGConfig, Question, RunResult, countQuestions } from './types';
-import { BusyPanel, Card, Checkbox, Notice, PrimaryButton, ProgressBar, SecondaryButton, Select, TextInput } from './ui';
+import { BusyPanel, Card, Checkbox, Notice, Panel, PanelSection, PrimaryButton, ProgressBar, SecondaryButton, Select, TextInput, fileInputCls } from './ui';
+import { ICONS, IconTile, Svg } from '../../../../../components/ui/admin';
 
 interface PreparedFigure {
   index: number;
@@ -307,7 +308,7 @@ const GenerateFlow: React.FC<{ config: QGConfig; onDone: (result: RunResult) => 
       setEta(
         `⏱️ Estimated time remaining: ${formatEta(perPage * Math.max(0, total - finishedPages))}. Page ${row.page.page_number} took ${elapsed.toFixed(1)} seconds.`,
       );
-      setConceptsText(`🧠 ${previousConcepts.length} distinct concept(s) tested so far — later pages are steered away from repeating these.`);
+      setConceptsText(`${previousConcepts.length} distinct concept(s) tested so far — later pages are steered away from repeating these.`);
       return { stop: false, failed };
     };
 
@@ -427,7 +428,7 @@ const GenerateFlow: React.FC<{ config: QGConfig; onDone: (result: RunResult) => 
   const blocker = !prepared
     ? 'Upload a PDF to start.'
     : !topic.trim()
-      ? 'Enter the global topic (Paper details, on the left).'
+      ? 'Enter the global topic (Paper details, above).'
       : !selectedRows.length
         ? 'Select at least one page.'
         : missingSubtopics.length
@@ -435,7 +436,7 @@ const GenerateFlow: React.FC<{ config: QGConfig; onDone: (result: RunResult) => 
           : requestedTotal > config.max_total_questions
             ? `Too many questions: ${requestedTotal} requested, the maximum per run is ${config.max_total_questions}.`
             : !providerReady
-              ? 'Choose the AI model (Advanced settings, on the left).'
+              ? 'Choose the AI model (Advanced settings, above).'
               : null;
 
   const setAllSelected = (selected: boolean) =>
@@ -446,33 +447,69 @@ const GenerateFlow: React.FC<{ config: QGConfig; onDone: (result: RunResult) => 
     );
 
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-[320px_1fr] gap-6 items-start">
-      {/* Settings stay in view (with their own scroll) while the page list is scrolled. */}
-      <div className="space-y-6 xl:sticky xl:top-24 xl:max-h-[calc(100vh-8rem)] xl:overflow-y-auto xl:pr-1 custom-scrollbar">
-        <Card title="Paper details">
-          <div className="space-y-4">
-            <TextInput label="Global topic" value={topic} onChange={setTopic} placeholder="Example: Animal tissues" />
-            <div className="grid grid-cols-2 gap-3">
-              <Select label="Exam mode" value={examMode} options={config.exam_modes} onChange={setExamMode} />
-              <TextInput label="Grade" value={grade} onChange={setGrade} />
-            </div>
-            <Select label="Subject" value={subject} options={config.subjects} onChange={setSubject} />
-            <Select label="Question type" value={questionType} options={config.question_types} onChange={setQuestionType} />
-            <Select label="Difficulty mix" value={difficulty} options={config.difficulty_mixes} onChange={setDifficulty} />
+    <div className="min-w-0 space-y-6">
+      <Panel>
+        <PanelSection icon={ICONS.doc} title="Paper details">
+          <div className="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-12">
+            <div className="sm:col-span-2 lg:col-span-6"><TextInput label="Global topic" value={topic} onChange={setTopic} placeholder="Example: Animal tissues" /></div>
+            <div className="lg:col-span-3"><Select label="Exam mode" value={examMode} options={config.exam_modes} onChange={setExamMode} /></div>
+            <div className="lg:col-span-3"><TextInput label="Grade" value={grade} onChange={setGrade} /></div>
+            <div className="lg:col-span-4"><Select label="Subject" value={subject} options={config.subjects} onChange={setSubject} /></div>
+            <div className="lg:col-span-4"><Select label="Question type" value={questionType} options={config.question_types} onChange={setQuestionType} /></div>
+            <div className="sm:col-span-2 lg:col-span-4"><Select label="Difficulty mix" value={difficulty} options={config.difficulty_mixes} onChange={setDifficulty} /></div>
+          </div>
+          <div className="mt-4 space-y-3 empty:hidden">
             {examMode === 'NEET' && subject === 'Mathematics' && <Notice kind="warning">Mathematics is not a standard NEET subject.</Notice>}
             {examMode.startsWith('JEE') && subject === 'Biology' && <Notice kind="warning">Biology is not a standard JEE subject.</Notice>}
           </div>
-        </Card>
+        </PanelSection>
 
-        {/* Rarely changed: folded away, opened automatically if the model still needs choosing. */}
-        <details className="group rounded-2xl border border-gray-700/80 bg-gray-800/40 px-5 py-4" open={!providerReady}>
-          <summary className="flex cursor-pointer list-none items-center justify-between text-[13px] font-extrabold uppercase tracking-widest text-gray-300">
-            Advanced settings
-            <span className="text-xs font-semibold normal-case tracking-normal text-gray-500 group-open:hidden">
-              {model ? `Model: ${model}` : 'AI model, figures'}
-            </span>
-          </summary>
-          <div className="mt-4 space-y-5">
+        <PanelSection icon={ICONS.upload} title={`Upload a PDF (maximum ${config.max_pdf_pages} pages)`}>
+          <div className="space-y-4">
+            <input
+              type="file"
+              accept="application/pdf,.pdf"
+              onChange={(e) => {
+                const chosen = e.target.files?.[0] || null;
+                preparedFor.current = '';
+                setPrepared(null);
+                setSettings({});
+                setFile(chosen);
+              }}
+              className={fileInputCls}
+              aria-label="Choose a PDF"
+            />
+            <Checkbox
+              label={<span className="inline-flex items-center gap-1.5"><Svg d={ICONS.bolt} className="h-4 w-4 text-amber-300" /> Skip page image previews for faster loading</span>}
+              checked={skipPreviews}
+              onChange={setSkipPreviews}
+            />
+            {preparing && (
+              <BusyPanel
+                className="mt-1"
+                title="Reading the PDF — please wait"
+                detail="Reading the text and finding the figures on every page. Usually 10–60 seconds; longer for big or scanned PDFs, or if the service was asleep."
+              />
+            )}
+            {prepareError && <Notice kind="error">{prepareError}</Notice>}
+            {!prepared && !preparing && (
+              <p className="rounded-xl bg-amber-400/[0.05] px-4 py-3 text-center text-sm font-medium text-amber-300 ring-1 ring-inset ring-amber-400/20">{blocker}</p>
+            )}
+          </div>
+        </PanelSection>
+
+        <div className="flex flex-wrap items-start justify-between gap-4 p-5 sm:px-6">
+          {/* Rarely changed: folded away, opened automatically if the model still needs choosing. */}
+          <details className="group min-w-0 flex-[1_1_18rem] rounded-xl bg-black/20 ring-1 ring-inset ring-white/10 sm:max-w-md open:max-w-none open:basis-full light:bg-gray-950 light:ring-gray-700" open={!providerReady}>
+            <summary className="flex h-12 cursor-pointer list-none items-center gap-3 rounded-xl px-3.5 text-sm font-bold text-gray-200 outline-none transition hover:text-white focus-visible:ring-2 focus-visible:ring-emerald-400/60 [&::-webkit-details-marker]:hidden">
+              <IconTile icon={ICONS.sliders} tone="slate" className="h-7 w-7" />
+              Advanced settings
+              <span className="ml-auto truncate text-xs font-medium text-gray-400 group-open:hidden">
+                {model ? `Model: ${model}` : 'AI model, figures'}
+              </span>
+              <Svg d={ICONS.chevronDown} className="h-4 w-4 text-gray-500 transition-transform group-open:ml-auto group-open:rotate-180" />
+            </summary>
+          <div className="grid gap-5 border-t border-white/[0.07] p-4 lg:grid-cols-2 light:border-gray-700">
             <ProviderPicker
               providers={config.providers}
               provider={provider}
@@ -482,7 +519,7 @@ const GenerateFlow: React.FC<{ config: QGConfig; onDone: (result: RunResult) => 
                 setModel(nextModel);
               }}
             />
-            <div className="space-y-4 border-t border-gray-700/80 pt-4">
+            <div className="space-y-4">
               <Select
                 label="Figure image size in the Word file"
                 value={sizePreset}
@@ -500,92 +537,64 @@ const GenerateFlow: React.FC<{ config: QGConfig; onDone: (result: RunResult) => 
               <Checkbox label="Let the AI see the selected figures (vision models only)" checked={sendFigures} onChange={setSendFigures} />
             </div>
           </div>
-        </details>
-      </div>
-
-      <div className="space-y-6 min-w-0">
-        <Card title={`Upload a PDF (maximum ${config.max_pdf_pages} pages)`}>
-          <div className="space-y-3">
-            <input
-              type="file"
-              accept="application/pdf,.pdf"
-              onChange={(e) => {
-                const chosen = e.target.files?.[0] || null;
-                preparedFor.current = '';
-                setPrepared(null);
-                setSettings({});
-                setFile(chosen);
-              }}
-              className="block w-full text-sm text-gray-300 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:font-bold file:bg-green-600 file:text-on-accent hover:file:bg-green-500"
-            />
-            <Checkbox
-              label="⚡ Skip page image previews for faster loading"
-              checked={skipPreviews}
-              onChange={setSkipPreviews}
-            />
-            {preparing && (
-              <BusyPanel
-                className="mt-1"
-                title="Reading the PDF — please wait"
-                detail="Reading the text and finding the figures on every page. Usually 10–60 seconds; longer for big or scanned PDFs, or if the service was asleep."
-              />
-            )}
-            {prepareError && <Notice kind="error">{prepareError}</Notice>}
-          </div>
-        </Card>
-
-        {prepared && (
-          <div>
-            <h3 className="text-lg font-bold text-white mb-1">📄 Choose pages</h3>
-            <p className="text-sm text-gray-400 mb-3">
-              Tick the pages to use, then set how many questions and a sub-topic for each — or set them for all selected pages at once.
-            </p>
-            <BulkBar
-              total={prepared.pages.length}
-              selected={selectedRows.length}
-              onSelectAll={() => setAllSelected(true)}
-              onSelectNone={() => setAllSelected(false)}
-              onApply={applyToSelected}
-              maxQuestions={config.max_total_questions}
-            />
-            <div className="space-y-4 mt-4">
-              {prepared.pages.map((page) => (
-                <PageCard
-                  key={page.page_number}
-                  page={page}
-                  setting={settings[page.page_number]}
-                  maxQuestions={config.max_total_questions}
-                  skipPreviews={skipPreviews}
-                  onChange={(patch) => updatePage(page.page_number, patch)}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-
-        <PageLogs logs={logs} />
-        {runError && <Notice kind="error">{runError}</Notice>}
-
-        {/* Always in view at the bottom: what's selected, what's missing, and the Generate button.
-            Space is kept on the right (below on phones) for the floating Task button. */}
-        <div className="sticky bottom-0 z-10 -mx-2 rounded-2xl border border-gray-700/80 bg-gray-900/95 px-3 pt-3 pb-20 shadow-[0_-12px_30px_-12px_rgba(0,0,0,0.6)] backdrop-blur sm:pb-3 sm:pr-48">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-            <div className="min-w-0 flex-1">
-              {prepared ? (
-                <p className="text-sm text-gray-300">
-                  <b className="text-white">{selectedRows.length}</b> of {prepared.page_count} pages ·{' '}
-                  <b className={requestedTotal > config.max_total_questions ? 'text-rose-300' : 'text-green-400'}>{requestedTotal}</b> /{' '}
-                  {config.max_total_questions} questions
-                </p>
-              ) : null}
-              <p className={`text-xs ${blocker ? 'text-amber-300' : 'text-green-400'}`}>{blocker || 'Ready — everything is set.'}</p>
-            </div>
-            <PrimaryButton className="lg:w-80" disabled={!canStart} onClick={start}>
-              🚀 Generate question bank
+          </details>
+          {/* Once the pages are listed below, this button moves to the bar that stays in view. */}
+          {!prepared && (
+            <PrimaryButton className="!h-12 w-full sm:ml-auto sm:w-72" disabled={!canStart} onClick={start}>
+              <Svg d={ICONS.rocket} className="h-5 w-5" /> Generate question bank
             </PrimaryButton>
+          )}
+        </div>
+      </Panel>
+
+      {prepared && (
+        <div>
+          <h3 className="text-lg font-bold text-white mb-1">Choose pages</h3>
+          <p className="text-sm text-gray-400 mb-3">
+            Tick the pages to use, then set how many questions and a sub-topic for each — or set them for all selected pages at once.
+          </p>
+          <BulkBar
+            total={prepared.pages.length}
+            selected={selectedRows.length}
+            onSelectAll={() => setAllSelected(true)}
+            onSelectNone={() => setAllSelected(false)}
+            onApply={applyToSelected}
+            maxQuestions={config.max_total_questions}
+          />
+          <div className="space-y-4 mt-4">
+            {prepared.pages.map((page) => (
+              <PageCard
+                key={page.page_number}
+                page={page}
+                setting={settings[page.page_number]}
+                maxQuestions={config.max_total_questions}
+                skipPreviews={skipPreviews}
+                onChange={(patch) => updatePage(page.page_number, patch)}
+              />
+            ))}
           </div>
         </div>
-      </div>
+      )}
+
+      <PageLogs logs={logs} />
+      {runError && <Notice kind="error">{runError}</Notice>}
+
+      {/* Always in view at the bottom: what's selected, what's missing, and the Generate button. */}
+      {prepared && (
+        <div className="form-action-bar sticky bottom-4 z-20 flex flex-col gap-3 rounded-2xl p-3 pl-5 backdrop-blur-xl sm:-mx-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm text-gray-300">
+              <b className="text-white">{selectedRows.length}</b> of {prepared.page_count} pages ·{' '}
+              <b className={requestedTotal > config.max_total_questions ? 'text-rose-300' : 'text-green-400'}>{requestedTotal}</b> /{' '}
+              {config.max_total_questions} questions
+            </p>
+            <p className={`text-xs ${blocker ? 'text-amber-300' : 'text-green-400'}`}>{blocker || 'Ready — everything is set.'}</p>
+          </div>
+          <PrimaryButton className="!h-12 sm:w-72" disabled={!canStart} onClick={start}>
+              <Svg d={ICONS.rocket} className="h-5 w-5" /> Generate question bank
+            </PrimaryButton>
+        </div>
+      )}
     </div>
   );
 };
@@ -606,7 +615,7 @@ const BulkBar: React.FC<{
   const small = 'h-9 rounded-lg border border-gray-700 bg-gray-800 px-3 text-xs font-bold text-gray-200 hover:border-gray-500 disabled:opacity-40';
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-gray-700/80 bg-gray-800/40 p-3 xl:flex-row xl:flex-wrap xl:items-center">
+    <div className="flex flex-col gap-3 rounded-2xl border border-gray-700/80 bg-gray-800/40 light:bg-paper p-3 xl:flex-row xl:flex-wrap xl:items-center">
       <div className="flex items-center gap-2">
         <span className="text-xs text-gray-400">
           <b className="text-white">{selected}</b>/{total} selected
@@ -663,7 +672,7 @@ const PageLogs: React.FC<{ logs: PageLog[] }> = ({ logs }) => (
           </Notice>
         ))}
         {log.rejected.length > 0 && (
-          <details className="bg-gray-800/40 border border-gray-700 rounded-xl px-4 py-2 text-sm text-gray-300">
+          <details className="bg-gray-800/40 light:bg-paper border border-gray-700 rounded-xl px-4 py-2 text-sm text-gray-300">
             <summary className="cursor-pointer">Skipped items — page {log.page_number}</summary>
             <p className="text-xs text-gray-500 mt-2">
               These items had nothing usable to include (empty or unparseable) — everything else the model produced is in the
@@ -694,9 +703,9 @@ const PageCard: React.FC<{
     onChange({ figures: checked ? [...setting.figures, index].sort((a, b) => a - b) : setting.figures.filter((i) => i !== index) });
 
   return (
-    <div className="bg-gray-800/40 border border-gray-700/80 rounded-2xl p-5 grid grid-cols-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1.85fr)] gap-6">
+    <div className="bg-gray-800/40 light:bg-paper border border-gray-700/80 rounded-2xl p-5 grid grid-cols-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1.85fr)] gap-6">
       <div>
-        <h4 className="font-bold text-white mb-2">📄 Page {page.page_number} preview</h4>
+        <h4 className="font-bold text-white mb-2">Page {page.page_number} preview</h4>
         {page.preview ? (
           <img src={page.preview} alt={`Page ${page.page_number}`} className="w-full rounded-lg border border-gray-700 bg-[#ffffff]" />
         ) : (
@@ -727,7 +736,7 @@ const PageCard: React.FC<{
           <div className="border border-gray-700 rounded-xl p-4 bg-gray-900/40">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <span className="text-sm font-bold text-gray-200">
-                🖼️ {page.figures.length} figure(s) found on page {page.page_number} — tick the ones to use
+                {page.figures.length} figure(s) found on page {page.page_number} — tick the ones to use
               </span>
               <div className="flex gap-2">
                 <SecondaryButton className="!py-1.5 text-xs" onClick={() => onChange({ figures: page.figures.map((f) => f.index) })}>
@@ -769,8 +778,8 @@ const PageCard: React.FC<{
         ) : (
           <p className="text-xs text-gray-500">
             {page.figures_skipped
-              ? "🖼️ This page's figures were too large for the server to process, so they were skipped — the page's text can still be used."
-              : '🖼️ No figures found on this page.'}
+              ? "This page's figures were too large for the server to process, so they were skipped — the page's text can still be used."
+              : 'No figures found on this page.'}
           </p>
         )}
 

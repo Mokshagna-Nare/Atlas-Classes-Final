@@ -21,7 +21,7 @@ import MathEditor from "../../../../../components/math/MathEditor";
 import SourcePicker from "../../../../../components/ui/SourcePicker";
 import { cleanSource, refreshQuestionSources } from "../../../../../hooks/useQuestionSources";
 import {
-  Svg, ICONS, Card, Field, inputCls, primaryBtn, secondaryBtn, dangerBtn, IconButton, Chip, AdminModal,
+  Svg, ICONS, Card, Field, inputCls, primaryBtn, secondaryBtn, dangerBtn, Chip, AdminModal,
   SUBJECT_TONE, DIFFICULTY_TONE,
 } from "../../../../../components/ui/admin";
 
@@ -250,6 +250,8 @@ const BulkUploadDocx: React.FC<Props> = ({ onDone }) => {
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [bulkSource, setBulkSource] = useState("");
   const [onlyIssues, setOnlyIssues] = useState(false);
+  // Deleted questions, newest last, so each delete can be undone until the upload.
+  const [removed, setRemoved] = useState<{ q: MCQInsert; index: number }[]>([]);
 
   // Background-task status: a parsed document under review (or being parsed / uploaded).
   useOngoingTask('bulk', (questions.length > 0 && !uploadSuccess) || loading
@@ -276,6 +278,7 @@ const BulkUploadDocx: React.FC<Props> = ({ onDone }) => {
     setUploadSuccess(false);
     setUploadedIds([]);
     setQuestions([]);
+    setRemoved([]);
     setFileName(f.name);
     setStatusMessage("Reading your document…");
 
@@ -444,6 +447,7 @@ const BulkUploadDocx: React.FC<Props> = ({ onDone }) => {
       setUploadedIds(insertedIds);
       setUploadSuccess(true);
       setQuestions([]);
+      setRemoved([]);
       refreshQuestionSources();
     } catch (e: any) {
       console.error(e);
@@ -464,6 +468,7 @@ const BulkUploadDocx: React.FC<Props> = ({ onDone }) => {
       setUploadSuccess(false);
       setErrors([]);
       setQuestions([]);
+      setRemoved([]);
       refreshQuestionSources();
     } catch (e: any) {
       setErrors([e?.message ?? "Undo failed."]);
@@ -474,6 +479,7 @@ const BulkUploadDocx: React.FC<Props> = ({ onDone }) => {
 
   const handleReset = () => {
     setQuestions([]);
+    setRemoved([]);
     setErrors([]);
     setUploadSuccess(false);
     setUploadedIds([]);
@@ -482,7 +488,15 @@ const BulkUploadDocx: React.FC<Props> = ({ onDone }) => {
   };
 
   const removeQuestion = (indexToRemove: number) => {
+    setRemoved((prev) => [...prev, { q: questions[indexToRemove], index: indexToRemove }]);
     setQuestions((prev) => prev.filter((_, idx) => idx !== indexToRemove));
+  };
+
+  const undoRemove = () => {
+    const last = removed[removed.length - 1];
+    if (!last) return;
+    setRemoved((prev) => prev.slice(0, -1));
+    setQuestions((prev) => [...prev.slice(0, last.index), last.q, ...prev.slice(last.index)]);
   };
 
   const updateQuestion = (idx: number, updated: MCQInsert) => {
@@ -579,6 +593,13 @@ const BulkUploadDocx: React.FC<Props> = ({ onDone }) => {
         </div>
       )}
 
+      {questions.length === 0 && removed.length > 0 && !loading && (
+        <div role="status" className="flex items-center justify-between gap-3 rounded-2xl bg-white/[0.04] px-5 py-3 text-sm text-gray-300 ring-1 ring-inset ring-white/10 animate-fade-in light:bg-paper light:ring-gray-700">
+          <span>You deleted every question from this document.</span>
+          <button type="button" onClick={undoRemove} className={`${secondaryBtn} h-9 px-3.5 text-xs`}><Svg d={ICONS.undo} className="h-3.5 w-3.5" /> Undo</button>
+        </div>
+      )}
+
       {questions.length === 0 ? (
         /* ── Drop zone ─────────────────────────────────────────────────── */
         <Card banded step={1} title="Choose a document" subtitle="One table per question: grade, subject, topic, question, options, answer, source…">
@@ -659,15 +680,26 @@ const BulkUploadDocx: React.FC<Props> = ({ onDone }) => {
                   <div className="flex items-start gap-4">
                     <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.04] text-xs font-black text-gray-400 ring-1 ring-inset ring-white/10">{idx + 1}</span>
                     <div className="min-w-0 flex-1">
-                      <div className="mb-3 flex flex-wrap gap-1.5">
-                        {q.grade && <Chip>Grade {q.grade}</Chip>}
-                        {q.subject && <Chip tone={SUBJECT_TONE[subjectKey] ?? "gray"}>{q.subject}</Chip>}
-                        {q.topic && <Chip tone="cyan" title={q.topic}>{q.topic}</Chip>}
-                        {q.sub_topic && <Chip tone="teal" title={q.sub_topic}>{q.sub_topic}</Chip>}
-                        {q.difficulty && <Chip tone={DIFFICULTY_TONE[difficultyKey] ?? "gray"}>{q.difficulty}</Chip>}
-                        {q.skill_type && <Chip tone="violet">{q.skill_type}</Chip>}
-                        {hasText(q.source) && <Chip tone="emerald"><Svg d={ICONS.book} className="h-3 w-3" /> {q.source}</Chip>}
-                        {issues.map(issue => <Chip key={issue} tone="amber"><Svg d={ICONS.warning} className="h-3 w-3" /> {issue}</Chip>)}
+                      <div className="mb-3 flex flex-col-reverse gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                        <div className="flex min-w-0 flex-wrap gap-1.5 sm:pt-1.5">
+                          {q.grade && <Chip>Grade {q.grade}</Chip>}
+                          {q.subject && <Chip tone={SUBJECT_TONE[subjectKey] ?? "gray"}>{q.subject}</Chip>}
+                          {q.topic && <Chip tone="cyan" title={q.topic}>{q.topic}</Chip>}
+                          {q.sub_topic && <Chip tone="teal" title={q.sub_topic}>{q.sub_topic}</Chip>}
+                          {q.difficulty && <Chip tone={DIFFICULTY_TONE[difficultyKey] ?? "gray"}>{q.difficulty}</Chip>}
+                          {q.skill_type && <Chip tone="violet">{q.skill_type}</Chip>}
+                          {hasText(q.source) && <Chip tone="emerald"><Svg d={ICONS.book} className="h-3 w-3" /> {q.source}</Chip>}
+                          {issues.map(issue => <Chip key={issue} tone="amber"><Svg d={ICONS.warning} className="h-3 w-3" /> {issue}</Chip>)}
+                        </div>
+                        <div className="flex shrink-0 self-end overflow-hidden rounded-xl bg-white/[0.04] ring-1 ring-inset ring-white/10 sm:self-auto light:bg-paper light:ring-gray-700">
+                          <button type="button" onClick={() => setEditingIndex(idx)} aria-label={`Edit question ${idx + 1}`} className="inline-flex h-9 items-center gap-2 px-3.5 text-xs font-semibold text-gray-200 outline-none transition hover:bg-emerald-400/15 hover:text-emerald-200 focus-visible:bg-emerald-400/15 light:hover:bg-brand-pale light:hover:text-brand-deep">
+                            <Svg d={ICONS.edit} className="h-3.5 w-3.5" /> Edit
+                          </button>
+                          <span aria-hidden="true" className="my-2 w-px bg-white/10 light:bg-gray-700" />
+                          <button type="button" onClick={() => removeQuestion(idx)} aria-label={`Delete question ${idx + 1}`} title="Leave this question out of the upload" className="inline-flex h-9 items-center gap-2 px-3.5 text-xs font-semibold text-gray-400 outline-none transition hover:bg-rose-500/15 hover:text-rose-300 focus-visible:bg-rose-500/15 focus-visible:text-rose-300">
+                            <Svg d={ICONS.trash} className="h-3.5 w-3.5" /> Delete
+                          </button>
+                        </div>
                       </div>
 
                       <div className="mb-4 rounded-r-xl border-l-[3px] border-emerald-400/60 bg-white/[0.03] py-3 pl-4 pr-3 light:border-atlas-primary light:bg-gray-950">
@@ -704,13 +736,6 @@ const BulkUploadDocx: React.FC<Props> = ({ onDone }) => {
                         })}
                       </div>
                     </div>
-
-                    <div className="flex shrink-0 flex-col gap-2">
-                      <button type="button" onClick={() => setEditingIndex(idx)} className={`${secondaryBtn} h-9 px-3.5 text-xs`}>
-                        <Svg d={ICONS.edit} className="h-3.5 w-3.5" /> Edit
-                      </button>
-                      <IconButton icon={ICONS.trash} label={`Remove question ${idx + 1}`} tone="danger" onClick={() => removeQuestion(idx)} />
-                    </div>
                   </div>
                 </article>
               );
@@ -725,6 +750,14 @@ const BulkUploadDocx: React.FC<Props> = ({ onDone }) => {
             <p className="text-sm text-gray-400">
               <span className="font-semibold text-white">{questions.length}</span> question{questions.length === 1 ? "" : "s"} ready
               {issueCount > 0 && <span className="text-amber-300"> · {issueCount} still need attention</span>}
+              {removed.length > 0 && (
+                <span role="status" className="ml-1 inline-flex items-center gap-2 animate-fade-in">
+                  · Question {removed[removed.length - 1].index + 1} deleted
+                  <button type="button" onClick={undoRemove} disabled={loading} className="inline-flex items-center gap-1 rounded-lg bg-emerald-400/10 px-2 py-1 text-xs font-bold text-emerald-300 ring-1 ring-inset ring-emerald-400/30 transition hover:bg-emerald-400/20 light:bg-brand-pale light:text-brand-deep light:ring-brand-line">
+                    <Svg d={ICONS.undo} className="h-3 w-3" /> Undo
+                  </button>
+                </span>
+              )}
             </p>
             <div className="flex gap-3">
               <button onClick={handleReset} disabled={loading} className={`${secondaryBtn} px-5 py-3 text-sm`}>Cancel</button>

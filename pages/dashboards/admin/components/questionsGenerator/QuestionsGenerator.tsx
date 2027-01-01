@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { PageHeader } from '../../../../../components/ui/admin';
+import { ICONS, PageHeader, Segmented, Svg } from '../../../../../components/ui/admin';
 import { SparklesTile } from '../../../../../components/appIcons';
 import AddToBankModal from './AddToBankModal';
 import { QGError, QG_API_URL, loadQGConfig } from './api';
@@ -98,7 +98,7 @@ const QuestionsGenerator: React.FC = () => {
       )}
 
       {config && result && (
-        <div className="bg-gray-800/40 border border-gray-700/80 rounded-2xl p-6 space-y-4">
+        <div className="bg-gray-800/40 light:bg-paper border border-gray-700/80 rounded-2xl p-6 space-y-4">
           <Notice kind="success">
             Done — {countQuestions(result.pages)} question(s) {result.mode === 'generate' ? 'generated' : 'extracted'} from{' '}
             {result.pages.length} {result.mode === 'generate' ? 'selected page(s)' : 'page(s)'}.
@@ -110,43 +110,33 @@ const QuestionsGenerator: React.FC = () => {
           ))}
           {addedCount > 0 && <Notice kind="info">✅ {addedCount} question(s) from this result were added to the question bank.</Notice>}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <PrimaryButton onClick={() => setViewing(true)}>📄 View question paper</PrimaryButton>
+            <PrimaryButton onClick={() => setViewing(true)}><Svg d={ICONS.doc} className="h-5 w-5" /> View question paper</PrimaryButton>
             <PrimaryButton onClick={() => setAdding(true)} disabled={addedCount > 0}>
-              {addedCount > 0 ? '✅ Added to question bank' : '➕ Add to question bank'}
+              {addedCount > 0 ? 'Added to question bank' : 'Add to question bank'}
             </PrimaryButton>
           </div>
           <p className="text-xs text-gray-500">
             This result stays here until you start a new one. The Word file can be downloaded from "View question paper".
           </p>
           <SecondaryButton className="w-full" onClick={startNew}>
-            🔄 Start new
+            Start new
           </SecondaryButton>
         </div>
       )}
 
       {config && !result && (
         <>
-          <div className="inline-flex bg-gray-900 border border-gray-700 rounded-xl p-1">
-            {(
-              [
-                ['generate', 'Generate new questions'],
-                ['extract', 'Extract existing questions'],
-              ] as [Mode, string][]
-            ).map(([value, label]) => (
-              <button
-                key={value}
-                onClick={() => {
-                  savedMode = value;
-                  setMode(value);
-                }}
-                className={`px-4 py-2 rounded-lg text-sm font-bold transition-colors ${
-                  mode === value ? 'bg-green-600 text-on-accent' : 'text-gray-400 hover:text-white'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <Segmented<Mode>
+            value={mode}
+            onChange={(value) => {
+              savedMode = value;
+              setMode(value);
+            }}
+            options={[
+              { value: 'generate', label: 'Generate new questions' },
+              { value: 'extract', label: 'Extract existing questions' },
+            ]}
+          />
           <div key={runKey}>
             <div className={mode === 'generate' ? '' : 'hidden'}>
               <GenerateFlow config={config} onDone={finish} />

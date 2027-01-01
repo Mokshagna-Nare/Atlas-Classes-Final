@@ -64,6 +64,7 @@ export const ICONS = {
   beaker: 'symbol:beaker',
   heart: 'symbol:heart',
   maths: 'symbol:maths',
+  rocket: 'symbol:rocket',
 } as const;
 
 const SYMBOLS: Record<string, G.IconComponent> = {
@@ -122,6 +123,7 @@ const SYMBOLS: Record<string, G.IconComponent> = {
   [ICONS.beaker]: G.BeakerIcon,
   [ICONS.heart]: G.HeartIcon,
   [ICONS.maths]: G.VariableIcon,
+  [ICONS.rocket]: G.RocketLaunchIcon,
 };
 
 /** A named symbol on a small gradient tile, the same look as the sidebar. */
@@ -170,9 +172,11 @@ export const Card: React.FC<{
   raised?: boolean;
   /** Form sections: a tinted title strip with the hint on its right. */
   banded?: boolean;
+  /** With `banded`: the hint goes under the title instead. */
+  hintBelow?: boolean;
   className?: string;
   bodyClassName?: string;
-}> = ({ step, icon, title, subtitle, aside, children, raised, banded, className = '', bodyClassName = 'p-5 sm:p-6' }) => (
+}> = ({ step, icon, title, subtitle, aside, children, raised, banded, hintBelow, className = '', bodyClassName = 'p-5 sm:p-6' }) => (
   <section
     className={`relative rounded-2xl bg-gradient-to-b from-gray-900/80 to-gray-900/50 ring-1 ring-inset ring-white/[0.07] shadow-[0_20px_50px_-24px_rgb(var(--shadow-rgb)/calc(0.9*var(--shadow-k))),inset_0_1px_0_rgba(255,255,255,0.04)] light:rounded-[1.25rem] light:from-paper light:to-paper light:ring-gray-700 light:shadow-[0_1px_2px_rgba(16,24,40,0.04),0_12px_32px_-12px_rgba(16,24,40,0.10)] ${raised ? 'z-10' : ''} ${className}`}
   >
@@ -187,10 +191,10 @@ export const Card: React.FC<{
         ) : null}
         <div>
           <h3 className="text-lg font-bold tracking-tight">{title}</h3>
-          {subtitle && !banded && <p className="text-xs text-gray-500">{subtitle}</p>}
+          {subtitle && (!banded || hintBelow) && <p className={`text-xs ${banded ? 'mt-0.5 text-gray-400' : 'text-gray-500'}`}>{subtitle}</p>}
         </div>
       </div>
-      {banded && subtitle ? (
+      {banded && subtitle && !hintBelow ? (
         <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
           <p className="min-w-0 break-words text-xs text-gray-400">{subtitle}</p>
           {aside}

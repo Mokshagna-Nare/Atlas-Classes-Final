@@ -28,9 +28,10 @@ interface SelectMenuProps {
   compact?: boolean;
   /** Accessible name when no visible label sits beside it. */
   ariaLabel?: string;
+  disabled?: boolean;
 }
 
-const SelectMenu: React.FC<SelectMenuProps> = ({ value, onChange, options, placeholder, title, icon, emptyOption, compact, ariaLabel }) => {
+const SelectMenu: React.FC<SelectMenuProps> = ({ value, onChange, options, placeholder, title, icon, emptyOption, compact, ariaLabel, disabled }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -116,6 +117,7 @@ const SelectMenu: React.FC<SelectMenuProps> = ({ value, onChange, options, place
       <button
         ref={triggerRef}
         type="button"
+        disabled={disabled}
         onClick={() => setIsOpen(o => !o)}
         onKeyDown={e => {
           if (e.key === 'ArrowDown' && !isOpen) {
@@ -126,7 +128,7 @@ const SelectMenu: React.FC<SelectMenuProps> = ({ value, onChange, options, place
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         aria-label={ariaLabel ? `${ariaLabel}: ${selected?.label ?? placeholder}` : undefined}
-        className={`group items-center rounded-xl text-left transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 ${compact ? 'inline-flex h-10 max-w-[15rem] gap-2 pl-2.5 pr-3 text-[13px] font-semibold' : 'flex h-11 w-full gap-3 px-4 text-sm'} ${
+        className={`group items-center rounded-xl text-left transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 disabled:cursor-not-allowed disabled:opacity-40 ${compact ? 'inline-flex h-10 max-w-[15rem] gap-2 pl-2.5 pr-3 text-[13px] font-semibold' : 'flex h-11 w-full gap-3 px-4 text-sm'} ${
           isOpen ? 'bg-black/35 ring-1 ring-emerald-400/60 shadow-[0_0_0_4px_rgba(16,185,129,0.1)]' : 'bg-black/25 ring-1 ring-inset ring-white/10 light:bg-paper light:ring-field-line/40 light:shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:ring-white/20'
         }`}
       >

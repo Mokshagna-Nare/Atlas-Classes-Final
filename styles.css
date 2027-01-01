@@ -527,9 +527,9 @@ button:focus-visible > span > .nav-tile { filter: none; }
    so it never covers the form's main button. */
 .quick-add-button, .quick-add-panel { transition: bottom 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
 @media (max-width: 1699px) {
-  body:has(main .animate-view-in:not([hidden]) .form-action-bar) .quick-add-button { bottom: 7.25rem; }
-  body:has(main .animate-view-in:not([hidden]) .form-action-bar) .quick-add-panel { bottom: 11.5rem; max-height: calc(100% - 12.5rem); }
+  body:has(main .animate-view-in:not([hidden]) .form-action-bar:not(.hidden *)) .quick-add-button { bottom: 7.25rem; }
+  body:has(main .animate-view-in:not([hidden]) .form-action-bar:not(.hidden *)) .quick-add-panel { bottom: 11.5rem; max-height: calc(100% - 12.5rem); }
 }
 @media (max-width: 639px) {
-  body:has(main .animate-view-in:not([hidden]) .form-action-bar) .quick-add-button { bottom: 9rem; }
+  body:has(main .animate-view-in:not([hidden]) .form-action-bar:not(.hidden *)) .quick-add-button { bottom: 9rem; }
 }
