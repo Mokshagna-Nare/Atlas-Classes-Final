@@ -5,7 +5,7 @@ import ThemeToggle from '../../../components/ui/ThemeToggle';
 import { Link } from 'react-router-dom';
 import { NAV_LINKS } from '../../../constants';
 import { MenuIcon, XIcon, ChevronDownIcon, ChevronUpIcon } from '../../../components/icons';
-import { focusRing } from '../ui';
+import { buttonPrimary, focusRing } from '../ui';
 
 interface NavbarProps {
     activeSection: string;
@@ -246,7 +246,7 @@ const Navbar: React.FC<NavbarProps> = ({ activeSection, scrollToSection }) => {
         <header
             className={`fixed inset-x-0 top-0 z-50 transition-[padding,background-color,box-shadow] duration-500 ease-premium ${
                 isOpen
-                    ? 'bg-atlas-dark/95 shadow-[inset_0_-1px_0_rgb(var(--c-white)/0.05)] backdrop-blur-xl'
+                    ? 'bg-atlas-dark shadow-[inset_0_-1px_0_rgb(var(--c-white)/0.05)] backdrop-blur-xl'
                     : compact
                         // Phones: a slim blurred bar. Desktop: the header goes transparent and the bar floats as a capsule.
                         ? 'bg-atlas-dark/80 shadow-[inset_0_-1px_0_rgb(var(--c-white)/0.06),0_10px_30px_-12px_rgb(var(--shadow-rgb)/calc(0.6*var(--shadow-k)))] backdrop-blur-xl lg:bg-transparent lg:pt-3 lg:shadow-none lg:backdrop-blur-none light:max-lg:bg-paper/90'
@@ -255,7 +255,7 @@ const Navbar: React.FC<NavbarProps> = ({ activeSection, scrollToSection }) => {
         >
             {/* Three columns on desktop keep the section pill exactly centred whatever the side widths */}
             <div
-                // Compact capsule: fully round. Sign Up sits 11px from the top, bottom and right edges,
+                // Compact capsule: fully round. Book a Demo sits 11px from the top, bottom and right edges,
                 // so its curve runs concentric with the capsule's, matching the round pills inside it.
                 className={`container relative mx-auto flex items-center justify-between transition-[max-width,padding,background-color,box-shadow,border-radius] duration-500 ease-premium lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-6 ${
                     compact
@@ -284,15 +284,8 @@ const Navbar: React.FC<NavbarProps> = ({ activeSection, scrollToSection }) => {
                     >
                        <Link to="/login/student" role="menuitem" className="block w-full text-left px-5 py-3 text-xs text-gray-300 hover:bg-atlas-primary/10 hover:text-atlas-primary focus-visible:bg-atlas-primary/10 focus-visible:text-atlas-primary focus-visible:outline-none transition-colors border-l-2 border-transparent hover:border-atlas-primary focus-visible:border-atlas-primary">Student Login</Link>
                        <Link to="/login/institute" role="menuitem" className="block w-full text-left px-5 py-3 text-xs text-gray-300 hover:bg-atlas-primary/10 hover:text-atlas-primary focus-visible:bg-atlas-primary/10 focus-visible:text-atlas-primary focus-visible:outline-none transition-colors border-l-2 border-transparent hover:border-atlas-primary focus-visible:border-atlas-primary">Institute Login</Link>
-                       <Link to="/login/admin" role="menuitem" className="block w-full text-left px-5 py-3 text-xs text-gray-300 hover:bg-atlas-primary/10 hover:text-atlas-primary focus-visible:bg-atlas-primary/10 focus-visible:text-atlas-primary focus-visible:outline-none transition-colors border-l-2 border-transparent hover:border-atlas-primary focus-visible:border-atlas-primary">Admin Login</Link>
                     </Dropdown>
-                    <Dropdown
-                        buttonText="Sign Up"
-                        buttonClassName="text-xs xl:text-sm font-bold bg-gradient-to-b from-emerald-400 to-emerald-500 text-gray-950 px-6 py-3 rounded-full shadow-glow hover:shadow-glow-lg hover:brightness-110 border border-emerald-300/40 hover:-translate-y-0.5 active:scale-[0.98] whitespace-nowrap"
-                    >
-                       <Link to="/signup/student" role="menuitem" className="block w-full text-left px-5 py-3 text-xs text-gray-300 hover:bg-atlas-primary/10 hover:text-atlas-primary focus-visible:bg-atlas-primary/10 focus-visible:text-atlas-primary focus-visible:outline-none transition-colors border-l-2 border-transparent hover:border-atlas-primary focus-visible:border-atlas-primary">Student Signup</Link>
-                       <Link to="/signup/institute" role="menuitem" className="block w-full text-left px-5 py-3 text-xs text-gray-300 hover:bg-atlas-primary/10 hover:text-atlas-primary focus-visible:bg-atlas-primary/10 focus-visible:text-atlas-primary focus-visible:outline-none transition-colors border-l-2 border-transparent hover:border-atlas-primary focus-visible:border-atlas-primary">Institute Signup</Link>
-                    </Dropdown>
+                    <button type="button" onClick={() => handleNavClick('contact')} className={`${buttonPrimary} whitespace-nowrap px-6 py-3 text-xs xl:text-sm`}>Book a Demo</button>
                 </div>
                 
                 {/* Mobile/Tablet Nav Toggle */}
@@ -315,7 +308,7 @@ const Navbar: React.FC<NavbarProps> = ({ activeSection, scrollToSection }) => {
             {/* Positioned absolute top-full to push content or overlay correctly without calculating heights manually */}
             <div
                 id="mobile-menu"
-                className={`lg:hidden absolute top-full left-0 right-0 bg-atlas-dark/95 backdrop-blur-xl border-t border-white/10 shadow-2xl overflow-y-auto transition-all duration-500 ease-in-out origin-top ${
+                className={`lg:hidden absolute top-full left-0 right-0 bg-atlas-dark border-t border-white/10 shadow-2xl overflow-y-auto transition-all duration-500 ease-in-out origin-top ${
                     isOpen ? 'max-h-screen opacity-100 visible' : 'max-h-0 opacity-0 invisible'
                 }`}
             >
@@ -340,28 +333,17 @@ const Navbar: React.FC<NavbarProps> = ({ activeSection, scrollToSection }) => {
                     })}
 
                     <div className="pt-6 mt-6 border-t border-white/10">
-                         <p className="text-xs font-bold text-gray-500 uppercase tracking-widest px-2 mb-4">Account Access</p>
+                         <p className="text-xs font-bold text-gray-500 uppercase tracking-widest px-2 mb-4">Your account</p>
                          
                          {/* Mobile Auth Accordions */}
                          <MobileAccordion title="Login">
                             <Link to="/login/student" onClick={() => setIsOpen(false)} className={`block min-h-[44px] py-3 px-4 rounded-lg text-gray-400 hover:text-atlas-primary hover:bg-white/5 text-sm ${focusRing}`}>Student Login</Link>
                             <Link to="/login/institute" onClick={() => setIsOpen(false)} className={`block min-h-[44px] py-3 px-4 rounded-lg text-gray-400 hover:text-atlas-primary hover:bg-white/5 text-sm ${focusRing}`}>Institute Login</Link>
-                            <Link to="/login/admin" onClick={() => setIsOpen(false)} className={`block min-h-[44px] py-3 px-4 rounded-lg text-gray-400 hover:text-atlas-primary hover:bg-white/5 text-sm ${focusRing}`}>Admin Login</Link>
                          </MobileAccordion>
 
-                         <MobileAccordion title="Sign Up">
-                            <Link to="/signup/student" onClick={() => setIsOpen(false)} className={`block min-h-[44px] py-3 px-4 rounded-lg text-gray-400 hover:text-atlas-primary hover:bg-white/5 text-sm ${focusRing}`}>Student Signup</Link>
-                            <Link to="/signup/institute" onClick={() => setIsOpen(false)} className={`block min-h-[44px] py-3 px-4 rounded-lg text-gray-400 hover:text-atlas-primary hover:bg-white/5 text-sm ${focusRing}`}>Institute Signup</Link>
-                         </MobileAccordion>
 
                          <div className="mt-6 px-2">
-                            <Link 
-                                to="/signup/student" 
-                                onClick={() => setIsOpen(false)} 
-                                className={`block w-full text-center py-3.5 bg-gradient-to-b from-emerald-400 to-emerald-500 text-gray-950 rounded-xl font-bold shadow-glow hover:brightness-110 transition-all active:scale-[0.98] ${focusRing}`}
-                            >
-                                Get Started
-                            </Link>
+                            <button type="button" onClick={() => handleNavClick('contact')} className={`${buttonPrimary} w-full !rounded-xl py-3.5 text-base`}>Book a Demo</button>
                          </div>
                     </div>
                 </nav>

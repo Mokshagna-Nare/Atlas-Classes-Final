@@ -5,30 +5,32 @@ import { Course, FacultyMember, Testimonial, Student, Test, TestResult, Payment,
 export const SHOW_TEAM_SECTION = false;
 
 export const NAV_LINKS = [
-  { name: 'Home', href: 'home' },
-  { name: 'Courses', href: 'courses' },
-  { name: 'Benefits', href: 'benefits' },
-  { name: 'Mission', href: 'mission' },
+  { name: 'How It Works', href: 'how' },
+  { name: 'For Institutes', href: 'institutes' },
+  { name: 'For Students', href: 'students' },
+  { name: 'Programmes', href: 'programmes' },
   { name: 'Team', href: 'faculty' },
-  { name: 'Careers', href: 'careers' },
-  { name: 'Contact', href: 'contact' },
+  { name: 'FAQ', href: 'faq' },
 ].filter(link => SHOW_TEAM_SECTION || link.href !== 'faculty');
 
 export const COURSES_DATA: Course[] = [
   {
     id: 1,
-    title: 'COMPASS – Foundation for IIT-JEE',
-    description: 'Focused conceptual foundation for Grades 6–10 aspiring for IIT-JEE, building strong analytical and problem-solving skills from an early age.',
+    title: 'JEE Foundation',
+    code: 'COMPASS',
+    description: 'For Grades 6–10 students aiming for IIT-JEE. Builds clear concepts and problem-solving habits in Physics, Chemistry and Mathematics from an early age.',
   },
   {
     id: 2,
-    title: 'AXIS – Foundation for NEET',
-    description: 'Specialized medical foundation for Grades 6–10 aligned with NEET preparation, emphasizing biology, chemistry, and physics.',
+    title: 'NEET Foundation',
+    code: 'AXIS',
+    description: 'For Grades 6–10 students aiming for medicine. A NEET-aligned foundation in Biology, Chemistry and Physics.',
   },
   {
     id: 3,
-    title: 'NEXUS – Comprehensive Foundation',
-    description: 'An integrated program covering both IIT-JEE and NEET base subjects, offering a holistic approach for students exploring both streams.',
+    title: 'Complete Foundation',
+    code: 'NEXUS',
+    description: 'For Grades 6–10 students who haven’t chosen a stream yet. Covers the base subjects of both IIT-JEE and NEET.',
   },
 ];
 

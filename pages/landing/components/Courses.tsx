@@ -7,16 +7,13 @@ import { Reveal, SectionHeading, SECTION_SPACING } from '../motion';
 import { buttonSecondary, cardHover, lightCardWash } from '../ui';
 
 const courseIcons: { [key: string]: React.FC<{ className?: string }> } = {
-    'COMPASS – Foundation for IIT-JEE': CompassIllustration,
-    'AXIS – Foundation for NEET': AxisIllustration,
-    'NEXUS – Comprehensive Foundation': NexusIllustration,
+    COMPASS: CompassIllustration,
+    AXIS: AxisIllustration,
+    NEXUS: NexusIllustration,
 };
 
-/** "COMPASS – Foundation for IIT-JEE" → "COMPASS" */
-const programName = (title: string) => title.split('–')[0].trim();
-
 const CourseCard: React.FC<{ course: Course; onEnquire: (title: string) => void }> = ({ course, onEnquire }) => {
-    const Icon = courseIcons[course.title];
+    const Icon = courseIcons[course.code ?? ''];
     return (
     <article className={`group/card ${cardHover} ${lightCardWash} h-full p-8 sm:p-10 flex flex-col items-center text-center overflow-hidden`}>
         <div className="pointer-events-none absolute -top-24 left-1/2 h-48 w-48 -translate-x-1/2 rounded-full bg-atlas-primary/10 blur-3xl transition-all duration-700 ease-premium group-hover/card:bg-atlas-primary/20 group-hover/card:scale-125 light:inset-x-0 light:top-0 light:left-0 light:bg-transparent light:group-hover/card:bg-transparent light:h-52 light:w-auto light:translate-x-0 light:rounded-none light:blur-0 light:bg-[linear-gradient(180deg,rgba(232,247,240,1),rgba(232,247,240,0))] light:group-hover/card:scale-100 light:group-hover/card:bg-[linear-gradient(180deg,rgba(214,242,229,1),rgba(214,242,229,0))] light:hidden" aria-hidden="true" />
@@ -26,13 +23,14 @@ const CourseCard: React.FC<{ course: Course; onEnquire: (title: string) => void 
             </span>
         </div>
         <h3 className={`relative text-xl sm:text-2xl font-bold text-white mb-4 transition-colors duration-500 group-hover/card:text-emerald-300 light:group-hover/card:text-brand-deep`}>{course.title}</h3>
+        {course.code && <p className="relative -mt-2 mb-4 text-sm font-semibold tracking-wide text-emerald-300 light:text-brand-deep">{course.code}</p>}
         <p className="relative text-gray-400 mb-8 flex-grow leading-relaxed text-base sm:text-lg">{course.description}</p>
         <button
             type="button"
             onClick={() => onEnquire(course.title)}
             className={`group/btn ${buttonSecondary} relative mt-auto w-full rounded-xl px-5 py-3 text-sm whitespace-nowrap group-hover/card:border-emerald-400/30 light:hover:!border-brand-line light:hover:!bg-brand-pale light:hover:!text-brand-deep`}
         >
-            Enquire about {programName(course.title)}
+            Ask about {course.title}
             <ArrowRightIcon className="h-4 w-4 transition-transform duration-300 ease-premium group-hover/btn:translate-x-1" />
         </button>
     </article>
@@ -44,9 +42,9 @@ const Courses: React.FC<{ onEnquire: (programTitle: string) => void }> = ({ onEn
     <section className={`${SECTION_SPACING} bg-canvas relative light:bg-canvas-cool`}>
       <div className="container mx-auto px-6">
         <SectionHeading
-          eyebrow="Programs"
-          title="Our Core Programs"
-          subtitle="Designed to build a robust academic foundation for future success."
+          eyebrow="Programmes"
+          title="Programmes for Grades 6–10"
+          subtitle="Pick the one that matches where your students are heading."
         />
         <div data-spotlight-group className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
           {COURSES_DATA.map((course, i) => (

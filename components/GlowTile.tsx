@@ -38,14 +38,21 @@ const GLYPHS = {
   other: <path d="M12 6.5C10 5 7.2 4.5 3.5 4.5v14c3.7 0 6.5.5 8.5 2 2-1.5 4.8-2 8.5-2v-14c-3.7 0-6.5.5-8.5 2zm0 0v14" />,
 };
 
+const tileCls = 'inline-flex shrink-0 items-center justify-center rounded-[28%] bg-gradient-to-br from-emerald-500/40 via-emerald-700/30 to-emerald-950/50 text-emerald-300 ring-1 ring-inset ring-emerald-400/25 shadow-[inset_0_1px_0_rgba(167,243,208,0.18),0_6px_18px_-8px_rgba(16,185,129,0.65)] light:from-paper light:via-brand-pale light:to-brand-pale light:text-brand-deep light:ring-brand-line light:shadow-[0_1px_2px_rgba(16,24,40,0.06)]';
+const symbolCls = 'h-[58%] w-[58%] drop-shadow-[0_0_5px_rgba(52,211,153,0.5)] light:drop-shadow-none';
+
 /** A glowing green outline symbol on a deep green gradient tile (soft mint in the light theme). Subjects are matched by name. */
 export const GlowTile: React.FC<{ name: string; className?: string }> = ({ name, className = 'h-11 w-11' }) => (
-  <span
-    aria-hidden="true"
-    className={`inline-flex shrink-0 items-center justify-center rounded-[28%] bg-gradient-to-br from-emerald-500/40 via-emerald-700/30 to-emerald-950/50 text-emerald-300 ring-1 ring-inset ring-emerald-400/25 shadow-[inset_0_1px_0_rgba(167,243,208,0.18),0_6px_18px_-8px_rgba(16,185,129,0.65)] light:from-paper light:via-brand-pale light:to-brand-pale light:text-brand-deep light:ring-brand-line light:shadow-[0_1px_2px_rgba(16,24,40,0.06)] ${className}`}
-  >
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="h-[58%] w-[58%] drop-shadow-[0_0_5px_rgba(52,211,153,0.5)] light:drop-shadow-none">
+  <span aria-hidden="true" className={`${tileCls} ${className}`}>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className={symbolCls}>
       {GLYPHS[name.toLowerCase() as keyof typeof GLYPHS] ?? GLYPHS.other}
     </svg>
+  </span>
+);
+
+/** The same tile around any outline icon. */
+export const GlowIcon: React.FC<{ icon: React.ComponentType<React.SVGProps<SVGSVGElement>>; className?: string }> = ({ icon: Icon, className = 'h-12 w-12' }) => (
+  <span aria-hidden="true" className={`${tileCls} ${className}`}>
+    <Icon strokeWidth={1.9} className={symbolCls} />
   </span>
 );

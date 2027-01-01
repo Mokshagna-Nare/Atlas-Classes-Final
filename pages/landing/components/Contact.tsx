@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { EnvelopeIcon, GlobeAltIcon, MapPinIcon } from '../../../components/icons';
+import { EnvelopeIcon, MapPinIcon } from '../../../components/icons';
 import { Reveal, SectionHeading, SECTION_SPACING, prefersReducedMotion } from '../motion';
 import { CONTACT_EMAIL, sendEnquiry } from '../../../services/enquiries';
 import { buttonPrimary, buttonSecondary, cardHover, cardInteractive, fieldInput } from '../ui';
@@ -94,6 +94,8 @@ const SentConfirmation: React.FC<{ onReset: () => void }> = ({ onReset }) => {
 };
 
 const Contact: React.FC<ContactProps> = ({ enquiry }) => {
+  const [forInstitute, setForInstitute] = useState(true);
+  const [institute, setInstitute] = useState('');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -108,7 +110,7 @@ const Contact: React.FC<ContactProps> = ({ enquiry }) => {
   useEffect(() => {
     if (!enquiry) return;
     setSubmitted(false);
-    setMessage(`Hi, I'd like to know more about the ${enquiry.program} program.`);
+    setMessage(`Hi, I'd like to know more about the ${enquiry.program} programme.`);
     // Focus once the smooth scroll has brought the form into view.
     const t = window.setTimeout(() => messageRef.current?.focus({ preventScroll: true }), 700);
     return () => window.clearTimeout(t);
@@ -120,7 +122,7 @@ const Contact: React.FC<ContactProps> = ({ enquiry }) => {
     setError('');
     setSending(true);
     try {
-      await sendEnquiry({ source: 'contact', name, email, phone, message, website });
+      await sendEnquiry({ source: 'contact', name, email, phone, message, website, ...(forInstitute ? { institute_name: institute } : {}) });
     } catch (err: any) {
       setError(err.message); // everything they typed stays in the form
       return;
@@ -137,6 +139,7 @@ const Contact: React.FC<ContactProps> = ({ enquiry }) => {
         window.scrollTo({ top, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
       }
     }
+    setInstitute('');
     setName('');
     setEmail('');
     setPhone('');
@@ -151,7 +154,6 @@ const Contact: React.FC<ContactProps> = ({ enquiry }) => {
 
   const contactLinks = [
     { href: `mailto:${CONTACT_EMAIL}`, label: 'Email Us', value: CONTACT_EMAIL, Icon: EnvelopeIcon, external: false },
-    { href: 'https://www.atlasclasses.com', label: 'Visit Website', value: 'www.atlasclasses.com', Icon: GlobeAltIcon, external: true },
   ];
 
   return (
@@ -169,9 +171,9 @@ const Contact: React.FC<ContactProps> = ({ enquiry }) => {
             <div className="order-2 lg:order-1 min-w-0">
                 <SectionHeading
                     align="left"
-                    eyebrow="Contact"
-                    title={<>Get in <span className="text-atlas-primary light:text-brand-deep">Touch</span></>}
-                    subtitle="Have questions about our curriculum, faculty, or partnership model? We're here to answer all your queries and help you get started with Atlas Classes."
+                    eyebrow="Book a demo"
+                    title="See Atlas with your own classes in mind"
+                    subtitle="Tell us about your school and we’ll call you to arrange a demo. We’ll show you a test, the results and the dashboard, and answer your questions."
                     className="!mb-10"
                 />
 
@@ -219,37 +221,54 @@ const Contact: React.FC<ContactProps> = ({ enquiry }) => {
                         aria-hidden={submitted}
                         inert={submitted}
                     >
-                        <h3 className="text-2xl font-bold text-white mb-2">Send us a Message</h3>
-                        <p className="text-gray-400 mb-8 text-sm">Fill out the form below and we'll get back to you as soon as possible.</p>
+                        <h3 className="text-2xl font-bold text-white mb-2">Book a demo</h3>
+                        <p className="text-gray-400 mb-8 text-sm">Leave your details and we’ll get back to you.</p>
 
                         <form onSubmit={handleSubmit} className="space-y-5">
+                            <fieldset className="grid grid-cols-2 gap-2 rounded-xl bg-black/25 p-1.5 ring-1 ring-inset ring-white/10 light:bg-gray-900 light:ring-gray-700">
+                                <legend className="sr-only">I’m contacting you as</legend>
+                                {[{ label: 'School or institute', value: true }, { label: 'Student or parent', value: false }].map(({ label, value }) => (
+                                    <label key={label} className={`flex min-h-[44px] cursor-pointer items-center justify-center rounded-lg px-2 text-center text-sm font-semibold transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-emerald-400/80 ${forInstitute === value ? 'bg-emerald-400/[0.16] text-white ring-1 ring-inset ring-emerald-400/50 light:bg-paper light:text-brand-deep light:ring-brand-line' : 'text-gray-400 hover:text-white'}`}>
+                                        <input type="radio" name="contact-as" className="sr-only" checked={forInstitute === value} onChange={() => setForInstitute(value)} />
+                                        {label}
+                                    </label>
+                                ))}
+                            </fieldset>
+
+                            {forInstitute && (
+                                <div className="space-y-2">
+                                    <label htmlFor="contact-institute" className="ml-1 text-sm font-semibold text-gray-300">School or institute name</label>
+                                    <input id="contact-institute" maxLength={160} type="text" autoComplete="organization" value={institute} onChange={e => setInstitute(e.target.value)} required className={fieldInput} placeholder="e.g. Sunrise Public School" />
+                                </div>
+                            )}
+
                             <div className="grid sm:grid-cols-2 gap-5">
                                 <div className="space-y-2">
-                                    <label htmlFor="contact-name" className="ml-1 text-xs font-bold uppercase text-gray-400 light:text-gray-300">Name</label>
-                                    <input id="contact-name" maxLength={120} type="text" autoComplete="name" value={name} onChange={e => setName(e.target.value)} required className={fieldInput} placeholder="John Doe" />
+                                    <label htmlFor="contact-name" className="ml-1 text-sm font-semibold text-gray-300">Name</label>
+                                    <input id="contact-name" maxLength={120} type="text" autoComplete="name" value={name} onChange={e => setName(e.target.value)} required className={fieldInput} placeholder="Your full name" />
                                 </div>
                                 <div className="space-y-2">
-                                    <label htmlFor="contact-phone" className="ml-1 text-xs font-bold uppercase text-gray-400 light:text-gray-300">Phone</label>
+                                    <label htmlFor="contact-phone" className="ml-1 text-sm font-semibold text-gray-300">Phone</label>
                                     <input id="contact-phone" maxLength={30} type="tel" autoComplete="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} required className={fieldInput} placeholder="+91 98765 43210" />
                                 </div>
                             </div>
 
                             <div className="space-y-2">
-                                <label htmlFor="contact-email" className="ml-1 text-xs font-bold uppercase text-gray-400 light:text-gray-300">Email</label>
-                                <input id="contact-email" maxLength={200} type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required className={fieldInput} placeholder="john@example.com" />
+                                <label htmlFor="contact-email" className="ml-1 text-sm font-semibold text-gray-300">Email</label>
+                                <input id="contact-email" maxLength={200} type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required className={fieldInput} placeholder="you@example.com" />
                             </div>
 
                             <div className="space-y-2">
-                                <label htmlFor="contact-message" className="ml-1 text-xs font-bold uppercase text-gray-400 light:text-gray-300">Message</label>
-                                <textarea id="contact-message" maxLength={4000} ref={messageRef} rows={4} value={message} onChange={e => setMessage(e.target.value)} required className={`${fieldInput} resize-none`} placeholder="How can we help you?" />
+                                <label htmlFor="contact-message" className="ml-1 text-sm font-semibold text-gray-300">Message</label>
+                                <textarea id="contact-message" maxLength={4000} ref={messageRef} rows={4} value={message} onChange={e => setMessage(e.target.value)} required className={`${fieldInput} resize-none`} placeholder={forInstitute ? 'Which classes, and roughly how many students?' : 'How can we help you?'} />
                             </div>
 
                             <input type="text" name="website" value={website} onChange={e => setWebsite(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-px w-px opacity-0" />
 
                             {error && <p role="alert" className="rounded-xl border border-red-500/25 bg-red-500/10 p-3.5 text-sm text-red-300">{error}</p>}
 
-                            <button type="submit" disabled={sending} className={`${buttonPrimary} w-full rounded-xl py-4 text-sm uppercase tracking-wider`}>
-                                {sending ? 'Sending…' : 'Send Message'}
+                            <button type="submit" disabled={sending} className={`${buttonPrimary} w-full rounded-xl py-4 text-base`}>
+                                {sending ? 'Sending…' : forInstitute ? 'Request a demo' : 'Send message'}
                             </button>
                         </form>
                     </div>

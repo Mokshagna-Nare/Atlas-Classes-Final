@@ -29,6 +29,8 @@ export interface WeeklySchedule {
 
 // Added Course interface to resolve export error
 export interface Course {
+  /** Atlas name for the programme, shown beside its plain title. */
+  code?: string;
   id: number;
   title: string;
   description: string;

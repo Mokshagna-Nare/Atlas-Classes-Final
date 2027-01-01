@@ -2,15 +2,18 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
+import HowItWorks from './components/HowItWorks';
+import Institutes from './components/Institutes';
+import SampleTest from './components/SampleTest';
+import Students from './components/Students';
 import Courses from './components/Courses';
-import Mission from './components/Mission';
+import Why from './components/Why';
 import Faculty from './components/Faculty';
+import Faq from './components/Faq';
 import Contact from './components/Contact';
 import Footer from './components/Footer';
 import { ChevronUpIcon } from '../../components/icons';
 import { NAV_LINKS, SHOW_TEAM_SECTION } from '../../constants';
-import Careers from './components/Careers';
-import Benefits from './components/Benefits';
 import { useSectionScroll, useRevealOnScroll, useSpotlight, ScrollProgress } from './motion';
 import { focusRing } from './ui';
 
@@ -22,11 +25,13 @@ const LandingPage: React.FC = () => {
   
   const sectionRefs = {
     home: useRef<HTMLDivElement>(null),
-    courses: useRef<HTMLDivElement>(null),
-    benefits: useRef<HTMLDivElement>(null),
-    mission: useRef<HTMLDivElement>(null),
+    how: useRef<HTMLDivElement>(null),
+    institutes: useRef<HTMLDivElement>(null),
+    sample: useRef<HTMLDivElement>(null),
+    students: useRef<HTMLDivElement>(null),
+    programmes: useRef<HTMLDivElement>(null),
     faculty: useRef<HTMLDivElement>(null),
-    careers: useRef<HTMLDivElement>(null),
+    faq: useRef<HTMLDivElement>(null),
     contact: useRef<HTMLDivElement>(null),
   };
 
@@ -95,11 +100,14 @@ const LandingPage: React.FC = () => {
       <Navbar activeSection={activeSection} scrollToSection={scrollToSection} />
       <main>
         <div ref={sectionRefs.home} id="home"><Hero scrollToSection={scrollToSection} /></div>
-        <div ref={sectionRefs.courses} id="courses"><Courses onEnquire={enquireAbout} /></div>
-        <div ref={sectionRefs.benefits} id="benefits"><Benefits /></div>
-        <div ref={sectionRefs.mission} id="mission"><Mission /></div>
+        <div ref={sectionRefs.how} id="how"><HowItWorks /></div>
+        <div ref={sectionRefs.institutes} id="institutes"><Institutes onBookDemo={() => scrollToSection('contact')} /></div>
+        <div ref={sectionRefs.sample} id="sample"><SampleTest onBookDemo={() => scrollToSection('contact')} /></div>
+        <div ref={sectionRefs.students} id="students"><Students /></div>
+        <div ref={sectionRefs.programmes} id="programmes"><Courses onEnquire={enquireAbout} /></div>
+        <Why />
         {SHOW_TEAM_SECTION && <div ref={sectionRefs.faculty} id="faculty"><Faculty /></div>}
-        <div ref={sectionRefs.careers} id="careers"><Careers /></div>
+        <div ref={sectionRefs.faq} id="faq"><Faq /></div>
         <div ref={sectionRefs.contact} id="contact"><Contact enquiry={enquiry} /></div>
       </main>
       <Footer scrollToSection={scrollToSection} />

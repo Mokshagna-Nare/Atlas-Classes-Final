@@ -1,6 +1,7 @@
 import React from 'react';
 import { ATLAS_LOGO } from '../../../components/brand';
 import { Link } from 'react-router-dom';
+import { CONTACT_EMAIL } from '../../../services/enquiries';
 import { focusRing } from '../ui';
 
 interface FooterProps {
@@ -23,13 +24,16 @@ const Footer: React.FC<FooterProps> = ({ scrollToSection }) => {
                     alt="Atlas Classes"
                     className="h-12 w-auto object-contain mb-4 mx-auto md:mx-0 opacity-80"
                 />
-                <p className="text-gray-500 text-sm">Empowering students from basics to brilliance.</p>
+                <p className="text-gray-400 text-sm">Empowering students from basics to brilliance.</p>
+                <p className="mt-1 text-sm text-gray-400">Bellari, Karnataka, India · <a href={`mailto:${CONTACT_EMAIL}`} className={`rounded text-gray-300 hover:text-atlas-primary ${focusRing}`}>{CONTACT_EMAIL}</a></p>
             </div>
             <nav aria-label="Footer" className="flex flex-wrap justify-center items-center gap-x-5 gap-y-1">
                 <button type="button" onClick={() => scrollToSection('home')} className={linkCls}>Home</button>
+                <button type="button" onClick={() => scrollToSection('institutes')} className={linkCls}>For Institutes</button>
+                <button type="button" onClick={() => scrollToSection('students')} className={linkCls}>For Students</button>
                 <Link to="/careers" className={linkCls}>Careers</Link>
-                <button type="button" onClick={() => scrollToSection('contact')} className={linkCls}>Contact</button>
-                <Link to="/login/admin" className={`${linkCls} !text-xs !text-gray-500 hover:!text-gray-300`}>Admin</Link>
+                <button type="button" onClick={() => scrollToSection('contact')} className={linkCls}>Book a Demo</button>
+                <Link to="/login/admin" className={`${linkCls} !text-xs !text-gray-500 hover:!text-gray-300`}>Admin login</Link>
             </nav>
         </div>
         <div className="border-t border-white/[0.06] mt-8 pt-8 text-center text-gray-600 text-sm brand:border-white/10 brand:text-gray-500">
