@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Card, Chip, Field, ICONS, IconTile, PageHeader, SUBJECT_TILES, Svg, Toggle, dangerBtn, inputCls, primaryBtn, secondaryBtn } from '../../../../components/ui/admin';
+import { Card, Chip, Field, ICONS, IconTile, PageHeader, Svg, Toggle, dangerBtn, inputCls, primaryBtn, secondaryBtn } from '../../../../components/ui/admin';
+import { GlowTile } from '../../../../components/GlowTile';
 import SelectMenu from '../../../../components/ui/SelectMenu';
 import { CursorArrowRippleIcon, PrinterTile, Tile } from '../../../../components/appIcons';
 import { supabase } from '../../../../services/supabase';
@@ -969,10 +970,9 @@ const QuestionPaperGenerator: React.FC = () => {
                       <p className="rounded-xl border border-dashed border-white/15 px-4 py-6 text-center text-sm text-gray-400 lg:col-span-2 light:border-gray-600">{assessmentType === 'Test' ? 'Choose an exam pattern to set up the subjects.' : 'Select an assessment type to configure subjects.'}</p>
                     ) : (
                       Object.entries(subjectConfig).map(([subj, counts]) => {
-                        const tile = SUBJECT_TILES[subj.toLowerCase()];
                         return (
                           <div key={subj} className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-gradient-to-r from-emerald-400/[0.07] to-emerald-400/[0.02] p-3 pr-4 ring-1 ring-inset ring-emerald-400/15 transition hover:ring-emerald-400/35 light:from-paper light:to-paper light:ring-gray-700 light:hover:ring-brand-line">
-                            <IconTile icon={tile?.icon ?? ICONS.book} tone={tile?.tone} className="h-11 w-11" />
+                            <GlowTile name={subj} />
                             <span className="min-w-0 flex-1 truncate text-base font-bold text-white">{subj}</span>
                             <div className="flex items-center gap-4">
                               <label className="flex items-center gap-2">
@@ -994,14 +994,14 @@ const QuestionPaperGenerator: React.FC = () => {
 
                   <div className="mt-5 grid grid-cols-1 rounded-2xl bg-gradient-to-r from-emerald-400/[0.09] to-emerald-400/[0.03] ring-1 ring-inset ring-emerald-400/20 sm:grid-cols-2 light:from-brand-pale/70 light:to-brand-pale/30 light:ring-brand-line/60">
                     <div className="flex items-center gap-4 p-4 sm:px-6">
-                      <IconTile icon={ICONS.layers} tone="emerald" className="h-11 w-11" />
+                      <GlowTile name="total" />
                       <div>
                         <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-gray-400">Total questions</p>
                         <p className="text-2xl font-bold tabular-nums text-emerald-300" aria-live="polite">{totalQuestionsNeeded}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-4 border-t border-emerald-400/15 p-4 sm:border-l sm:border-t-0 sm:px-6 light:border-brand-line/60">
-                      <IconTile icon={ICONS.clock} tone="amber" className="h-11 w-11" />
+                      <GlowTile name="duration" />
                       <label className="block">
                         <span className="mb-1 block text-[11px] font-bold uppercase tracking-[0.14em] text-gray-400">Duration (mins) <span className="text-rose-400">*</span></span>
                         <input type="number" min="1" value={duration} onChange={e => setDuration(e.target.value === '' ? '' : parseInt(e.target.value, 10))} className={`${inputCls} !h-10 !w-28 !px-3 !text-2xl font-bold tabular-nums !text-amber-300`} />
@@ -1051,11 +1051,10 @@ const QuestionPaperGenerator: React.FC = () => {
                     {Object.keys(subjectConfig).map(subj => {
                       const rows = targets.filter(target => target.subj === subj);
                       if (rows.length === 0) return null;
-                      const tile = SUBJECT_TILES[subj.toLowerCase()];
                       return (
                         <div key={subj} className="rounded-2xl bg-gradient-to-b from-emerald-400/[0.06] to-emerald-400/[0.015] p-3.5 ring-1 ring-inset ring-emerald-400/15 light:from-paper light:to-paper light:ring-gray-700">
                           <div className="mb-3 flex items-center gap-3">
-                            <IconTile icon={tile?.icon ?? ICONS.book} tone={tile?.tone} className="h-9 w-9" />
+                            <GlowTile name={subj} className="h-9 w-9" />
                             <span className="min-w-0 truncate text-[15px] font-bold text-white">{subj}</span>
                           </div>
                           <div className="space-y-2">
@@ -1097,7 +1096,7 @@ const QuestionPaperGenerator: React.FC = () => {
                       raised
                       banded
                       hintBelow
-                      icon={SUBJECT_TILES[targetSubj.toLowerCase()]?.icon ?? ICONS.book}
+                      icon={<GlowTile name={targetSubj} className="h-9 w-9" />}
                       title={`Add questions to ${targetLabel(targetSubj, targetTrck)}`}
                       subtitle={`${remainingInBucket} more needed. Leave the topics empty to pick from the whole subject.`}
                       aside={currentBucketFilled > 0 && (
@@ -1342,7 +1341,7 @@ const QuestionPaperGenerator: React.FC = () => {
                  return (
                    <div key={subj} className="mb-10 bg-gray-800/20 p-6 rounded-2xl border border-gray-700/30 shadow-inner">
                      <h4 className="mb-2 flex items-center gap-3 text-lg font-bold text-white">
-                       <IconTile icon={SUBJECT_TILES[subj.toLowerCase()]?.icon ?? ICONS.book} tone={SUBJECT_TILES[subj.toLowerCase()]?.tone} className="h-9 w-9" /> {subj} <Chip>{qs.length} question{qs.length === 1 ? '' : 's'}</Chip>
+                       <GlowTile name={subj} className="h-9 w-9" /> {subj} <Chip>{qs.length} question{qs.length === 1 ? '' : 's'}</Chip>
                      </h4>
                      <div className="-mx-6 -mb-6">
                        <PaperQuestionReview

@@ -166,7 +166,8 @@ export const SUBJECT_TILES: Record<string, { icon: string; tone: TileTone }> = {
 /** Section card. With `step` it shows a numbered badge (wizard-style forms); `icon` shows an icon badge instead. */
 export const Card: React.FC<{
   step?: number;
-  icon?: string;
+  /** A named symbol, or a ready-made tile. */
+  icon?: React.ReactNode;
   title: string;
   subtitle?: string;
   aside?: React.ReactNode;
@@ -192,9 +193,9 @@ export const Card: React.FC<{
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-emerald-400 to-emerald-500 text-base font-black text-gray-950 shadow-[0_0_20px_-4px_rgba(16,185,129,0.8),inset_0_1px_0_rgba(255,255,255,0.35)] light:from-brand-pale light:to-brand-pale light:text-brand-deep light:shadow-none light:ring-[1.5px] light:ring-inset light:ring-atlas-primary/70">{step}</span>
         ) : step !== undefined ? (
           <span className={`flex h-8 w-8 shrink-0 items-center justify-center bg-emerald-400/10 text-sm font-black text-emerald-300 ring-inset light:text-brand-deep light:ring-brand-line ${banded ? 'rounded-full ring-[1.5px] ring-emerald-400/70 shadow-[0_0_16px_-4px_rgba(16,185,129,0.7)] light:bg-paper light:shadow-none' : 'rounded-xl ring-1 ring-emerald-400/30 light:bg-brand-pale'}`}>{step}</span>
-        ) : icon ? (
+        ) : typeof icon === 'string' ? (
           <IconTile icon={icon} className="h-8 w-8" />
-        ) : null}
+        ) : icon}
         <div>
           <h3 className={`${prominent ? 'text-xl' : 'text-lg'} font-bold tracking-tight`}>{title}</h3>
           {subtitle && (!banded || hintBelow) && <p className={`text-xs ${banded ? 'mt-0.5 text-gray-400' : 'text-gray-500'}`}>{subtitle}</p>}
