@@ -4,7 +4,8 @@ import { COURSES_DATA } from '../../../constants';
 import { Course } from '../../../types';
 import { ArrowRightIcon, AxisIllustration, CompassIllustration, NexusIllustration } from '../../../components/icons';
 import { Reveal, SectionHeading, SECTION_SPACING } from '../motion';
-import { buttonSecondary, cardHover, lightCardWash } from '../ui';
+import { useFeatures } from '../features';
+import { buttonSecondary, cardHover, cardStatic, lightCardWash } from '../ui';
 
 const courseIcons: { [key: string]: React.FC<{ className?: string }> } = {
     COMPASS: CompassIllustration,
@@ -30,7 +31,7 @@ const CourseCard: React.FC<{ course: Course; onEnquire: (title: string) => void 
             onClick={() => onEnquire(course.title)}
             className={`group/btn ${buttonSecondary} relative mt-auto w-full rounded-xl px-5 py-3 text-sm whitespace-nowrap group-hover/card:border-emerald-400/30 light:hover:!border-brand-line light:hover:!bg-brand-pale light:hover:!text-brand-deep`}
         >
-            Ask about {course.title}
+            Ask about {course.code ?? course.title}
             <ArrowRightIcon className="h-4 w-4 transition-transform duration-300 ease-premium group-hover/btn:translate-x-1" />
         </button>
     </article>
@@ -38,12 +39,13 @@ const CourseCard: React.FC<{ course: Course; onEnquire: (title: string) => void 
 };
 
 const Courses: React.FC<{ onEnquire: (programTitle: string) => void }> = ({ onEnquire }) => {
+  const { seniorClasses } = useFeatures();
   return (
     <section className={`${SECTION_SPACING} bg-canvas relative light:bg-canvas-cool`}>
       <div className="container mx-auto px-6">
         <SectionHeading
           eyebrow="Programmes"
-          title="Programmes for Grades 6–10"
+          title={seniorClasses ? 'Programmes for Grades 6–12' : 'Programmes for Grades 6–10'}
           subtitle="Pick the one that matches where your students are heading."
         />
         <div data-spotlight-group className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
@@ -53,6 +55,17 @@ const Courses: React.FC<{ onEnquire: (programTitle: string) => void }> = ({ onEn
             </Reveal>
           ))}
         </div>
+        {seniorClasses && (
+          <Reveal className="mt-6 lg:mt-8">
+            <article className={`${cardStatic} flex flex-col gap-6 p-7 sm:p-9 md:flex-row md:items-center md:justify-between`}>
+              <div>
+                <h3 className="text-2xl font-bold text-white">JEE and NEET for Classes 11–12 and PU colleges</h3>
+                <p className="mt-2 max-w-2xl leading-relaxed text-gray-400">Chapter tests, part tests and full mock exams for students writing JEE Main, NEET or KCET.</p>
+              </div>
+              <button type="button" onClick={() => onEnquire('Classes 11–12 JEE and NEET')} className={`${buttonSecondary} shrink-0 rounded-xl px-6 py-3 text-sm`}>Ask about Classes 11–12</button>
+            </article>
+          </Reveal>
+        )}
       </div>
     </section>
   );

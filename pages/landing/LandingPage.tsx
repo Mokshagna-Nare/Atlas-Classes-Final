@@ -7,7 +7,11 @@ import Institutes from './components/Institutes';
 import SampleTest from './components/SampleTest';
 import Students from './components/Students';
 import Courses from './components/Courses';
+import Predictor from './components/Predictor';
+import Parents from './components/Parents';
 import Why from './components/Why';
+import Pricing from './components/Pricing';
+import Proof from './components/Proof';
 import Faculty from './components/Faculty';
 import Faq from './components/Faq';
 import Contact from './components/Contact';
@@ -15,13 +19,16 @@ import Footer from './components/Footer';
 import { ChevronUpIcon } from '../../components/icons';
 import { NAV_LINKS, SHOW_TEAM_SECTION } from '../../constants';
 import { useSectionScroll, useRevealOnScroll, useSpotlight, ScrollProgress } from './motion';
+import { ALL_FEATURES, FeaturesContext, LIVE_FEATURES } from './features';
 import { focusRing } from './ui';
 
-const LandingPage: React.FC = () => {
+/** `preview` shows admins the complete page, with every feature switch on. */
+const LandingPage: React.FC<{ preview?: boolean }> = ({ preview = false }) => {
+  const features = preview ? ALL_FEATURES : { ...LIVE_FEATURES, preview: false };
   const [activeSection, setActiveSection] = useState('home');
   const [showBackToTop, setShowBackToTop] = useState(false);
-  // Program picked via a course card's "Enquire" button; pre-fills the contact form.
-  const [enquiry, setEnquiry] = useState<{ program: string; at: number } | null>(null);
+  // Set by a programme's "Ask about" button or "Get a quote"; pre-fills the contact form.
+  const [enquiry, setEnquiry] = useState<{ message: string; at: number } | null>(null);
   
   const sectionRefs = {
     home: useRef<HTMLDivElement>(null),
@@ -31,6 +38,7 @@ const LandingPage: React.FC = () => {
     students: useRef<HTMLDivElement>(null),
     programmes: useRef<HTMLDivElement>(null),
     faculty: useRef<HTMLDivElement>(null),
+    pricing: useRef<HTMLDivElement>(null),
     faq: useRef<HTMLDivElement>(null),
     contact: useRef<HTMLDivElement>(null),
   };
@@ -86,12 +94,13 @@ const LandingPage: React.FC = () => {
 
   const scrollToTop = () => smoothScrollTo(0);
 
-  const enquireAbout = (program: string) => {
-    setEnquiry({ program, at: Date.now() });
+  const enquire = (message: string) => {
+    setEnquiry({ message, at: Date.now() });
     scrollToSection('contact');
   };
 
   return (
+    <FeaturesContext.Provider value={features}>
     <div className="bg-canvas font-sans relative isolate overflow-x-hidden text-white">
       {/* Ambient glow from the top of the page */}
       <div className="fixed inset-0 -z-10 bg-[radial-gradient(circle_at_top_center,rgba(16,185,129,0.08),transparent_40%)] pointer-events-none"></div>
@@ -104,8 +113,12 @@ const LandingPage: React.FC = () => {
         <div ref={sectionRefs.institutes} id="institutes"><Institutes onBookDemo={() => scrollToSection('contact')} /></div>
         <div ref={sectionRefs.sample} id="sample"><SampleTest onBookDemo={() => scrollToSection('contact')} /></div>
         <div ref={sectionRefs.students} id="students"><Students /></div>
-        <div ref={sectionRefs.programmes} id="programmes"><Courses onEnquire={enquireAbout} /></div>
+        {features.predictor && <Predictor />}
+        {features.parentReports && <Parents />}
+        <div ref={sectionRefs.programmes} id="programmes"><Courses onEnquire={program => enquire(`Hi, I'd like to know more about the ${program} programme.`)} /></div>
         <Why />
+        <div ref={sectionRefs.pricing} id="pricing"><Pricing onGetQuote={() => enquire("Hi, I'd like a quote for our school. Classes: \nNumber of students: ")} /></div>
+        {features.proof && <Proof />}
         {SHOW_TEAM_SECTION && <div ref={sectionRefs.faculty} id="faculty"><Faculty /></div>}
         <div ref={sectionRefs.faq} id="faq"><Faq /></div>
         <div ref={sectionRefs.contact} id="contact"><Contact enquiry={enquiry} /></div>
@@ -122,7 +135,11 @@ const LandingPage: React.FC = () => {
       >
         <ChevronUpIcon className="h-6 w-6" />
       </button>
+      {preview && (
+        <p role="note" className="fixed bottom-4 left-4 z-50 max-w-[calc(100vw-7rem)] rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-bold text-gray-950 shadow-card-raised light:text-[#fff]">Admin preview: visitors don’t see this version</p>
+      )}
     </div>
+    </FeaturesContext.Provider>
   );
 };
 

@@ -1,14 +1,19 @@
 import React from 'react';
 import { Reveal, SectionHeading, SECTION_SPACING } from '../motion';
+import { Features, useFeatures } from '../features';
 
-const STEPS = [
-  { title: 'We agree the plan', text: 'You tell us your classes, subjects and test dates. We set up your institute and your students’ logins.', who: 'You and Atlas' },
+const steps = (f: Features) => [
+  f.weeklyPlans
+    ? { title: 'We share your weekly plan', text: 'You tell us your classes and subjects. We set up your students’ logins and plan what each class covers and when it’s tested.', who: 'You and Atlas' }
+    : { title: 'We agree the plan', text: 'You tell us your classes, subjects and test dates. We set up your institute and your students’ logins.', who: 'You and Atlas' },
   { title: 'We prepare the test', text: 'Our team builds each test from a bank of 4,700+ questions and assigns it to the right classes.', who: 'Atlas' },
   { title: 'Your students take it', text: 'They log in and write the test online, inside the time window set for their class.', who: 'Your students' },
-  { title: 'You see the results', text: 'Scores, ranks and weak topics are in your dashboard as soon as students submit.', who: 'You' },
+  { title: 'You see the results', text: `Scores, ranks and weak topics are in your dashboard as soon as students submit.${f.parentReports ? ' Parents get a short report too.' : ''}`, who: f.parentReports ? 'You and parents' : 'You' },
 ];
 
-const HowItWorks: React.FC = () => (
+const HowItWorks: React.FC = () => {
+  const STEPS = steps(useFeatures());
+  return (
   <section className={`${SECTION_SPACING} relative bg-canvas-cool light:bg-canvas-cool`}>
     <div className="container mx-auto px-6">
       <SectionHeading eyebrow="How it works" title="Four steps, and we do the heavy ones" subtitle="No software to install and no papers for your teachers to set." />
@@ -25,6 +30,7 @@ const HowItWorks: React.FC = () => (
       </ol>
     </div>
   </section>
-);
+  );
+};
 
 export default HowItWorks;

@@ -82,6 +82,8 @@ const AppContent: React.FC = () => {
 
         <Route element={<ProtectedRoute role="admin" />}>
           <Route path="/dashboard/admin/*" element={<AdminDashboard />} />
+          {/* The landing page with every feature switched on (see pages/landing/features.ts) */}
+          <Route path="/preview/landing" element={<LandingPage preview />} />
         </Route>
         
         {/* CATCH-ALL ROUTE */}

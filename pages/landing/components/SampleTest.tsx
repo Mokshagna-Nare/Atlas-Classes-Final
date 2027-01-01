@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CheckCircleIcon, MinusCircleIcon, XCircleIcon } from '@heroicons/react/24/solid';
 import { Reveal, SectionHeading, SECTION_SPACING } from '../motion';
+import { useFeatures } from '../features';
 import { buttonPrimary, buttonSecondary, cardStatic, focusRing } from '../ui';
 
 /** A short taste of the test screen. It runs only in the page: nothing is saved or sent. */
@@ -10,11 +11,17 @@ const QUESTIONS = [
   { subject: 'Biology', q: 'In which part of a plant cell does photosynthesis take place?', options: ['Chloroplast', 'Nucleus', 'Mitochondrion', 'Vacuole'], answer: 0 },
   { subject: 'Mathematics', q: 'If a + b = 7 and ab = 12, what is the value of a² + b²?', options: ['49', '37', '24', '25'], answer: 3 },
   { subject: 'Physics', q: 'Which mirror is used as the rear-view mirror in vehicles?', options: ['Concave', 'Plane', 'Convex', 'Parabolic'], answer: 2 },
+  { subject: 'Chemistry', q: 'What is the pH of pure water at 25 °C?', options: ['0', '1', '14', '7'], answer: 3 },
+  { subject: 'Biology', q: 'Which part of the blood helps it to clot?', options: ['Red blood cells', 'Platelets', 'White blood cells', 'Haemoglobin'], answer: 1 },
+  { subject: 'Mathematics', q: 'What is the sum of the interior angles of a hexagon?', options: ['540°', '720°', '900°', '1080°'], answer: 1 },
+  { subject: 'Physics', q: 'A 60 W bulb is used for 5 hours. How much electrical energy does it use?', options: ['0.3 kWh', '3 kWh', '12 kWh', '300 kWh'], answer: 0 },
+  { subject: 'Chemistry', q: 'How many moles are there in 36 g of water? (Molar mass = 18 g/mol)', options: ['0.5', '1', '2', '18'], answer: 2 },
 ];
-const SECONDS = 5 * 60;
+const SECONDS = 10 * 60;
 const clock = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 
 const SampleTest: React.FC<{ onBookDemo: () => void }> = ({ onBookDemo }) => {
+  const { marking } = useFeatures();
   const [stage, setStage] = useState<'intro' | 'test' | 'result'>('intro');
   const [current, setCurrent] = useState(0);
   const [answers, setAnswers] = useState<(number | null)[]>(() => QUESTIONS.map(() => null));
@@ -58,6 +65,7 @@ const SampleTest: React.FC<{ onBookDemo: () => void }> = ({ onBookDemo }) => {
 
   const correct = QUESTIONS.filter((q, i) => answers[i] === q.answer).length;
   const skipped = answers.filter(a => a === null).length;
+  const wrong = QUESTIONS.length - correct - skipped;
   const question = QUESTIONS[current];
 
   const tileState = (i: number) => (marked[i] ? 'marked for review' : answers[i] !== null ? 'answered' : visited[i] ? 'not answered' : 'not visited');
@@ -71,7 +79,7 @@ const SampleTest: React.FC<{ onBookDemo: () => void }> = ({ onBookDemo }) => {
   return (
     <section className={`${SECTION_SPACING} relative bg-canvas-cool`}>
       <div className="container mx-auto px-6">
-        <SectionHeading eyebrow="Sample test" title="Try the test yourself" subtitle="Five questions, five minutes. No login, and nothing is saved." className="!mb-10" />
+        <SectionHeading eyebrow="Sample test" title="Try the test yourself" subtitle="Ten questions, ten minutes. No login, and nothing is saved." className="!mb-10" />
         <Reveal className="mx-auto max-w-4xl">
           <div className={`${cardStatic} overflow-hidden`}>
             {stage === 'intro' && (
@@ -81,7 +89,7 @@ const SampleTest: React.FC<{ onBookDemo: () => void }> = ({ onBookDemo }) => {
                   <p className="mx-auto mt-2 max-w-md leading-relaxed text-gray-400">You’ll see the timer, question palette and review options your students use. Full tests also run in full screen.</p>
                 </div>
                 <dl className="flex flex-wrap justify-center gap-x-10 gap-y-4">
-                  {[['Questions', '5'], ['Time', '5 min'], ['Subjects', '4']].map(([k, v]) => (
+                  {[['Questions', '10'], ['Time', '10 min'], ...(marking ? [['Marking', '+4 / −1']] : [['Subjects', '4']])].map(([k, v]) => (
                     <div key={k}><dd className="text-2xl font-bold text-emerald-300 light:text-brand-deep">{v}</dd><dt className="text-sm text-gray-400">{k}</dt></div>
                   ))}
                 </dl>
@@ -140,11 +148,11 @@ const SampleTest: React.FC<{ onBookDemo: () => void }> = ({ onBookDemo }) => {
               <div className="p-5 sm:p-8">
                 <div className="flex flex-col items-center gap-6 border-b border-white/[0.07] pb-7 text-center sm:flex-row sm:justify-between sm:text-left light:border-gray-700">
                   <div>
-                    <h3 ref={headingRef} tabIndex={-1} className="text-2xl font-bold text-white outline-none">You scored {Math.round((correct / QUESTIONS.length) * 100)}%</h3>
+                    <h3 ref={headingRef} tabIndex={-1} className="text-2xl font-bold text-white outline-none">You scored {marking ? `${(correct * 4 - wrong).toString().replace('-', '−')} out of ${QUESTIONS.length * 4}` : `${Math.round((correct / QUESTIONS.length) * 100)}%`}</h3>
                     <p className="mt-1 text-gray-400">Your students see their result like this, straight after submitting.</p>
                   </div>
                   <dl className="flex gap-7">
-                    {([['Correct', correct, 'text-emerald-300'], ['Wrong', QUESTIONS.length - correct - skipped, 'text-rose-300'], ['Skipped', skipped, 'text-gray-300']] as const).map(([k, v, c]) => (
+                    {([['Correct', correct, 'text-emerald-300'], ['Wrong', wrong, 'text-rose-300'], ['Skipped', skipped, 'text-gray-300']] as const).map(([k, v, c]) => (
                       <div key={k} className="text-center"><dd className={`text-2xl font-bold tabular-nums ${c}`}>{v}</dd><dt className="text-sm text-gray-400">{k}</dt></div>
                     ))}
                   </dl>
@@ -157,13 +165,14 @@ const SampleTest: React.FC<{ onBookDemo: () => void }> = ({ onBookDemo }) => {
                     return (
                       <li key={q.q} className="flex gap-3.5 py-4">
                         <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${mine === null ? 'text-gray-500' : right ? 'text-emerald-400' : 'text-rose-400'}`} aria-hidden="true" />
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <p className="font-medium text-gray-200">{q.q}</p>
                           <p className="mt-1 text-sm text-gray-400">
                             {mine === null ? 'Skipped' : <>Your answer: <span className={right ? 'font-semibold text-emerald-300' : 'font-semibold text-rose-300'}>{q.options[mine]}</span></>}
                             {!right && <> · Correct answer: <span className="font-semibold text-emerald-300">{q.options[q.answer]}</span></>}
                           </p>
                         </div>
+                        {marking && <span className={`shrink-0 font-bold tabular-nums ${mine === null ? 'text-gray-500' : right ? 'text-emerald-300' : 'text-rose-300'}`}>{mine === null ? '0' : right ? '+4' : '−1'}</span>}
                       </li>
                     );
                   })}

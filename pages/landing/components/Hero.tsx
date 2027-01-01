@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowRightIcon, CheckIcon } from '@heroicons/react/24/solid';
+import { useFeatures } from '../features';
 import { buttonPrimary, buttonSecondary, cardStatic } from '../ui';
 
 interface HeroProps {
@@ -20,13 +21,15 @@ const PALETTE_CLS: Record<string, string> = {
 const WEAK = [{ name: 'Laws of motion', pct: 82 }, { name: 'Chemical bonding', pct: 64 }, { name: 'Ray optics', pct: 41 }];
 
 /** The two things an institute gets, drawn with sample data: the exam students take and the report that follows. */
-const ProductPreview: React.FC = () => (
+const ProductPreview: React.FC = () => {
+  const { marking } = useFeatures();
+  return (
   <div className="relative mx-auto w-full max-w-lg lg:max-w-none" role="img" aria-label="Sample of the Atlas test screen with a question palette, and a class report showing accuracy by topic">
     <div aria-hidden="true">
       <div className="absolute -inset-10 rounded-full bg-emerald-500/10 blur-3xl light:bg-emerald-300/25" />
       <div className={`${cardStatic} relative overflow-hidden`}>
         <div className="flex items-center justify-between gap-3 border-b border-white/[0.07] bg-gradient-to-r from-emerald-400/[0.14] to-emerald-400/[0.03] px-5 py-3 light:border-brand-line/50 light:from-brand-pale light:to-paper">
-          <span className="truncate text-sm font-bold text-white">Foundation Weekly Test</span>
+          <span className="truncate text-sm font-bold text-white">{marking ? 'NEET Mock Test' : 'Foundation Weekly Test'}</span>
           <span className="rounded-lg bg-black/30 px-2.5 py-1 font-mono text-xs font-semibold text-emerald-300 ring-1 ring-inset ring-white/10 light:bg-paper light:text-brand-deep light:ring-brand-line">42:18</span>
         </div>
         <div className="grid gap-5 p-5 sm:grid-cols-[1fr_8.5rem]">
@@ -54,9 +57,16 @@ const ProductPreview: React.FC = () => (
       </div>
       <div className={`${cardStatic} relative -mt-3 ml-auto w-[88%] p-5 sm:w-[72%] lg:-mr-3`}>
         <div className="mb-3.5 flex items-center justify-between">
-          <span className="text-sm font-bold text-white">Class report</span>
+          <span className="text-sm font-bold text-white">{marking ? 'Student report' : 'Class report'}</span>
           <span className="text-xs text-gray-400">Accuracy by topic</span>
         </div>
+        {marking && (
+          <div className="mb-4 flex gap-8 border-b border-white/[0.07] pb-4 light:border-gray-700">
+            {[['Score', '512', ' / 720'], ['Rank', '4', ' of 86']].map(([k, v, of]) => (
+              <div key={k}><p className="text-xs text-gray-400">{k}</p><p className="text-xl font-bold tabular-nums text-white">{v}<span className="text-sm font-semibold text-gray-400">{of}</span></p></div>
+            ))}
+          </div>
+        )}
         <div className="space-y-3">
           {WEAK.map(({ name, pct }) => (
             <div key={name}>
@@ -69,7 +79,8 @@ const ProductPreview: React.FC = () => (
     </div>
     <p className="relative mt-4 text-center text-xs text-gray-500">Shown with sample data</p>
   </div>
-);
+  );
+};
 
 const Hero: React.FC<HeroProps> = ({ scrollToSection }) => (
   <section className="relative overflow-hidden pb-20 pt-32 md:pb-28 md:pt-40 light:bg-paper">

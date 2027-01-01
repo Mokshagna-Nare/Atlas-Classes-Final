@@ -9,7 +9,7 @@ const contactIcon = 'mr-5 rounded-full bg-white/[0.05] p-3.5 text-atlas-primary 
 
 interface ContactProps {
   /** Set when a visitor clicks "Enquire" on a program card; pre-fills the message. */
-  enquiry?: { program: string; at: number } | null;
+  enquiry?: { message: string; at: number } | null;
 }
 
 /**
@@ -110,7 +110,7 @@ const Contact: React.FC<ContactProps> = ({ enquiry }) => {
   useEffect(() => {
     if (!enquiry) return;
     setSubmitted(false);
-    setMessage(`Hi, I'd like to know more about the ${enquiry.program} programme.`);
+    setMessage(enquiry.message);
     // Focus once the smooth scroll has brought the form into view.
     const t = window.setTimeout(() => messageRef.current?.focus({ preventScroll: true }), 700);
     return () => window.clearTimeout(t);

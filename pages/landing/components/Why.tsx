@@ -8,7 +8,7 @@ const REASONS = [
 ];
 
 const Why: React.FC = () => (
-  <section className={`${SECTION_SPACING} relative bg-canvas-cool`}>
+  <section className={`${SECTION_SPACING} relative bg-canvas light:bg-paper`}>
     <div className="container mx-auto px-6">
       <SectionHeading eyebrow="Why Atlas" title="Why schools work with us" className="!mb-12" />
       <div className="grid gap-10 md:grid-cols-3 md:gap-0 md:divide-x md:divide-white/10 light:md:divide-gray-700">

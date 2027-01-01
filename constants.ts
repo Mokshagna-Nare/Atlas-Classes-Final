@@ -9,6 +9,7 @@ export const NAV_LINKS = [
   { name: 'For Institutes', href: 'institutes' },
   { name: 'For Students', href: 'students' },
   { name: 'Programmes', href: 'programmes' },
+  { name: 'Pricing', href: 'pricing' },
   { name: 'Team', href: 'faculty' },
   { name: 'FAQ', href: 'faq' },
 ].filter(link => SHOW_TEAM_SECTION || link.href !== 'faculty');
