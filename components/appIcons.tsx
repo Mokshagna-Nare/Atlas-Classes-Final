@@ -21,7 +21,10 @@ const TONES = {
   slate: ['#8493a8', '#3a4557'],
 } as const;
 export type TileTone = keyof typeof TONES;
-export type TileComponent = React.FC<{ className?: string; tone?: TileTone }>;
+/** `ownTone` is the colour the tile takes when none is given. */
+export type TileComponent = React.FC<{ className?: string; tone?: TileTone }> & { ownTone?: TileTone };
+/** The bright end of a tile's gradient, for light around it. */
+export const toneLight = (tone: TileTone) => TONES[tone][0];
 
 /** White symbol on a lit gradient. Size it with className. `Tile` is the 36 px+ size, `MiniTile` its small sibling. */
 export const Tile: React.FC<{ icon: IconComponent; tone?: TileTone; className?: string }> = ({ icon: Icon, tone = 'emerald', className = '' }) => {
@@ -55,7 +58,7 @@ export const MiniTile: React.FC<{ icon: IconComponent; tone?: TileTone; classNam
 };
 
 const tile = (icon: IconComponent, ownTone: TileTone): TileComponent =>
-  ({ className, tone = ownTone }) => <Tile icon={icon} tone={tone} className={className} />;
+  Object.assign(({ className, tone = ownTone }: { className?: string; tone?: TileTone }) => <Tile icon={icon} tone={tone} className={className} />, { ownTone });
 
 export const TasksTile = tile(big.CheckCircleIcon, 'sky');
 export const FolderTile = tile(big.FolderIcon, 'sky');

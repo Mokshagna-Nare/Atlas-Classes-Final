@@ -486,3 +486,30 @@ img.keep-original-colors[src] {
 .qtext { font-variant-numeric: lining-nums; letter-spacing: 0.005em; }
 /* Larger, heavier formula digits than the default 0.72em, so they stay readable. */
 .qtext sub, .qtext sup { font-size: 0.78em !important; font-weight: 600; margin-left: 0.04em; }
+
+/* Sidebar items: the selected one is lit — its tile grows and glows in its section's colour
+   (--nav-light) while the others rest slightly dimmed. No box around the row. */
+.nav-tile {
+  filter: saturate(0.6) brightness(0.74);
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), filter 0.3s ease;
+}
+button:hover > span > .nav-tile,
+button:focus-visible > span > .nav-tile { filter: none; }
+.nav-tile.nav-tile-lit { filter: brightness(1.08); transform: scale(1.14); }
+.nav-glow {
+  position: absolute;
+  left: -80px;
+  top: -30px;
+  width: 210px;
+  height: 60px;
+  background: radial-gradient(ellipse 80px 30px at 80px 50%, color-mix(in srgb, var(--nav-light) 48%, transparent), color-mix(in srgb, var(--nav-light) 14%, transparent) 55%, transparent);
+  transition: opacity 0.3s ease;
+}
+[data-theme="light"] .nav-tile { filter: saturate(0.7) opacity(0.68); }
+[data-theme="light"] .nav-tile.nav-tile-lit { filter: none; }
+[data-theme="light"] .nav-glow {
+  background: radial-gradient(ellipse 80px 30px at 80px 50%, color-mix(in srgb, var(--nav-light) 34%, transparent), color-mix(in srgb, var(--nav-light) 10%, transparent) 55%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-tile, .nav-glow { transition: none; }
+}

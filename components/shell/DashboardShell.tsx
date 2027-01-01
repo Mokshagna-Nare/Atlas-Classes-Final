@@ -1,9 +1,9 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ATLAS_MARK } from '../brand';
 import { LogoutIcon, MenuIcon, XIcon, Cog6ToothIcon } from '../appIcons';
 import WelcomeSplash, { shouldShowWelcome } from './WelcomeSplash';
 import ThemeToggle from '../ui/ThemeToggle';
-import { TileComponent, TileTone } from '../appIcons';
+import { TileComponent, TileTone, toneLight } from '../appIcons';
 
 export interface ShellNavItem<V extends string> {
   view: V;
@@ -132,6 +132,28 @@ function DashboardShell<V extends string>({
     setFolded(next);
     try { localStorage.setItem(FOLDED_KEY(portalLabel), JSON.stringify(next)); } catch { /* optional */ }
   };
+  // The light behind the selected item's icon: one element that glides from item to item.
+  // Its place is measured, because groups fold and the panel narrows.
+  const activeLight = toneLight(activeGroup?.tone ?? active?.icon.ownTone ?? 'emerald');
+  const navListRef = useRef<HTMLDivElement>(null);
+  const [glow, setGlow] = useState<{ x: number; y: number } | null>(null);
+  useLayoutEffect(() => {
+    const list = navListRef.current;
+    if (!list) return;
+    const measure = () => {
+      const icon = list.querySelector<HTMLElement>('[aria-current="page"] [data-nav-icon]');
+      if (!icon) { setGlow(null); return; }
+      const a = list.getBoundingClientRect();
+      const b = icon.getBoundingClientRect();
+      const x = Math.round(b.left - a.left + b.width / 2);
+      const y = Math.round(b.top - a.top + b.height / 2);
+      setGlow(prev => (prev && prev.x === x && prev.y === y ? prev : { x, y }));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [activeView, rail]);
   const handleWelcomeDone = useCallback(() => setShowWelcome(false), []);
 
   useEffect(() => {
@@ -245,7 +267,17 @@ function DashboardShell<V extends string>({
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-emerald-300/35 to-transparent light:via-brand-line" aria-hidden="true" />
         </div>
 
-        <nav className={`flex-grow overflow-y-auto overflow-x-hidden pt-5 md:[@media(max-height:950px)]:pt-3 pb-4 transition-[padding] ${ease} ${rail ? 'px-3 space-y-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden' : 'px-3 space-y-3 [scrollbar-width:thin] [scrollbar-color:transparent_transparent] hover:[scrollbar-color:rgb(148_163_184/0.35)_transparent]'}`} aria-label={`${portalLabel} navigation`} onScroll={hideTip}>
+        <nav className={`flex-grow overflow-y-auto overflow-x-hidden pt-5 md:[@media(max-height:950px)]:pt-3 pb-4 transition-[padding] ${ease} ${rail ? 'px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden' : 'px-3 [scrollbar-width:thin] [scrollbar-color:transparent_transparent] hover:[scrollbar-color:rgb(148_163_184/0.35)_transparent]'}`} aria-label={`${portalLabel} navigation`} onScroll={hideTip}>
+          <div ref={navListRef} className="relative space-y-3">
+          {glow && (
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute left-0 top-0 !mt-0 h-0 w-0 transition-transform ${ease}`}
+              style={{ transform: `translate(${glow.x}px, ${glow.y}px)`, '--nav-light': activeLight } as React.CSSProperties}
+            >
+              <span className="nav-glow" />
+            </span>
+          )}
           {groups.map((group, groupIndex) => {
             const isFolded = foldable && !rail && folded.includes(group.heading);
             const hiddenItems = isFolded ? group.items.filter(i => i.view !== activeView) : [];
@@ -298,13 +330,12 @@ function DashboardShell<V extends string>({
                       onBlur={hideTip}
                       aria-current={isActive ? 'page' : undefined}
                       aria-label={rail ? `${label}${badge ? `, ${badge} open` : ''}` : undefined}
-                      className={`group relative w-full flex items-center gap-3 rounded-2xl py-0.5 md:[@media(max-height:950px)]:py-0 text-sm font-semibold outline-none transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-300/50 light:focus-visible:outline-brand-line active:scale-[0.98] motion-reduce:transition-none ${rail ? 'px-[9px]' : 'px-2.5'} ${
-                        isActive ? 'bg-gradient-to-r from-emerald-400/[0.18] via-emerald-400/[0.08] to-emerald-400/[0.03] text-white shadow-[inset_0_0_0_1px_rgba(52,211,153,0.22),0_12px_28px_-18px_rgba(16,185,129,0.9)] light:from-brand-pale light:via-brand-pale light:to-brand-pale/50 light:text-brand-deep light:shadow-[inset_0_0_0_1px_rgb(var(--c-brand-line))]' : 'text-gray-300 hover:bg-white/[0.05] hover:text-white light:hover:bg-gray-800'
+                      className={`group relative w-full flex items-center gap-3 rounded-2xl py-0.5 md:[@media(max-height:950px)]:py-0 text-sm outline-none transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-300/50 light:focus-visible:outline-brand-line active:scale-[0.98] motion-reduce:transition-none ${rail ? 'px-[9px]' : 'px-2.5'} ${
+                        isActive ? 'font-bold text-white' : 'font-semibold text-gray-400 hover:text-gray-100 light:text-gray-400 light:hover:text-white'
                       }`}
                     >
-                      <span className={`absolute -left-3 top-1/2 -translate-y-1/2 h-7 w-1 rounded-r-full bg-gradient-to-b from-emerald-300 to-atlas-primary shadow-[0_0_12px_rgba(52,211,153,0.8)] transition-all duration-300 light:from-brand-bright light:shadow-none ${isActive ? 'opacity-100' : 'opacity-0 -translate-x-1'}`} />
-                      <span className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl md:[@media(max-height:950px)]:h-9`}>
-                        <Icon tone={group.tone} className={`h-9 w-9 md:[@media(max-height:950px)]:h-8 md:[@media(max-height:950px)]:w-8 transition duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-0.5 group-hover:brightness-110 motion-reduce:transition-none ${isActive ? 'brightness-110' : ''}`} />
+                      <span data-nav-icon className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl md:[@media(max-height:950px)]:h-9`}>
+                        <Icon tone={group.tone} className={`h-9 w-9 md:[@media(max-height:950px)]:h-8 md:[@media(max-height:950px)]:w-8 nav-tile motion-reduce:transition-none ${isActive ? 'nav-tile-lit' : ''}`} />
                         {rail && !!badge && (
                           <span className={`absolute -right-1.5 -top-1.5 min-w-[1.1rem] rounded-full px-1 text-center text-[10px] font-black leading-[1.1rem] tabular-nums ring-2 ring-atlas-soft animate-success-pop light:ring-paper ${badgeTone === 'alert' ? 'bg-rose-500 text-white light:text-on-accent' : 'bg-emerald-400 text-gray-950 light:bg-atlas-primary light:text-on-accent'}`} aria-hidden="true">
                             {badge > 9 ? '9+' : badge}
@@ -327,6 +358,7 @@ function DashboardShell<V extends string>({
             </div>
             );
           })}
+          </div>
         </nav>
 
         {/* Profile zone */}
